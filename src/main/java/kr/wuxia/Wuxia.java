@@ -1,0 +1,175 @@
+package kr.wuxia;
+
+import java.util.*;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.entity.event.v1.*;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.*;
+import net.minecraft.text.Text;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.util.math.*;
+import net.minecraft.world.World;
+
+public final class Wuxia implements ModInitializer {
+    public static Identifier id(String name){return Identifier.of("wuxia_rpg",name);}
+    static final String[] SECTS={"무소속","화산파","마교","소림사","당가"};
+    static final String[] START={"","wooden_sword","broad_saber","iron_knuckle","flying_dart"};
+    static final String[] MANUAL={"","plum_sword_art_manual","black_moon_slash_manual","vajra_fist_manual","heaven_mountain_dart_manual"};
+    static final Map<UUID,Session> ONLINE=new HashMap<>();
+    static long clock(ServerPlayerEntity p){return p.getServer().getOverworld().getTime();}
+    static Session get(ServerPlayerEntity p){
+        UUID id=p.getUuid();
+        var state=ONLINE.get(id);
+        if(state==null){state=new Session(Profile.of(p));ONLINE.put(id,state);}
+        return state;
+    }
+    static final class Session {
+        final Profile data;
+        final SoundHelper sound=new SoundHelper();
+        final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
+        long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
+        int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1;
+        long lastMove=-1,lastAttack=-1;
+        boolean meditating, dirty=true;
+        boolean critical;
+        float melee;
+        int lastRank=-1,checkedXp=-1;
+        double trailX,trailY,trailZ,medX,medZ;
+        Session(Profile data){this.data=data;}
+        void sync(ServerPlayerEntity p,long now,boolean force){
+            Profile d=data;
+            int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
+            if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
+                && flags==lastFlags && cost==lastCost && lastMove==d.moveEnd && lastAttack==d.attackEnd)return;
+            lastQi=d.qi;lastXp=d.xp;lastMax=max;lastSchool=d.school;lastSect=d.sect;lastCost=cost;
+            lastFlags=flags;lastMove=d.moveEnd;lastAttack=d.attackEnd;
+            Wire.send(p,new Wire.Hud(d.qi,max,d.xp,d.school,d.sect,(int)Math.max(0,d.attackEnd-now),
+                      (int)Math.max(0,d.moveEnd-now),cost,flags));
+        }
+        void step(ServerPlayerEntity p,long now){
+            for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
+            if(p.isOnGround())extra=0;
+            if(dash>0)Combat.trail(p,this);
+            if(checkedXp!=data.xp){
+                checkedXp=data.xp;int rank=data.rank();
+                if(lastRank!=rank){
+                    if(lastRank>=0&&rank>lastRank){
+                        SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,.85);
+                        sound.play(p,p.getPos(),ModSounds.JADE,1.15f);
+                        p.sendMessage(Text.literal("§6✦ 경지 돌파 · 수련점 +"+(rank-lastRank)+"  §f수련창에서 강화하세요."));
+                    }
+                    lastRank=rank;Gear.restore(p,data);dirty=true;
+                }
+            }
+            if(meditating && (p.hurtTime>0 || p.isSprinting() || Math.abs(p.getX()-medX)+Math.abs(p.getZ()-medZ)>.15))meditating=false;
+            int phase=p.age+p.getId();
+            if(phase%20==0 && data.school!=0){
+                data.energy(data.qi+1+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
+                if((data.books&32)!=0&&p.isTouchingWater()&&p.isSprinting()&&!p.isSubmergedInWater()){
+                    p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DOLPHINS_GRACE,30,0,false,false));
+                }
+                if(meditating)SoundHelper.burst(p.getServerWorld(),p.getPos().add(0,.6,0),ParticleTypes.ENCHANT,3);
+                if(data.sect>0 && Gear.equipped(p,EquipmentSlot.CHEST,"sect_robe") && p.isSprinting())
+                    SoundHelper.burst(p.getServerWorld(),p.getPos(),switch(data.sect){
+                        case 1->ParticleTypes.CHERRY_LEAVES;case 2->ParticleTypes.SOUL_FIRE_FLAME;
+                        case 3->ParticleTypes.END_ROD;default->ParticleTypes.CLOUD;},2);
+            }
+            if(phase%10==0||dirty){sync(p,now,false);dirty=false;}
+        }
+    }
+    static void attach(ServerPlayerEntity p,boolean join){
+        ONLINE.remove(p.getUuid());
+        var s=get(p);s.sync(p,clock(p),true);
+        Wire.send(p,new Wire.Marker("",0,true));
+        s.data.spots.forEach((k,v)->{if(v.dim().equals(dim(p))&&!k.equals("back"))Wire.send(p,new Wire.Marker(k,v.pos(),false));});
+        if(join && s.data.school==0 && !p.getInventory().contains(new ItemStack(Gear.item("selection_book"))))give(p,"selection_book");
+    }
+    static String dim(ServerPlayerEntity p){return p.getWorld().getRegistryKey().getValue().toString();}
+    static void mark(ServerPlayerEntity p,String key,BlockPos pos){
+        if(get(p).data.remember(key,new Profile.Spot(dim(p),pos.asLong())))Wire.send(p,new Wire.Marker(key,pos.asLong(),false));
+    }
+    static void give(ServerPlayerEntity p,String key){p.getInventory().offerOrDrop(new ItemStack(Gear.item(key)));}
+    static void msg(ServerPlayerEntity p,String text){p.sendMessage(Text.literal(text),true);}
+    static void input(ServerPlayerEntity p,int action){
+        if(!p.isAlive()||p.isSpectator()||p.isRemoved())return;
+        var s=get(p);long now=clock(p);
+        if(now<s.nextInput)return;
+        s.nextInput=now+3;
+        if(action>=1&&action<=4){
+            if(!s.data.choose(action)){msg(p,"§c이미 계열을 선택했습니다.");return;}
+            give(p,START[action]);give(p,MANUAL[action]);give(p,"sect_compass");
+            p.sendMessage(Text.literal("§6무소속으로 강호에 첫발을 내디뎠습니다. 비급을 읽고 문파 나침반을 사용하세요."));
+            Hint.request(p,action);
+        } else if(action==5) Combat.dash(p,s);
+        else if(action==6 && s.data.school!=0){
+            s.meditating=!s.meditating;s.medX=p.getX();s.medZ=p.getZ();
+            msg(p,s.meditating?"§b운기조식 · 움직이거나 피격되면 해제됩니다.":"§7운기조식 종료");
+        } else if(action==7||action==8)Gear.quick(p,action);
+        else if(action==9)Combat.jump(p,s);
+        else if(action==10)Gear.cycle(p);
+        else if(action>=11&&action<=13){
+            if(!s.data.train(action-11)){msg(p,"§e강화 조건을 확인하세요.");return;}
+            SoundHelper.burst(p.getServerWorld(),p.getEyePos(),ParticleTypes.ENCHANT,5);
+            s.sound.play(p,p.getPos(),ModSounds.JADE,1.3f);
+        }else if(action==14)Gear.quick(p,14);
+        else if(action==15)Combat.cast(p,Combat.PALM);
+        else return;
+        s.dirty=true;
+    }
+    static boolean enter(ServerPlayerEntity p,int school,BlockPos pos){
+        var s=get(p);
+        if(school>0&&school<=4&&s.data.sect==0&&school==s.data.school&&!s.data.hasSpace(Hint.POINTS[school])){
+            msg(p,"§e지도 공간이 부족합니다. /delhome 으로 거점을 삭제하세요.");return false;
+        }
+        if(school<=0||school>4||!s.data.join(school)){
+            msg(p,s.data.sect!=0?"§e이미 문파에 입문했습니다.":"§c선택한 무공 계열과 일치해야 합니다.");return false;
+        }
+        ItemStack robe=new ItemStack(Gear.item("sect_robe"));
+        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school));
+        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,Text.literal(SECTS[school]+" 제식 도포"));
+        p.getInventory().offerOrDrop(robe);
+        mark(p,Hint.POINTS[school],pos);s.dirty=true;
+        msg(p,"§6✦ "+SECTS[school]+" 입문을 축하합니다!");
+        SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,.8);
+        s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
+    }
+    @Override public void onInitialize(){
+        ModSounds.init(); Gear.register(); Relics.register(); Actors.register(); SectStructure.register(); Wire.register();
+        CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->Social.register(dispatcher));
+        ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
+            var id=handler.player.getUuid();ONLINE.remove(id);Social.leave(id);Hint.cancel(id);
+        });
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((p,from,to)->{
+            Hint.cancel(p.getUuid());Social.cancel(p.getUuid());attach(p,false);
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer,newPlayer,alive)->attach(newPlayer,false));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,src,amount)->{
+            if(entity instanceof ServerPlayerEntity p){
+                if(src.getAttacker() instanceof ServerPlayerEntity a && Social.allies(a,p))return false;
+                get(p).meditating=false;
+                if(Combat.guard(p,src,amount))return false;
+            }
+            return true;
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity,src)->{
+            if(entity instanceof Actors.Enemy mob && src.getAttacker() instanceof ServerPlayerEntity p)
+                Social.reward(p,mob.boss());
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server->{
+            long now=server.getOverworld().getTime();
+            var list=server.getPlayerManager().getPlayerList();
+            for(int i=0;i<list.size();i++){
+                var p=list.get(i);if(p.isAlive())get(p).step(p,now);
+            }
+            if(now%3==0)Hint.pump(server);
+            if(now%20==0)Social.expire(now);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();});
+    }
+}

@@ -1,0 +1,172 @@
+package kr.wuxia;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.test.*;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.registry.*;
+import net.minecraft.entity.attribute.EntityAttributes;
+
+public class Checks implements FabricGameTest {
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void directionalGuard(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Guard"));
+        var mob=net.minecraft.entity.EntityType.ZOMBIE.create(w);
+        var state=Wuxia.get(p);
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new net.minecraft.item.ItemStack(Gear.item("vajra_gauntlet")));
+        p.getMainHandStack().use(w,p,net.minecraft.util.Hand.MAIN_HAND);
+        ctx.assertTrue(Gear.guarding(p),"use starts guard");
+        mob.setPosition(p.getPos().add(0,0,-2));
+        ctx.assertTrue(!Combat.guard(p,w.getDamageSources().mobAttack(mob),4),"exposed rear");
+        mob.setPosition(p.getPos().add(0,0,2));
+        ctx.assertTrue(Combat.guard(p,w.getDamageSources().mobAttack(mob),4)&&state.data.qi==54,"frontal parry");
+        ctx.assertTrue(!Combat.guard(p,w.getDamageSources().mobAttack(mob),4),"parry cooldown");
+        state.nextGuard=0;state.data.energy(5);
+        ctx.assertTrue(!Combat.guard(p,w.getDamageSources().mobAttack(mob),4),"guard cost");
+        p.stopUsingItem();ctx.assertTrue(!Gear.guarding(p),"released");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void gearAndMovement(TestContext ctx){
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld());
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var s=Wuxia.get(p);
+        s.data.school=1;s.data.books=2;s.data.attackEnd=0;s.data.energy(60);
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new net.minecraft.item.ItemStack(Gear.item("xuanming_sword")));
+        var g=(Gear)p.getMainHandStack().getItem();
+        Combat.cast(p,g.spec);
+        ctx.assertTrue(s.data.qi==48 && s.bolts[0]!=null,"frost qi");
+        Combat.cast(p,g.spec);
+        ctx.assertTrue(s.data.qi==48 && s.bolts[1]==null,"cooldown");
+        for(int i=0;i<4;i++){s.data.attackEnd=0;Combat.cast(p,g.spec);}
+        ctx.assertTrue(s.data.qi==24 && s.bolts[2]!=null,"3-owner cap");
+        for(int i=0;i<=Bolt.MAX_AGE;i++)s.step(p,Wuxia.clock(p));
+        ctx.assertTrue(s.bolts[0]==null,"projectile retirement");
+        s.data.energy(0);s.data.attackEnd=0;Combat.cast(p,g.spec);
+        ctx.assertTrue(s.bolts[0]==null,"cannot fire on empty");
+        Wuxia.ONLINE.remove(p.getUuid());
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void partyAndGear(TestContext ctx){
+        var w=ctx.getWorld();
+        var a=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Host"));
+        var b=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Member"));
+        Social.execute(a,"party","create");
+        Social.invites.put(b.getUuid(),new Social.Request(a.getUuid(),false,Wuxia.clock(b)+1200));
+        Social.execute(b,"party","accept");
+        ctx.assertTrue(Social.allies(a,b),"party acceptance");
+        Social.execute(a,"party","leave");
+        ctx.assertTrue(!Social.allies(a,b)&&Social.parties.get(b.getUuid()).getFirst().equals(b.getUuid()),"succession");
+        Social.leave(b.getUuid());
+        var mods=Gear.item("qianzhi_boots").getComponents().get(net.minecraft.component.DataComponentTypes.ATTRIBUTE_MODIFIERS);
+        ctx.assertTrue(mods!=null&&mods.modifiers().size()==3,"boot attributes");
+        var scan=new Hint.Search(1,false,a);
+        var points=new java.util.HashSet<BlockPos>();
+        for(int i=0;i<81;i++)points.add(scan.next());
+        ctx.assertTrue(points.size()==81 && scan.spacing==768,"bounded spiral");
+        Wuxia.ONLINE.remove(a.getUuid());Wuxia.ONLINE.remove(b.getUuid());
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void allTemplates(TestContext ctx){
+        var world=ctx.getWorld();int count=0;
+        for(var id:world.getRegistryManager().get(RegistryKeys.STRUCTURE).getIds()){
+            if(!id.getNamespace().equals("wuxia_rpg"))continue;
+            var nbt=world.getStructureTemplateManager().getTemplate(id).orElseThrow();
+            ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
+            count++;
+        }
+        ctx.assertTrue(count==25,"all sites");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void persistence(TestContext ctx){
+        var d=new Profile();var regs=ctx.getWorld().getRegistryManager();
+        ctx.assertTrue(d.writeNbt(new NbtCompound(),regs).isEmpty(),"defaults");
+        d.energy(60);ctx.assertTrue(!d.isDirty(),"energy no-op");
+        ctx.assertTrue(d.choose(1)&&!d.choose(2)&&!d.join(2)&&d.join(1)&&!d.join(1),"one choice and matching sect");
+        d.energy(45);d.setDirty(false);d.energy(45);ctx.assertTrue(!d.isDirty(),"dirty");
+        var spot=new Profile.Spot("minecraft:overworld",BlockPos.ORIGIN.asLong());
+        d.remember("home",spot);d.setDirty(false);d.remember("home",spot);
+        ctx.assertTrue(!d.isDirty(),"marker no-op");
+        var copy=Profile.read(d.writeNbt(new NbtCompound(),regs),regs);
+        ctx.assertTrue(copy.qi==45&&copy.school==1&&copy.sect==1&&spot.equals(copy.spots.get("home")),"roundtrip");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void training(TestContext ctx){
+        var d=new Profile();d.gain(12);
+        ctx.assertTrue(!d.train(0)&&d.choose(1)&&d.train(0),"spent only after choosing");
+        d.setDirty(false);
+        ctx.assertTrue(!d.train(0)&&!d.train(3)&&!d.train(-1)&&!d.isDirty(),"invalid training");
+        d.gain(238);
+        ctx.assertTrue(d.train(0)&&!d.train(0)&&d.train(1)&&d.train(2)&&d.train(2)&&!d.train(1),"tier and point caps");
+        var regs=ctx.getWorld().getRegistryManager();
+        var n=d.writeNbt(new NbtCompound(),regs);var copy=Profile.read(n,regs);
+        var h=new Wire.Hud(60,210,250,1,0,0,0,0,1|(copy.skills<<1));
+        ctx.assertTrue(h.skills()==d.skills&&Profile.dashCost(h.skills())==11&&Profile.points(250,d.skills)==0,"profile and HUD");
+        n.putInt("u",3);ctx.assertTrue(Profile.read(n,regs).skills==0,"bad tier");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void recovery(TestContext ctx){
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Potion"));
+        var d=Wuxia.get(p).data;d.choose(1);
+        var hp=new net.minecraft.item.ItemStack(Gear.item("wound_ointment"),2);
+        var qi=new net.minecraft.item.ItemStack(Gear.item("clear_mind_pill"),2);
+        hp.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Test"));
+        p.getInventory().setStack(1,hp);p.getInventory().setStack(2,qi);
+        Gear.quick(p,7);Gear.quick(p,8);Gear.quick(p,14);
+        ctx.assertTrue(hp.getCount()==2&&qi.getCount()==2,"no waste");
+        d.energy(5);p.setHealth(5);Gear.quick(p,14);
+        ctx.assertTrue(p.getHealth()==13&&hp.getCount()==1&&d.qi==5,"critical HP");
+        Gear.quick(p,14);Gear.quick(p,14);
+        ctx.assertTrue(d.qi==40&&hp.getCount()==1&&qi.getCount()==1,"fallback and cooldown");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void palm(TestContext ctx){
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Palm"));
+        var s=Wuxia.get(p);s.data.choose(2);p.setHealth(20);
+        Combat.cast(p,Combat.PALM);ctx.assertTrue(s.bolts[0]==null,"locked palm");
+        s.data.books=128;p.setHealth(2);Combat.cast(p,Combat.PALM);
+        ctx.assertTrue(s.bolts[0]==null&&s.data.qi==60,"avoid lethal cost");
+        p.setHealth(20);Combat.cast(p,Combat.PALM);Combat.cast(p,Combat.PALM);
+        ctx.assertTrue(s.bolts[0]!=null&&s.bolts[1]==null&&p.getHealth()==18&&s.data.qi==42,"palm cost and cooldown");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void fullMap(TestContext ctx){
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Home"));
+        var d=Wuxia.get(p).data;
+        for(String k:Hint.POINTS)d.remember(k,Social.point(p));
+        ctx.assertTrue(!Hint.request(p,0)&&!Hint.queue.containsKey(p.getUuid()),"no duplicate scroll search");
+        for(int i=d.spots.size();i<64;i++)Social.execute(p,"sethome","h"+i);
+        ctx.assertTrue(Social.execute(p,"homes","")==1&&Social.execute(p,"sethome","full")==0,"home limit");
+        ctx.assertTrue(Social.execute(p,"delhome","missing")==0&&Social.execute(p,"sethome","h63")==1,"existing only");
+        ctx.assertTrue(d.remember("back",Social.point(p))&&d.spots.size()==65,"reserved return");
+        var regs=ctx.getWorld().getRegistryManager();
+        ctx.assertTrue(Profile.read(d.writeNbt(new NbtCompound(),regs),regs).spots.size()==65,"return roundtrip");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void registries(TestContext ctx){
+        var w=ctx.getWorld();
+        for(String site:Hint.POINTS){
+            ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
+            ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
+        }
+        ctx.assertTrue(Gear.ALL.size()==96,"catalog");
+        for(var type:Actors.FRIENDS.values()){
+            var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
+        }
+        for(var type:Actors.ENEMIES.values()){
+            var mob=type.create(w);ctx.assertTrue(mob!=null&&mob.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)>0,"enemy");
+            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==250,"boss health");
+        }
+        ctx.complete();
+    }
+}

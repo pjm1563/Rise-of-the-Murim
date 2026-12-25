@@ -1,0 +1,111 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+}
+version = '0.3.0'
+group = 'kr.wuxia'
+layout.buildDirectory = layout.projectDirectory.dir('out')
+base { archivesName = "Rise-of-the-Murim-1.21.1" }
+
+repositories { mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    def api = 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
+    modImplementation api
+    include api
+}
+loom {
+    splitEnvironmentSourceSets()
+    runs {
+        gameTest {
+            server()
+            name 'Rise of the Murim GameTest'
+            runDir 'run-test'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.file('out/gametest.xml')}"
+        }
+    }
+    mods { wuxia_rpg {
+        sourceSet sourceSets.main
+        sourceSet sourceSets.client
+    }}
+}
+if (project.hasProperty('gameChecks')) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    processResources {
+        inputs.property('gameChecks',true)
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replace('"entrypoints":{','"entrypoints":{"fabric-gametest":["kr.wuxia.Checks"],') }
+        }
+    }
+    tasks.named('jar') { doFirst { throw new GradleException('Run release build without -PgameChecks') } }
+}
+if (project.hasProperty('clientChecks')) {
+    sourceSets.client.java.srcDir 'src/clienttest/java'
+    processResources {
+        inputs.property('clientChecks',true)
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replace('"kr.wuxia.client.WuxiaClient"', '"kr.wuxia.client.WuxiaClient","kr.wuxia.client.AssetCheck"') }
+        }
+    }
+    tasks.named('jar') { doFirst { throw new GradleException('Run release build without -PclientChecks') } }
+}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:deprecation','-Werror','-g:source,lines']
+}
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    includeEmptyDirs = false
+}
+processResources {
+    include 'fabric.mod.json', 'assets/wuxia_rpg/**', 'data/wuxia_rpg/**', 'wuxia_rpg.mixins.json', 'catalog.tsv'
+    exclude '**/*.bak', '**/*.psd', '**/*.bbmodel', '**/test/**', '**/.DS_Store', '**/*.md'
+    exclude '**/tags/worldgen/structure/*_patch.json', '**/tags/worldgen/structure/*_vein.json',
+        '**/tags/worldgen/structure/martial_stele.json', '**/tags/worldgen/structure/inn.json',
+        '**/tags/worldgen/structure/caravan.json'
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+tasks.named('wrapper') {
+    gradleVersion = '8.14.3'
+    distributionSha256Sum = 'bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531'
+}
+
+tasks.named('remapJar') {
+    doLast {
+        File target = archiveFile.get().asFile
+        File staging = new File(temporaryDir, 'compact.jar')
+        def input = new java.util.zip.ZipFile(target)
+        try {
+            staging.withOutputStream { stream ->
+                new java.util.zip.ZipOutputStream(stream).withCloseable { output ->
+                    output.setLevel(9)
+                    input.entries().each { original ->
+                        if (original.directory) return
+                        String path = original.name
+                        if (path.endsWith('/Checks.class') || path.contains('AssetCheck') ||
+                            path.endsWith('.java') || path.endsWith('.py') || path.endsWith('.wav') ||
+                            path.endsWith('.dat') || path.endsWith('.log') || (path.endsWith('.jar') && path != 'META-INF/jars/fabric-api-0.116.19+1.21.1.jar')) {
+                            throw new GradleException("Unexpected release member " + path)
+                        }
+                        byte[] bytes = input.getInputStream(original).withCloseable { it.bytes }
+                        if (path == 'fabric.mod.json' && new String(bytes, 'UTF-8').contains('fabric-gametest')) {
+                            throw new GradleException('Unexpected test entrypoint')
+                        }
+                        def entry = new java.util.zip.ZipEntry(path)
+                        entry.setTimeLocal(java.time.LocalDateTime.of(1980,1,2,0,0))
+                        output.putNextEntry(entry)
+                        output.write(bytes)
+                        output.closeEntry()
+                    }
+                }
+            }
+        } finally { input.close() }
+        logger.lifecycle("Loom JAR: ${target.length()} bytes; compact JAR: ${staging.length()} bytes")
+        java.nio.file.Files.move(staging.toPath(),target.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}

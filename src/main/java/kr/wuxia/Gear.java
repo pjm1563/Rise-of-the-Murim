@@ -1,0 +1,260 @@
+package kr.wuxia;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import net.minecraft.component.type.*;
+import net.minecraft.entity.*;
+import net.minecraft.entity.attribute.*;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.*;
+import net.minecraft.item.tooltip.TooltipType;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.*;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.*;
+import net.minecraft.world.World;
+import static kr.wuxia.Wuxia.*;
+import static net.minecraft.entity.attribute.EntityAttributes.*;
+import static net.minecraft.entity.attribute.EntityAttributeModifier.Operation.*;
+
+public final class Gear extends Item {
+    record Spec(int type,double damage,double speed,double chance,double mult,double movement,double hp,
+                double armor,int cost,int cool,float power,boolean wood,boolean cold){}
+    static final Map<String,Item> ALL=new LinkedHashMap<>();
+    final String key,kind;
+    final Spec spec;
+    public static Item item(String k){return Objects.requireNonNull(ALL.get(k),k);}
+    static boolean equipped(PlayerEntity p,EquipmentSlot slot,String k){return p.getEquippedStack(slot).isOf(item(k));}
+    static boolean jade(PlayerEntity p){return equipped(p,EquipmentSlot.OFFHAND,"jade_talisman");}
+    static int cost(ServerPlayerEntity p){
+        if(!(p.getMainHandStack().getItem() instanceof Gear g)||g.spec==null)return 0;
+        int amount=g.spec.cost;
+        return get(p).data.sect==g.spec.type && equipped(p,EquipmentSlot.CHEST,"sect_robe")?Math.round(amount*.9f):amount;
+    }
+    static Spec weapon(String k,String kind){
+        return switch(k){
+            case "wooden_sword" -> new Spec(1,3,1.6,.05,1.5,0,0,0,12,36,5,true,false);
+            case "qinggang_sword","azure_steel_sword" -> new Spec(1,6.5,1.65,.12,1.65,.05,0,0,10,50,5.5f,false,false);
+            case "xuanming_sword" -> new Spec(1,8.5,1.65,.15,1.8,.06,0,0,12,50,7,false,true);
+            case "overlord_saber","dragon_slayer_saber" -> new Spec(2,8,1.25,.10,1.75,0,4,0,15,80,10,false,false);
+            case "vajra_gauntlet","vajra_knuckle" -> new Spec(3,5.5,1.85,.14,1.6,0,6,2,0,0,3,false,false);
+            case "heaven_sword" -> new Spec(1,10,1.7,.20,2,.08,0,0,14,40,10,false,false);
+            default -> switch(kind){
+                case "sword" -> new Spec(1,5,1.6,.08,1.6,0,0,0,12,36,6,false,false);
+                case "saber" -> new Spec(2,6,1.35,.08,1.6,0,0,0,15,65,8,false,false);
+                case "fist","staff" -> new Spec(3,4,1.8,.1,1.6,0,0,0,0,0,2,false,k.equals("ice_soul_knuckle"));
+                case "dart" -> new Spec(4,4.5,2,.18,1.8,.08,0,0,8,24,4.5f,false,false);
+                default -> null;
+            };
+        };
+    }
+    static void mod(AttributeModifiersComponent.Builder b,RegistryEntry<EntityAttribute> attr,String id,double amount,
+                    AttributeModifierSlot slot,boolean ratio){
+        if(amount!=0)b.add(attr,new EntityAttributeModifier(Wuxia.id(id),amount,ratio?ADD_MULTIPLIED_BASE:ADD_VALUE),slot);
+    }
+    static Settings settings(Spec w,String k){
+        var b=AttributeModifiersComponent.builder();
+        if(w!=null){
+            var slot=AttributeModifierSlot.MAINHAND;
+            mod(b,GENERIC_ATTACK_DAMAGE,"weapon",w.damage,slot,false);
+            mod(b,GENERIC_ATTACK_SPEED,"rate",w.speed-4,slot,false);
+            mod(b,GENERIC_MOVEMENT_SPEED,"stride",w.movement,slot,true);
+            mod(b,GENERIC_MAX_HEALTH,"weapon_hp",w.hp,slot,false);
+            mod(b,GENERIC_ARMOR,"guard",w.armor,slot,false);
+        }else if(k.equals("jade_talisman"))mod(b,GENERIC_MAX_HEALTH,"jade",4,AttributeModifierSlot.OFFHAND,false);
+        return new Settings().maxCount(w!=null||k.endsWith("_talisman")||k.equals("sect_compass")?1:64).attributeModifiers(b.build());
+    }
+    Gear(String k,String kind,Spec spec){super(settings(spec,k));key=k;this.kind=kind;this.spec=spec;}
+    public static int style(ItemStack stack){
+        if(!(stack.getItem() instanceof Gear g)||g.spec==null)return 0;
+        return g.kind.equals("staff")?Wire.Motion.STAFF:g.spec.type;
+    }
+    public static boolean guarding(LivingEntity e){
+        return e.isUsingItem() && e.getActiveHand()==Hand.MAIN_HAND && style(e.getActiveItem())!=0;
+    }
+    @Override public int getMaxUseTime(ItemStack stack,LivingEntity user){return spec!=null?72000:0;}
+    static final class Garment extends ArmorItem {
+        private final String key;
+        Garment(String k,Type t,Settings settings){super(ArmorMaterials.LEATHER,t,settings);key=k;}
+        @Override public void appendTooltip(ItemStack stack,TooltipContext c,List<Text> lines,TooltipType t){
+            lines.add(Text.translatable("tip.wuxia_rpg."+key));
+        }
+    }
+    static Item garment(String k){
+        var t=k.endsWith("helmet")?ArmorItem.Type.HELMET:k.endsWith("leggings")?ArmorItem.Type.LEGGINGS:
+            k.endsWith("boots")?ArmorItem.Type.BOOTS:ArmorItem.Type.CHESTPLATE;
+        var set=new Settings().maxCount(1);
+        var b=AttributeModifiersComponent.builder();
+        if(k.equals("sect_robe")){
+            mod(b,GENERIC_MAX_HEALTH,"robe_hp",6,AttributeModifierSlot.CHEST,false);
+            mod(b,GENERIC_ARMOR,"robe_armor",4,AttributeModifierSlot.CHEST,false);
+            set.attributeModifiers(b.build());
+        }else if(k.equals("qingfeng_boots")||k.equals("qianzhi_boots")){
+            boolean high=k.startsWith("qianzhi");var slot=AttributeModifierSlot.FEET;
+            mod(b,GENERIC_MOVEMENT_SPEED,"run",high?.20:.15,slot,true);
+            mod(b,GENERIC_JUMP_STRENGTH,"leap",high?.35:.25,slot,true);
+            mod(b,GENERIC_FALL_DAMAGE_MULTIPLIER,"fall",high?-.5:-.35,slot,true);
+            set.attributeModifiers(b.build());
+        }
+        return new Garment(k,t,set);
+    }
+    static void register(){
+        try(var in=new BufferedReader(new InputStreamReader(Objects.requireNonNull(Gear.class.getResourceAsStream("/catalog.tsv")),StandardCharsets.UTF_8))){
+            String line;
+            while((line=in.readLine())!=null){
+                String[] row=line.split("\\t");String k=row[0],kind=row[1];
+                Item v=kind.equals("robe")?garment(k):new Gear(k,kind,weapon(k,kind));
+                ALL.put(k,Registry.register(Registries.ITEM,id(k),v));
+            }
+        }catch(IOException e){throw new UncheckedIOException(e);}
+    }
+    @Override public void appendTooltip(ItemStack stack,TooltipContext c,List<Text> lines,TooltipType type){
+        if(spec!=null)lines.add(Text.literal("§6치명타 "+Math.round(100*spec.chance)+"% × "+spec.mult+
+            (spec.cost>0?"  §b내공 "+spec.cost+" · "+(spec.cool/20f)+"초":"  §e3연타 충격")));
+        if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
+        if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
+    }
+    @Override public TypedActionResult<ItemStack> use(World w,PlayerEntity user,Hand hand){
+        var stack=user.getStackInHand(hand);
+        if(hand!=Hand.MAIN_HAND||kind.equals("material")||kind.equals("charm"))return TypedActionResult.pass(stack);
+        if(spec!=null && (user.isSneaking() || spec.type==3)){
+            user.setCurrentHand(hand);
+            return TypedActionResult.consume(stack);
+        }
+        if(user instanceof ServerPlayerEntity p && !p.isSpectator()){
+            if(spec!=null)Combat.cast(p,spec);
+            else consume(p,stack);
+        }
+        return TypedActionResult.success(stack,w.isClient());
+    }
+    static boolean cleanse(PlayerEntity p){
+        return p.hasStatusEffect(StatusEffects.NAUSEA)||p.hasStatusEffect(StatusEffects.POISON);
+    }
+    static void quick(ServerPlayerEntity p,int action){
+        var d=get(p).data;
+        if(d.school==0){msg(p,"§e먼저 무공 계열을 선택하세요.");return;}
+        var inv=p.getInventory();ItemStack hp=ItemStack.EMPTY,qi=ItemStack.EMPTY;
+        Item ointment=item("wound_ointment"),pill=item("clear_mind_pill");
+        for(int i=0;i<inv.size();i++){
+            var stack=inv.getStack(i);
+            if(stack.isOf(ointment))hp=stack;
+            else if(stack.isOf(pill))qi=stack;
+            if((action==8||!hp.isEmpty())&&(action==7||!qi.isEmpty()))break;
+        }
+        if(action==14){
+            float lost=p.getMaxHealth()-p.getHealth();
+            int missing=d.cap()-d.qi;boolean poison=cleanse(p);
+            boolean heal=lost>0&&!hp.isEmpty(),mind=(missing>0||poison)&&!qi.isEmpty();
+            if(lost<=0&&missing<=0&&!poison){msg(p,"§a회복이 필요하지 않습니다.");return;}
+            if(!heal&&!mind){msg(p,"§e필요한 회복약이 없습니다.");return;}
+            long now=clock(p);
+            if(heal&&mind){
+                if(d.healEnd>now||d.mindEnd>now)heal=d.healEnd<=d.mindEnd;
+                else heal=p.getHealth()<=6||(!poison&&(lost>=8||missing<35));
+            }
+            action=heal?7:8;
+        }
+        var stack=action==7?hp:qi;
+        if(stack.isEmpty()){msg(p,action==7?"§e금창약이 없습니다.":"§e청심환이 없습니다.");return;}
+        ((Gear)stack.getItem()).consume(p,stack);
+    }
+    static void cycle(ServerPlayerEntity p){
+        var inv=p.getInventory();
+        for(int offset=1;offset<9;offset++){
+            int slot=(inv.selectedSlot+offset)%9;
+            if(inv.getStack(slot).getItem() instanceof Gear g&&g.spec!=null){
+                inv.selectedSlot=slot;
+                p.networkHandler.sendPacket(new net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket(slot));
+                return;
+            }
+        }
+    }
+    void consume(ServerPlayerEntity p,ItemStack stack){
+        var s=get(p);var d=s.data;long now=clock(p);
+        if(key.equals("selection_book")){Social.guide(p);return;}
+        if(key.equals("sect_compass")){if(d.school>0)Hint.request(p,d.school);return;}
+        if(d.school==0){msg(p,"§e먼저 /wuxia guide 로 계열을 선택하세요.");return;}
+        if(kind.equals("manual")){
+            int n=switch(key){
+                case "plum_sword_art_manual"->1;case "black_moon_slash_manual"->2;
+                case "vajra_fist_manual"->3;case "heaven_mountain_dart_manual"->4;
+                case "tread_snow_no_trace_manual"->5;case "sword_flight_manual"->6;
+                case "blood_flame_palm_manual"->7;case "basic_qi_manual"->8;
+                case "step_swiftness_manual"->9;default->d.school;
+            };
+            if(n<=4 && d.school!=n){msg(p,"§c다른 계열의 비급입니다.");return;}
+            int bit=1<<n;
+            if((d.books&bit)!=0){d.gain(4);msg(p,"§b숙련 +4");}
+            else {d.books|=bit;msg(p,"§6✦ 무공을 익혔습니다.");}
+        }else switch(key){
+            case "encounter_scroll"->{
+                if(!Combat.ready(p,s,d.scrollEnd,0)||!Hint.request(p,0))return;
+                d.scrollEnd=now+200;
+            }
+            case "wound_ointment"->{
+                if(p.getHealth()>=p.getMaxHealth()){msg(p,"§a체력이 가득 찼습니다.");return;}
+                if(!Combat.ready(p,s,d.healEnd,0))return;
+                p.heal(8);d.healEnd=now+100;msg(p,"§a금창약 · 체력 회복");
+            }
+            case "clear_mind_pill"->{
+                if(d.qi>=d.cap()&&!cleanse(p)){msg(p,"§a내공이 가득 찼습니다.");return;}
+                if(!Combat.ready(p,s,d.mindEnd,0))return;
+                d.energy(d.qi+35);p.removeStatusEffect(StatusEffects.NAUSEA);p.removeStatusEffect(StatusEffects.POISON);
+                d.mindEnd=now+120;msg(p,"§b청심환 · 내공 회복 및 정화");
+            }
+            case "immortal_pill","immortal_elixir","thousand_year_lingzhi","immortal_peach"->{
+                if(d.pills>=3){msg(p,"§c영약 복용 한도 3회에 도달했습니다.");return;}
+                d.pills++;restore(p,d);p.setHealth(p.getMaxHealth());d.energy(d.cap());
+            }
+            case "thousand_year_snow_ginseng"->{if(d.bonus>=30)return;d.bonus+=10;d.energy(d.cap());}
+            case "dragon_blood_pill"->{if(d.herbs>=2)return;d.herbs++;restore(p,d);}
+            case "antidote_pill"->{p.removeStatusEffect(StatusEffects.POISON);p.removeStatusEffect(StatusEffects.WITHER);}
+            case "soul_return_pill"->{p.setHealth(p.getMaxHealth());d.energy(d.cap());}
+            case "enlightenment_tea"->d.teaEnd=now+6000;
+            default->{return;}
+        }
+        d.markDirty();s.dirty=true;
+        Wire.cue(p,kind.equals("manual")||key.equals("encounter_scroll")?Wire.Motion.READ:Wire.Motion.DRINK,Item.getRawId(this));
+        if(!key.equals("encounter_scroll"))stack.decrementUnlessCreative(1,p);
+        SoundHelper.burst(p.getServerWorld(),p.getPos().add(0,1,0),key.equals("wound_ointment")?ParticleTypes.HAPPY_VILLAGER:ParticleTypes.END_ROD,4);
+        s.sound.play(p,p.getPos(),ModSounds.JADE,1.2f);
+    }
+    static void restore(ServerPlayerEntity p,Profile d){
+        adjust(p,GENERIC_MAX_HEALTH,"elixir",4*d.pills+2*d.rank());
+        adjust(p,GENERIC_ATTACK_DAMAGE,"blood",d.herbs);
+    }
+    static void adjust(ServerPlayerEntity p,RegistryEntry<EntityAttribute> attr,String key,int amount){
+        var a=p.getAttributeInstance(attr);var id=id(key);
+        if(a==null)return;
+        var old=a.getModifier(id);
+        if(old!=null&&old.value()==amount)return;
+        if(old!=null)a.removeModifier(id);
+        if(amount!=0)a.addTemporaryModifier(new EntityAttributeModifier(id,amount,ADD_VALUE));
+    }
+    @Override public boolean postHit(ItemStack stack,LivingEntity target,LivingEntity attacker){
+        if(attacker instanceof ServerPlayerEntity p && spec!=null){
+            var s=get(p);
+            if(spec.type==3){
+                if(clock(p)-s.lastCombo>40)s.combo=0;
+                s.lastCombo=clock(p);
+                if(++s.combo==3){s.combo=0;target.takeKnockback(.8,p.getX()-target.getX(),p.getZ()-target.getZ());Wire.cue(p,style(stack));}
+            }
+            Combat.success(p,target,s.melee,s.critical,spec);
+        }
+        return true;
+    }
+    public static float melee(Object attacker,float damage){
+        if(attacker instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof Gear g && g.spec!=null){
+            var s=Wuxia.get(p);
+            s.critical=Combat.crit(p,g.spec);
+            s.melee=Combat.power(p,g.spec,damage,s.critical);
+            if(g.spec.type()==3 && s.combo==2 && Wuxia.clock(p)-s.lastCombo<=40)s.melee+=g.spec.power();
+            return s.melee;
+        }
+        return damage;
+    }
+}

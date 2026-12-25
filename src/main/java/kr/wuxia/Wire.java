@@ -1,0 +1,63 @@
+package kr.wuxia;
+
+import net.fabricmc.fabric.api.networking.v1.*;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+public final class Wire {
+    private Wire(){}
+    public record Motion(int actor,int kind,int prop) implements CustomPayload {
+        public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12;
+        public static final Id<Motion> ID=new Id<>(Wuxia.id("motion"));
+        public static final PacketCodec<RegistryByteBuf,Motion> CODEC=PacketCodec.of((v,b)->{
+            b.writeVarInt(v.actor);b.writeByte(v.kind);
+            if(v.kind==READ||v.kind==DRINK)b.writeVarInt(v.prop);
+        },b->{
+            int actor=b.readVarInt(),kind=b.readUnsignedByte();
+            return new Motion(actor,kind,kind==READ||kind==DRINK?b.readVarInt():0);
+        });
+        public Id<Motion> getId(){return ID;}
+    }
+    static void cue(ServerPlayerEntity p,int action){
+        cue(p,action,0);
+    }
+    static void cue(ServerPlayerEntity p,int action,int prop){
+        Motion cue=new Motion(p.getId(),action,prop);
+        send(p,cue);
+        for(var viewer:PlayerLookup.tracking(p))if(viewer!=p && viewer.squaredDistanceTo(p)<=48*48) send(viewer,cue);
+    }
+    public record Input(int action) implements CustomPayload {
+        public static final Id<Input> ID=new Id<>(Wuxia.id("input"));
+        public static final PacketCodec<RegistryByteBuf,Input> CODEC=PacketCodec.of((v,b)->b.writeByte(v.action),b->new Input(b.readUnsignedByte()));
+        public Id<Input> getId(){return ID;}
+    }
+    public record Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags) implements CustomPayload {
+        public int skills(){return (flags>>1)&63;}
+        public static final Id<Hud> ID=new Id<>(Wuxia.id("hud"));
+        public static final PacketCodec<RegistryByteBuf,Hud> CODEC=PacketCodec.of((v,b)->{
+            b.writeVarInt(v.qi);b.writeVarInt(v.max);b.writeVarInt(v.xp);b.writeByte(v.school);b.writeByte(v.sect);
+            b.writeVarInt(v.attack);b.writeVarInt(v.move);b.writeByte(v.cost);b.writeByte(v.flags);
+        },b->new Hud(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),
+                      b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte()));
+        public Id<Hud> getId(){return ID;}
+    }
+    public record Marker(String key,long pos,boolean remove) implements CustomPayload {
+        public static final Id<Marker> ID=new Id<>(Wuxia.id("marker"));
+        public static final PacketCodec<RegistryByteBuf,Marker> CODEC=PacketCodec.of((v,b)->{
+            b.writeString(v.key,48);b.writeLong(v.pos);b.writeBoolean(v.remove);
+        },b->new Marker(b.readString(48),b.readLong(),b.readBoolean()));
+        public Id<Marker> getId(){return ID;}
+    }
+    static void register(){
+        PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
+        PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
+        PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));
+    }
+    static void send(ServerPlayerEntity p, CustomPayload payload){
+        if(ServerPlayNetworking.canSend(p,payload.getId()))ServerPlayNetworking.send(p,payload);
+    }
+}

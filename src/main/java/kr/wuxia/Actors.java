@@ -1,0 +1,152 @@
+package kr.wuxia;
+
+import java.util.*;
+import net.fabricmc.fabric.api.biome.v1.*;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.entity.*;
+import net.minecraft.entity.ai.goal.*;
+import net.minecraft.entity.boss.*;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.*;
+import net.minecraft.entity.mob.*;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.*;
+import net.minecraft.registry.tag.TagKey;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.*;
+import net.minecraft.util.math.*;
+import net.minecraft.world.*;
+import static kr.wuxia.Wuxia.*;
+import static net.minecraft.entity.attribute.EntityAttributes.*;
+
+public final class Actors {
+    public static final Map<String,EntityType<Friend>> FRIENDS=new LinkedHashMap<>();
+    public static final Map<String,EntityType<Enemy>> ENEMIES=new LinkedHashMap<>();
+    static void register(){
+        for(String k:new String[]{"sect_master_npc","wuxia_merchant_npc","blacksmith_npc","training_dummy"}){
+            EntityType<Friend> type=EntityType.Builder.<Friend>create(Friend::new,SpawnGroup.MISC).dimensions(.6f,1.9f).maxTrackingRange(6).build();
+            FRIENDS.put(k,Registry.register(Registries.ENTITY_TYPE,id(k),type));
+            FabricDefaultAttributeRegistry.register(type,MobEntity.createMobAttributes().add(GENERIC_MAX_HEALTH,40)
+                .add(GENERIC_ATTACK_DAMAGE,0).add(GENERIC_MOVEMENT_SPEED,0).add(GENERIC_FOLLOW_RANGE,12).add(GENERIC_KNOCKBACK_RESISTANCE,1));
+        }
+        enemy("bandit_warrior",24,4,.25,8,3);enemy("demonic_footman",36,6,.29,6,2);
+        enemy("rogue_assassin",28,5,.28,5,2);enemy("tomb_guardian",45,7,.19,0,1);
+        enemy("frost_beast",32,5,.31,6,3);enemy("boss_demonic_leader",250,10,.26,0,1);
+    }
+    static void enemy(String k,int hp,int atk,double speed,int weight,int group){
+        EntityType<Enemy> type=EntityType.Builder.<Enemy>create(Enemy::new,SpawnGroup.MONSTER).dimensions(.65f,1.95f)
+            .maxTrackingRange(8).build();
+        ENEMIES.put(k,Registry.register(Registries.ENTITY_TYPE,id(k),type));
+        var a=HostileEntity.createHostileAttributes().add(GENERIC_MAX_HEALTH,hp).add(GENERIC_ATTACK_DAMAGE,atk)
+            .add(GENERIC_MOVEMENT_SPEED,speed).add(GENERIC_FOLLOW_RANGE,28);
+        if(k.equals("tomb_guardian"))a.add(GENERIC_ARMOR,10).add(GENERIC_KNOCKBACK_RESISTANCE,.85);
+        FabricDefaultAttributeRegistry.register(type,a);
+        if(weight>0){
+            SpawnRestriction.register(type,SpawnLocationTypes.ON_GROUND,Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,HostileEntity::canSpawnInDark);
+            BiomeModifications.addSpawn(BiomeSelectors.tag(TagKey.of(RegistryKeys.BIOME,id("spawns/"+k))),SpawnGroup.MONSTER,type,weight,1,group);
+        }
+    }
+    public static final class Friend extends PathAwareEntity {
+        int school;long lastTraining;
+        public Friend(EntityType<? extends Friend> type,World w){super(type,w);setPersistent();setAiDisabled(true);}
+        public boolean dummy(){return getType()==FRIENDS.get("training_dummy");}
+        @Override public boolean isPushable(){return false;}
+        @Override public boolean damage(DamageSource src,float amount){
+            if(dummy()&&src.getAttacker() instanceof ServerPlayerEntity p){
+                msg(p,"§e목인 피해 "+Math.round(amount*10)/10f);
+                if(clock(p)>=lastTraining){get(p).data.gain(1);lastTraining=clock(p)+30;}
+                return true;
+            }
+            return false;
+        }
+        @Override public void writeCustomDataToNbt(NbtCompound n){super.writeCustomDataToNbt(n);n.putInt("School",school);}
+        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");}
+        @Override protected ActionResult interactMob(PlayerEntity user,Hand hand){
+            if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
+                if(dummy())msg(p,"§e무기로 타격해 피해량과 숙련도를 확인하세요.");
+                else if(getType()==FRIENDS.get("sect_master_npc")){
+                    if(get(p).data.sect!=0)msg(p,"§6"+SECTS[get(p).data.sect]+" · 수련과 토벌로 다음 경지에 도전하세요.");
+                    else enter(p,school,getBlockPos());
+                }else Social.shop(p,this,getType()==FRIENDS.get("blacksmith_npc"));
+            }
+            return ActionResult.SUCCESS;
+        }
+    }
+    public static final class Enemy extends HostileEntity {
+        private ServerBossBar bar;
+        private int next,retreat;
+        private boolean phase;
+        private final SoundHelper sounds=new SoundHelper();
+        public Enemy(EntityType<? extends Enemy> type,World w){
+            super(type,w);
+            if(boss())bar=new ServerBossBar(getName(),BossBar.Color.RED,BossBar.Style.NOTCHED_10);
+        }
+        boolean is(String key){return getType()==ENEMIES.get(key);}
+        boolean boss(){return is("boss_demonic_leader");}
+        @Override protected void initGoals(){
+            goalSelector.add(1,new SwimGoal(this));
+            goalSelector.add(2,new MeleeAttackGoal(this,1.08,false));
+            goalSelector.add(5,new WanderAroundFarGoal(this,.75));
+            targetSelector.add(1,new ActiveTargetGoal<>(this,PlayerEntity.class,true));
+        }
+        @Override public void onStartedTrackingBy(ServerPlayerEntity p){super.onStartedTrackingBy(p);if(bar!=null)bar.addPlayer(p);}
+        @Override public void onStoppedTrackingBy(ServerPlayerEntity p){super.onStoppedTrackingBy(p);if(bar!=null)bar.removePlayer(p);}
+        @Override public void writeCustomDataToNbt(NbtCompound n){super.writeCustomDataToNbt(n);if(phase)n.putBoolean("Phase2",true);}
+        @Override public void readCustomDataFromNbt(NbtCompound n){
+            super.readCustomDataFromNbt(n);phase=n.getBoolean("Phase2");if(phase&&boss())getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
+        }
+        @Override public boolean tryAttack(Entity target){
+            boolean ok=super.tryAttack(target);
+            if(ok && target instanceof LivingEntity v && is("frost_beast"))v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1));
+            return ok;
+        }
+        @Override public void tick(){
+            super.tick();
+            if(!(getWorld() instanceof ServerWorld w)||!isAlive())return;
+            if(bar!=null&&(age&3)==0)bar.setPercent(MathHelper.clamp(getHealth()/getMaxHealth(),0,1));
+            LivingEntity t=getTarget();
+            if(t==null||!t.isAlive()||age<next||((age+getId())%5)!=0)return;
+            next=age+10;
+            double dist=squaredDistanceTo(t);
+            if(dist>400 || !canSee(t))return;
+            Vec3d toward=t.getPos().subtract(getPos()).normalize();
+            if(boss()&&!phase&&getHealth()<=125){
+                phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
+                for(int i:new int[]{-1,1}){
+                    Enemy e=ENEMIES.get("demonic_footman").create(w);
+                    if(e!=null){e.refreshPositionAndAngles(getX()+i,getY(),getZ(),0,0);e.setTarget(t);w.spawnEntity(e);}
+                }
+            }
+            if(boss()||is("tomb_guardian")){
+                next=age+(phase?45:75);
+                double radius=phase?5:3.5;
+                for(var p:w.getPlayers(p->!p.isSpectator() && squaredDistanceTo(p)<radius*radius && canSee(p)
+                        && (phase || p.getPos().subtract(getPos()).dotProduct(toward)>0))){
+                    if(p.damage(getDamageSources().mobAttack(this),boss()?10:7))
+                        p.takeKnockback(1,getX()-p.getX(),getZ()-p.getZ());
+                }
+                SoundHelper.ring(w,getPos(),ParticleTypes.FLAME,radius);
+                if(boss()&&!phase)shoot(w,t,false);
+            }else if(is("rogue_assassin")){
+                next=age+50;if(dist<36)addVelocity(toward.multiply(-.58));shoot(w,t,true);
+            }else if(is("bandit_warrior")&&getHealth()<9&&retreat==0){
+                addVelocity(toward.multiply(-.65));retreat=1;next=age+18;
+            }else if(dist>=4&&dist<=81){
+                next=age+55;addVelocity(toward.multiply(.76).add(0,is("frost_beast")?.45:.12,0));
+                SoundHelper.burst(w,getPos(),ParticleTypes.CLOUD,4);
+            }else return;
+            sounds.play(this,getPos(),ModSounds.CUT,.78f);
+        }
+        private void shoot(ServerWorld world,LivingEntity target,boolean poison){
+            Vec3d delta=target.getEyePos().subtract(getEyePos());int steps=Math.min(20,(int)delta.length());
+            for(int i=1;i<=steps;i++)SoundHelper.burst(world,getEyePos().add(delta.multiply((double)i/steps)),
+                poison?ParticleTypes.ENCHANTED_HIT:ParticleTypes.FLAME,1);
+            if(target.damage(getDamageSources().mobAttack(this),poison?5:10)&&poison)
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
+        }
+    }
+}

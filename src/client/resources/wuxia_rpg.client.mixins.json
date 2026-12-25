@@ -1,0 +1,1 @@
+{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","client":["MotionPlayerMixin","PoseMixin","HandMixin","HeldPropMixin"],"injectors":{"defaultRequire":1}}

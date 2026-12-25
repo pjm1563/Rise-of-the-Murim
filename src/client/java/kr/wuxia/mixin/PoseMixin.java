@@ -1,0 +1,37 @@
+package kr.wuxia.mixin;
+
+import kr.wuxia.client.MotionTrack;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.Arm;
+import net.minecraft.util.Hand;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(PlayerEntityModel.class)
+abstract class PoseMixin {
+    @Inject(method="setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
+    private void wuxia$pose(LivingEntity entity,float stride,float amount,float time,float headYaw,float headPitch,CallbackInfo ci){
+        if(!(entity instanceof AbstractClientPlayerEntity p)||p.isSleeping()||p.isFallFlying()||p.isSwimming())return;
+        var m=(PlayerEntityModel<?>)(Object)this;
+        var a=((MotionTrack.Owner)p).wuxia$track();
+        if(a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress)==0)return;
+        int sign=p.getMainArm()==Arm.RIGHT?1:-1;
+        var arm=sign>0?m.rightArm:m.leftArm;var other=sign>0?m.leftArm:m.rightArm;
+        arm.pitch=arm.pitch*(1-a.weight)+a.pitch-.24f*a.weight;
+        arm.roll=arm.roll*(1-a.weight)+sign*a.roll;
+        arm.yaw=arm.yaw*(1-a.weight)+sign*a.yaw;
+        arm.pivotZ-=2*a.reach;
+        if(p.getOffHandStack().isEmpty()){
+            other.pitch=other.pitch*(1-a.weight)-a.off;
+            other.yaw=-sign*a.off*.39f;other.roll=-sign*a.roll*.4f;
+        }
+        m.body.yaw+=sign*a.twist;m.body.pitch+=a.lean;
+        if(!p.hasVehicle()){m.rightLeg.pitch+=a.step*sign;m.leftLeg.pitch-=a.step*sign;}
+        m.jacket.copyTransform(m.body);
+        m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
+        m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);
+    }
+}

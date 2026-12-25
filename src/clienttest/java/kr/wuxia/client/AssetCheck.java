@@ -1,0 +1,115 @@
+package kr.wuxia.client;
+
+import kr.wuxia.Wuxia;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.registry.Registries;
+import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
+import kr.wuxia.Gear;
+import java.util.*;
+import net.minecraft.item.ArmorItem;
+
+public final class AssetCheck implements ClientModInitializer {
+    int ticks;
+    boolean checked;
+    static final class Display extends Screen {
+        final ItemStack[][] sheets;
+        int frames,page;
+        static int category(ItemStack stack){
+            if(Gear.style(stack)>0)return 0;
+            if(stack.getItem() instanceof ArmorItem)return 1;
+            String name=Registries.ITEM.getId(stack.getItem()).getPath();
+            if(name.contains("manual") || name.endsWith("_talisman") || name.endsWith("_pendant")
+                || name.endsWith("_block") || name.equals("spirit_bell") || name.equals("lightness_charm")
+                || name.equals("selection_book") || name.equals("sect_compass") || name.equals("encounter_scroll"))return 2;
+            return 3;
+        }
+        Display(){
+            super(Text.literal("Wuxia"));
+            sheets=new ItemStack[5][];
+            sheets[0]=Registries.ITEM.stream().filter(i->Registries.ITEM.getId(i).getNamespace().equals("wuxia_rpg"))
+                .map(ItemStack::new).sorted(Comparator.comparingInt(Display::category)).toArray(ItemStack[]::new);
+            for(int k=1;k<=4;k++){
+                int cat=k-1;
+                sheets[k]=Arrays.stream(sheets[0]).filter(s->category(s)==cat).toArray(ItemStack[]::new);
+                if(sheets[k].length>28)throw new AssertionError("too many items");
+            }
+        }
+        @Override public void render(DrawContext d,int mouseX,int mouseY,float delta){
+            d.fill(0,0,width,height,0xff11202b);
+            if(page>=sheets.length)return;
+            ItemStack[] pieces=sheets[page];
+            int cols=page==0?11:7,rows=page==0?9:4;
+            float s=Math.min((width-6f)/cols,(height-6f)/rows);
+            for(int i=0;i<pieces.length;i++){
+                var m=d.getMatrices();
+                m.push();m.translate((width-cols*s)/2+s*(i%cols),(height-rows*s)/2+s*(i/cols),0);
+                m.scale(s/20,s/20,1);
+                d.fill(0,0,19,19,0xff253646);
+                d.drawItem(pieces[i],2,2);m.pop();
+            }
+            if(++frames==6){
+                d.draw();
+                try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
+                    pic.writeTo(java.nio.file.Path.of("catalog-"+page+".png"));
+                }catch(java.io.IOException e){throw new AssertionError(e);}
+                System.out.println("CATALOG_OK "+page+" "+pieces.length);
+                frames=0;
+                if(++page==sheets.length)client.setScreen(new Preview());
+            }
+        }
+    }
+    static final class Preview extends TrainingScreen {
+        int frames;
+        final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10);
+        @Override public void tick(){update(data,18,26);}
+        @Override public void render(DrawContext d,int mx,int my,float delta){
+            super.render(d,mx,my,delta);
+            if(++frames!=6)return;
+            if(!buttons[0].active||!buttons[2].active||progress<=0)throw new AssertionError("training state");
+            d.draw();
+            try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
+                pic.writeTo(java.nio.file.Path.of("training.png"));
+            }catch(java.io.IOException e){throw new AssertionError(e);}
+            System.out.println("TRAINING_OK");client.scheduleStop();
+        }
+    }
+    public void onInitializeClient(){
+        ClientTickEvents.END_CLIENT_TICK.register(c->{
+            if(++ticks>1200){c.scheduleStop();return;}
+            if(checked||c.getOverlay()!=null||c.currentScreen==null||ticks<30)return;
+            checked=true;
+            for(var slot:new net.minecraft.entity.EquipmentSlot[]{net.minecraft.entity.EquipmentSlot.CHEST,
+                    net.minecraft.entity.EquipmentSlot.LEGS,net.minecraft.entity.EquipmentSlot.HEAD,net.minecraft.entity.EquipmentSlot.FEET})
+                for(String style:new String[]{"huashan_set","shaolin_set","tang_set","demonic_set","hermit_set","sect_robe","qianzhi_boots","qingfeng_boots"})
+                    Clothes.bake(slot,style);
+            var track=new MotionTrack();
+            for(int i=1;i<=kr.wuxia.Wire.Motion.PALM;i++){
+                track.pose(i,.35f,true);
+                if(!Float.isFinite(track.pitch)||track.weight<=0)throw new AssertionError("pose "+i);
+                track.pose(i,1,true);
+                if(i<10 && Math.abs(track.weight)>.0001f)throw new AssertionError("reset "+i);
+            }
+            int count=0;
+            for(var id:Registries.ITEM.getIds()){
+                if(!id.getNamespace().equals("wuxia_rpg"))continue;
+                var item=Registries.ITEM.get(id);
+                if(c.getItemRenderer().getModels().getModel(item)==c.getBakedModelManager().getMissingModel())
+                    throw new AssertionError("Missing model "+id);
+                var quads=c.getItemRenderer().getModels().getModel(item).getQuads(null,null,net.minecraft.util.math.random.Random.create(2));
+                if(quads.size()<48 || quads.stream().anyMatch(q->q.getSprite().getContents().getId().getPath().equals("missingno")))
+                    throw new AssertionError("Missing geometry or texture "+id+" "+quads.size());
+                count++;
+            }
+            for(String key:new String[]{"cut","hit","jade","dash"})
+                if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
+            if(count!=99)throw new AssertionError("models "+count);
+            System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
+            c.setScreen(new Display());
+        });
+    }
+}

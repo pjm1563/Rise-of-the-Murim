@@ -1,0 +1,78 @@
+"""Verify the remapped mod and its embedded Fabric API before releasing a single JAR."""
+from pathlib import Path
+import gzip, hashlib, json, io, shutil, struct, zipfile
+from export_models import models
+
+root=Path(__file__).resolve().parents[1]
+release=root/'release'
+release.mkdir(exist_ok=True)
+tag='1.21.1-0.3.0'
+jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
+asset='assets/wuxia_rpg/'
+data='data/wuxia_rpg/'
+api_name='fabric-api-0.116.19+1.21.1.jar'
+
+def verify(ok,what):
+    if not ok:raise ValueError(str(what))
+
+with zipfile.ZipFile(jar) as z:
+    names=set(z.namelist())
+    verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
+    meta=json.loads(z.read('fabric.mod.json'))
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.3.0' and meta['entrypoints']=={
+        'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
+    rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
+    for entry in meta['mixins']:
+        cfg=json.loads(z.read(entry if isinstance(entry,str) else entry['config']))
+        mappings=json.loads(z.read(cfg['refmap']))['mappings']
+        for mixin in cfg.get('client',[])+cfg.get('mixins',[]):
+            key=cfg['package'].replace('.','/')+'/'+mixin
+            verify(key+'.class' in names,key)
+            if mixin!='MotionPlayerMixin':verify(key in mappings and mappings[key],key+' missing production mappings')
+    verify(len(rows)==96,'catalog')
+    for key in rows:verify(asset+'models/item/'+key+'.json' in names,key)
+    verified=list(models())
+    verify(len(verified)==99,'expected 99 complete item models')
+    for file in (root/'src/main/resources/assets/wuxia_rpg').rglob('*'):
+        if file.is_file() and file.suffix in ('.png','.json'):
+            key=file.relative_to(root/'src/main/resources').as_posix()
+            verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
+    print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
+    for prefix,count in [('blockstates/',3),('textures/entity/',10),('models/item/form/',13),('sounds/',3)]:
+        verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
+    for prefix,count in [('loot_table/entities/',6),('structure/',25),('worldgen/template_pool/',25),
+                         ('worldgen/structure/',25),('worldgen/structure_set/',25)]:
+        verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
+    for n in names:
+        if n=='META-INF/jars/'+api_name:continue
+        verify(not n.endswith(('.java','.jar','.py','.wav','.dat','.log','.psd')) and
+               'AssetCheck' not in n and '/Checks' not in n,n)
+        b=z.read(n)
+        if n.endswith('.json'):json.loads(b)
+        if n.endswith('.class'):verify(b[:4]==bytes.fromhex('cafebabe') and int.from_bytes(b[6:8])==65,n)
+        if n.endswith('.nbt'):verify(gzip.decompress(b)[0]==10,n)
+        if n.endswith('.png'):
+            size=(64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
+            verify(struct.unpack('>II',b[16:24])==size,n)
+        if n.endswith('.ogg'):
+            off=b.index(b'\x01vorbis')
+            verify(b.startswith(b'OggS') and b[off+11]==1 and int.from_bytes(b[off+12:off+16],'little')==22050,n)
+    for key,info in json.loads(z.read(asset+'sounds.json')).items():
+        for locale in ['ko_kr','en_us']:
+            verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)
+    for n in ['motion','model']:
+        print(n, sum(x.compress_size for x in z.infolist() if n in x.filename.lower()))
+    api_path='META-INF/jars/'+api_name
+    verify(meta['name']=='Rise of the Murim' and meta.get('jars')==[{'file':api_path}],'single JAR metadata')
+    api=z.read(api_path)
+    verify(hashlib.sha1(api).hexdigest()=='4f99f687dd94ef664b6c43f7ad038f1cf861e8cf','Fabric API digest')
+    with zipfile.ZipFile(io.BytesIO(api)) as nested:
+        verify(json.loads(nested.read('fabric.mod.json'))['id']=='fabric-api' and nested.testzip() is None,'nested API')
+    for lang in ['ko_kr','en_us']:
+        strings=json.loads(z.read(asset+'lang/'+lang+'.json'))
+        verify(strings['category.wuxia_rpg']==meta['name'],lang)
+        for key in ['training','quick','palm']:verify('key.wuxia_rpg.'+key in strings,key)
+target=release/jar.name
+shutil.copyfile(jar,target)
+verify(target.read_bytes()==jar.read_bytes(),'release copy')
+print(target.name,target.stat().st_size,hashlib.sha256(target.read_bytes()).hexdigest())
