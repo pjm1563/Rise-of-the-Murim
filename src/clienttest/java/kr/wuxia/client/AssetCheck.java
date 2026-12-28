@@ -36,14 +36,14 @@ public final class AssetCheck implements ClientModInitializer {
             for(int k=1;k<=4;k++){
                 int cat=k-1;
                 sheets[k]=Arrays.stream(sheets[0]).filter(s->category(s)==cat).toArray(ItemStack[]::new);
-                if(sheets[k].length>28)throw new AssertionError("too many items");
+                if(sheets[k].length>35)throw new AssertionError("too many items");
             }
         }
         @Override public void render(DrawContext d,int mouseX,int mouseY,float delta){
             d.fill(0,0,width,height,0xff11202b);
             if(page>=sheets.length)return;
             ItemStack[] pieces=sheets[page];
-            int cols=page==0?11:7,rows=page==0?9:4;
+            int cols=page==0?11:7,rows=page==0?11:5;
             float s=Math.min((width-6f)/cols,(height-6f)/rows);
             for(int i=0;i<pieces.length;i++){
                 var m=d.getMatrices();
@@ -107,7 +107,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=99)throw new AssertionError("models "+count);
+            if(count!=111)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });

@@ -9,7 +9,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 public final class Wire {
     private Wire(){}
     public record Motion(int actor,int kind,int prop) implements CustomPayload {
-        public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12;
+        public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12,
+            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21;
         public static final Id<Motion> ID=new Id<>(Wuxia.id("motion"));
         public static final PacketCodec<RegistryByteBuf,Motion> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.actor);b.writeByte(v.kind);
@@ -33,14 +34,17 @@ public final class Wire {
         public static final PacketCodec<RegistryByteBuf,Input> CODEC=PacketCodec.of((v,b)->b.writeByte(v.action),b->new Input(b.readUnsignedByte()));
         public Id<Input> getId(){return ID;}
     }
-    public record Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags) implements CustomPayload {
+    public record Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags,int books,int slots) implements CustomPayload {
+        public Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags){
+            this(qi,max,xp,school,sect,attack,move,cost,flags,0,0);
+        }
         public int skills(){return (flags>>1)&63;}
         public static final Id<Hud> ID=new Id<>(Wuxia.id("hud"));
         public static final PacketCodec<RegistryByteBuf,Hud> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.qi);b.writeVarInt(v.max);b.writeVarInt(v.xp);b.writeByte(v.school);b.writeByte(v.sect);
-            b.writeVarInt(v.attack);b.writeVarInt(v.move);b.writeByte(v.cost);b.writeByte(v.flags);
+            b.writeVarInt(v.attack);b.writeVarInt(v.move);b.writeByte(v.cost);b.writeByte(v.flags);b.writeVarInt(v.books);b.writeVarInt(v.slots);
         },b->new Hud(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),
-                      b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte()));
+                      b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),b.readVarInt(),b.readVarInt()));
         public Id<Hud> getId(){return ID;}
     }
     public record Marker(String key,long pos,boolean remove) implements CustomPayload {

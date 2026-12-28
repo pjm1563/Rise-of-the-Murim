@@ -402,13 +402,18 @@ class Form:
 BOOKS={'basic_qi_manual':'sect','step_swiftness_manual':'qingfeng','tread_snow_no_trace_manual':'qianzhi',
  'sword_flight_manual':'spirit','plum_sword_art_manual':'huashan','black_moon_slash_manual':'iron',
  'heaven_mountain_dart_manual':'tang','vajra_fist_manual':'shaolin','blood_flame_palm_manual':'blood',
- 'martial_manual':'amber','selection_book':'hermit'}
+ 'martial_manual':'amber','selection_book':'hermit',
+ 'snow_arc_manual':'frost','ember_wheel_manual':'meteor','lion_roar_manual':'gold',
+ 'jade_rain_manual':'leaf','spring_breath_manual':'peach','iron_skin_manual':'silver'}
 GLYPHS=[
  [(0,.42,0),(0,-.42,0)], [(-.4,.4,-45),(.26,-.35,-45)], [(-.4,0,45),(.4,0,-45),(0,.62,0)],
  [(0,.48,0),(-.43,-.31,45),(.43,-.31,-45)], [(0,.5,0),(-.49,-.13,-45),(.49,-.13,45),(0,-.52,0)],
  [(-.42,.37,-45),(-.42,-.37,45)], [(-.57,0,-22.5),(0,.3,0),(.57,0,22.5)],
  [(-.47,.26,0),(.47,.26,0),(0,-.47,45)], [(-.4,.21,22.5),(0,-.33,0),(.4,.21,-22.5)],
- [(0,0,45),(0,0,-45)], [(-.42,.1,22.5),(.42,.1,-22.5)]]
+ [(0,0,45),(0,0,-45)], [(-.42,.1,22.5),(.42,.1,-22.5)],
+ [(0,0,0),(0,0,45),(0,0,-45)], [(-.4,.2,22.5),(0,-.4,0),(.4,.2,-22.5)],
+ [(-.5,0,0),(0,.45,45),(.5,0,0)], [(-.54,-.21,-22.5),(0,.33,-22.5),(.54,-.21,-22.5)],
+ [(-.36,.3,45),(.36,.3,-45),(0,-.4,0)], [(-.42,0,0),(.42,0,0),(0,0,45)]]
 
 def generate(items,asset,png,wid):
     parents={}

@@ -58,7 +58,7 @@ final class Combat {
             burst(p.getServerWorld(),p.getPos().add(dir).add(0,1,0),ParticleTypes.FLAME,5);
         }
         d.energy(d.qi-cost);d.attackEnd=clock(p)+spec.cool();if(cost==0)d.markDirty();s.dirty=true;
-        Wire.cue(p,palm?Wire.Motion.PALM:spec.type());
+        Wire.cue(p,palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
         burst(p.getServerWorld(),p.getEyePos().add(p.getRotationVec(1)),palm?ParticleTypes.FLAME:spec.type()==4?ParticleTypes.CRIT:ParticleTypes.SWEEP_ATTACK,palm?4:1);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
@@ -91,7 +91,7 @@ final class Combat {
         msg(p,(crit?"§6✦ 치명타 ":"§f피해 ")+Math.round(damage*10)/10f+(spec.cold()?" §b한기":""));
     }
     static void dash(ServerPlayerEntity p,Session s){
-        int cost=Profile.dashCost(s.data.skills);
+        int cost=s.data.dashCost();
         if(s.data.school==0||p.hasVehicle()||p.isSleeping()||p.isUsingItem()||!ready(p,s,s.data.moveEnd,cost))return;
         double range=Gear.equipped(p,EquipmentSlot.FEET,"qianzhi_boots")?8:Gear.equipped(p,EquipmentSlot.FEET,"qingfeng_boots")?7:6;
         Vec3d start=p.getPos(),v=Vec3d.fromPolar(0,p.getYaw());var w=p.getServerWorld();

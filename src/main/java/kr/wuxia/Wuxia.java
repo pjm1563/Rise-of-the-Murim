@@ -33,7 +33,7 @@ public final class Wuxia implements ModInitializer {
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
-        int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1;
+        int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastBooks=-1,lastSlots=-1;
         long lastMove=-1,lastAttack=-1;
         boolean meditating, dirty=true;
         boolean critical;
@@ -45,11 +45,11 @@ public final class Wuxia implements ModInitializer {
             Profile d=data;
             int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
             if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
-                && flags==lastFlags && cost==lastCost && lastMove==d.moveEnd && lastAttack==d.attackEnd)return;
+                && d.books==lastBooks && d.slots==lastSlots && flags==lastFlags && cost==lastCost && lastMove==d.moveEnd && lastAttack==d.attackEnd)return;
             lastQi=d.qi;lastXp=d.xp;lastMax=max;lastSchool=d.school;lastSect=d.sect;lastCost=cost;
-            lastFlags=flags;lastMove=d.moveEnd;lastAttack=d.attackEnd;
+            lastBooks=d.books;lastSlots=d.slots;lastFlags=flags;lastMove=d.moveEnd;lastAttack=d.attackEnd;
             Wire.send(p,new Wire.Hud(d.qi,max,d.xp,d.school,d.sect,(int)Math.max(0,d.attackEnd-now),
-                      (int)Math.max(0,d.moveEnd-now),cost,flags));
+                      (int)Math.max(0,d.moveEnd-now),cost,flags,d.books,d.slots));
         }
         void step(ServerPlayerEntity p,long now){
             for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
@@ -69,7 +69,7 @@ public final class Wuxia implements ModInitializer {
             if(meditating && (p.hurtTime>0 || p.isSprinting() || Math.abs(p.getX()-medX)+Math.abs(p.getZ()-medZ)>.15))meditating=false;
             int phase=p.age+p.getId();
             if(phase%20==0 && data.school!=0){
-                data.energy(data.qi+1+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
+                data.energy(data.qi+1+(data.passive()==8?1:0)+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
                 if((data.books&32)!=0&&p.isTouchingWater()&&p.isSprinting()&&!p.isSubmergedInWater()){
                     p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DOLPHINS_GRACE,30,0,false,false));
                 }
@@ -118,7 +118,11 @@ public final class Wuxia implements ModInitializer {
             s.sound.play(p,p.getPos(),ModSounds.JADE,1.3f);
         }else if(action==14)Gear.quick(p,14);
         else if(action==15)Combat.cast(p,Combat.PALM);
-        else return;
+        else if(action==16||action==17)Arts.cast(p,s,action-16);
+        else if(action>=32&&action<80){
+            if(!s.data.equip((action-32)/16,action&15))return;
+            s.sound.play(p,p.getPos(),ModSounds.JADE,1.15f);
+        }else return;
         s.dirty=true;
     }
     static boolean enter(ServerPlayerEntity p,int school,BlockPos pos){
@@ -139,7 +143,7 @@ public final class Wuxia implements ModInitializer {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); Gear.register(); Relics.register(); Actors.register(); SectStructure.register(); Wire.register();
+        ModSounds.init(); Gear.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); Wire.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->Social.register(dispatcher));
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{

@@ -26,8 +26,8 @@ const {images,items}=JSON.parse(document.querySelector('#catalog').textContent);
 const el=id=>document.getElementById(id);
 let group=0,blob,projectUrl;
 function icon(node,item){
- const [url,w,h]=images[item.group-1],s=Math.min((w-12)/7,(h-12)/4),d=s*.915;
- const x=(w-7*s)/2+s*(item.index%7+.475)-d/2,y=(h-4*s)/2+s*(Math.floor(item.index/7)+.475)-d/2;
+ const [url,w,h]=images[item.group-1],s=Math.min((w-12)/7,(h-12)/5),d=s*.915;
+ const x=(w-7*s)/2+s*(item.index%7+.475)-d/2,y=(h-5*s)/2+s*(Math.floor(item.index/7)+.475)-d/2;
  node.style.backgroundImage='url('+url+')';
  node.style.backgroundSize=(w/d*100)+'% '+(h/d*100)+'%';
  node.style.backgroundPosition=(100*x/(w-d))+'% '+(100*y/(h-d))+'%';

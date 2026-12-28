@@ -1,7 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.11.8'
 }
-version = '0.3.0'
+version = '0.4.0'
 group = 'kr.wuxia'
 layout.buildDirectory = layout.projectDirectory.dir('out')
 base { archivesName = "Rise-of-the-Murim-1.21.1" }

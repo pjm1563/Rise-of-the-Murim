@@ -179,11 +179,19 @@ final class Social {
             default->{for(UUID id:g){var v=pm.getPlayer(id);if(v!=null)p.sendMessage(Text.literal((g.getFirst().equals(id)?"★ ":"· ")+v.getName().getString()+" HP "+(int)v.getHealth()+" "+v.getBlockPos().toShortString()));}}
         }
     }
+    static final int FORGE_START=19;
     static final String[][] OFFERS={
         {"copper_coin","3","wound_ointment"},{"copper_coin","4","clear_mind_pill"},{"silver_tael","1","flying_dart"},
         {"silver_tael","1","wooden_sword"},{"gold_tael","1","sect_robe"},{"faction_token","1","immortal_pill"},
         {"copper_coin","10","silver_tael"},{"silver_tael","10","gold_tael"},{"silver_tael","2","encounter_scroll"},
         {"silver_tael","2","seal_talisman"},{"faction_token","1","sword_flight_manual"},
+        {"silver_tael","4","snow_arc_manual"},{"silver_tael","4","ember_wheel_manual"},
+        {"silver_tael","4","lion_roar_manual"},{"silver_tael","4","jade_rain_manual"},
+        {"silver_tael","5","spring_breath_manual"},{"silver_tael","5","iron_skin_manual"},
+        {"silver_tael","2","basic_qi_manual"},{"silver_tael","2","step_swiftness_manual"},
+        {"meteor_iron_ingot","3","moonfall_sword"},{"meteor_iron_ingot","3","sunfire_saber"},
+        {"refining_stone","3","tiger_knuckle"},{"white_jade","3","lotus_dart"},
+        {"black_iron_ingot","4","storm_spear"},{"meteor_iron_ingot","3","eclipse_glaive"},
         {"black_iron_ore","2","black_iron_ingot"},{"meteor_iron_ore","2","meteor_iron_ingot"},
         {"black_iron_ingot","2","qinggang_sword"},{"meteor_iron_ingot","2","xuanming_sword"},
         {"refining_stone","2","vajra_gauntlet"},{"black_iron_ingot","3","overlord_saber"},
@@ -191,7 +199,7 @@ final class Social {
     static void shop(ServerPlayerEntity p,Actors.Friend npc,boolean forge){
         if(clock(p)<get(p).nextNpc)return;get(p).nextNpc=clock(p)+10;
         p.sendMessage(Text.literal(forge?"§6대장간 · 제련과 강화":"§6강호 상단 · 교환할 물품을 누르세요."));
-        for(int i=forge?11:0;i<(forge?OFFERS.length:11);i++){
+        for(int i=forge?FORGE_START:0;i<(forge?OFFERS.length:FORGE_START);i++){
             var o=OFFERS[i];
             p.sendMessage(Text.empty().append(Gear.item(o[0]).getName()).append(" ×"+o[1]+" → ")
                 .append(Gear.item(o[2]).getName()).append(link("교환","/wuxia buy "+npc.getId()+" "+i)));
@@ -209,7 +217,7 @@ final class Social {
             var args=input.split(" ",2);if(args.length!=2)return;
             var e=p.getWorld().getEntityById(Integer.parseInt(args[0]));int i=Integer.parseInt(args[1]);
             if(i<0||i>=OFFERS.length||!(e instanceof Actors.Friend)||p.squaredDistanceTo(e)>36||
-                e.getType()!=Actors.FRIENDS.get(i>=11?"blacksmith_npc":"wuxia_merchant_npc")||!p.canSee(e))return;
+                e.getType()!=Actors.FRIENDS.get(i>=FORGE_START?"blacksmith_npc":"wuxia_merchant_npc")||!p.canSee(e))return;
             var o=OFFERS[i];if(pay(p,o[0],Integer.parseInt(o[1])))give(p,o[2]);else msg(p,"§e교환 재료가 부족합니다.");
         }catch(NumberFormatException ignored){}
     }

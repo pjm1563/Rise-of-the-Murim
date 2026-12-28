@@ -21,7 +21,10 @@ final class Bolt implements Predicate<Entity> {
     private final Gear.Spec spec;
     private boolean dead;
     Bolt(ServerPlayerEntity p,Gear.Spec spec){
-        this.spec=spec; pos=last=p.getEyePos();velocity=p.getRotationVec(1).multiply(spec.type()==4?1.35:.85);
+        this(p,spec,0);
+    }
+    Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset){
+        this.spec=spec; pos=last=p.getEyePos();velocity=p.getRotationVec(1).rotateY(yawOffset).multiply(spec.type()==4?1.35:.85);
         maxHits=spec.type()==4||spec==Combat.PALM?1:Math.min(3,1+Wuxia.get(p).data.rank()/2);
     }
     @Override public boolean test(Entity e){
@@ -42,7 +45,7 @@ final class Bolt implements Predicate<Entity> {
             if(hit==null)break;
             LivingEntity target=(LivingEntity)hit.getEntity();hits[count++]=target.getId();
             if(Combat.hit(owner,target,spec,spec.power())){
-                if(spec.type()==4 && owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f))
+                if(spec.type()==4 && (spec==Arts.NEEDLE||owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f)))
                     target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
             }
             if(count>=maxHits)return discard();
@@ -50,7 +53,7 @@ final class Bolt implements Predicate<Entity> {
         if(wall.getType()!=HitResult.Type.MISS)return discard();
         pos=end;
         if(last.squaredDistanceTo(pos)>=1){
-            SoundHelper.burst(world,pos,spec==Combat.PALM?ParticleTypes.FLAME:spec.cold()?ParticleTypes.SNOWFLAKE:spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,2);
+            SoundHelper.burst(world,pos,spec==Arts.NEEDLE?ParticleTypes.HAPPY_VILLAGER:spec==Combat.PALM?ParticleTypes.FLAME:spec.cold()?ParticleTypes.SNOWFLAKE:spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,2);
             last=pos;
         }
         return true;

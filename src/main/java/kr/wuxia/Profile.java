@@ -14,6 +14,17 @@ public final class Profile extends PersistentState {
     public static final int[] CAPS={60,80,105,135,170,210};
     static final int[] LEVELS={0,12,35,80,150,250};
     public int qi=60, xp, skills, school, sect, pills, books, contribution, bonus, herbs;
+    // Three four-bit book IDs. Zero is an empty slot, including on pre-0.4 saves.
+    int slots;
+    int passive(){return Arts.at(slots,2);}
+    int dashCost(){return dashCost(skills)-(passive()==9?3:0);}
+    boolean equip(int slot,int book){
+        if(slot<0||slot>2||school==0)return false;
+        if(book!=0&&(!Arts.unlocked(book,school,books)||(slot==2)!=(book<10)))return false;
+        if(book!=0&&slot<2&&Arts.at(slots,1-slot)==book)slots&=~(15<<(4*(1-slot)));
+        slots=(slots&~(15<<(4*slot)))|(book<<(4*slot));
+        markDirty();return true;
+    }
     long attackEnd, moveEnd, healEnd, mindEnd, scrollEnd, teaEnd, jadeEnd;
     final Map<String,Spot> spots=new LinkedHashMap<>();
     public record Spot(String dim, long pos) {}
@@ -44,6 +55,12 @@ public final class Profile extends PersistentState {
         var p=new Profile();
         p.qi=n.contains("q")?n.getInt("q"):60;p.xp=n.getInt("x");p.school=n.getInt("s");p.sect=n.getInt("f");
         p.pills=n.getInt("p");p.books=n.getInt("b");p.contribution=n.getInt("c");p.bonus=n.getInt("m");p.herbs=n.getInt("h");
+        int saved=n.getInt("arts");
+        for(int slot=0;slot<3;slot++){
+            int book=Arts.at(saved,slot);
+            if(book!=0)p.equip(slot,book);
+        }
+        p.setDirty(false);
         p.attackEnd=n.getLong("a");p.moveEnd=n.getLong("d");p.healEnd=n.getLong("w");p.mindEnd=n.getLong("i");
         p.scrollEnd=n.getLong("r");p.teaEnd=n.getLong("t");p.jadeEnd=n.getLong("j");
         int skills=n.getInt("u");
@@ -60,7 +77,7 @@ public final class Profile extends PersistentState {
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
         put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);put(n,"b",books);
-        put(n,"u",skills);put(n,"c",contribution);put(n,"m",bonus);put(n,"h",herbs);
+        put(n,"arts",slots);put(n,"u",skills);put(n,"c",contribution);put(n,"m",bonus);put(n,"h",herbs);
         expiry(n,"a",attackEnd);expiry(n,"d",moveEnd);expiry(n,"w",healEnd);expiry(n,"i",mindEnd);
         expiry(n,"r",scrollEnd);expiry(n,"t",teaEnd);expiry(n,"j",jadeEnd);
         if(!spots.isEmpty()){

@@ -139,6 +139,44 @@ public class Checks implements FabricGameTest {
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void loadout(TestContext ctx){
+        var d=new Profile();d.choose(1);
+        ctx.assertTrue(!d.equip(0,10),"unknown art");
+        d.books=(1<<10)|(1<<11)|(1<<8)|(1<<9)|(1<<14);
+        ctx.assertTrue(!d.equip(0,10),"requires sword foundation");
+        d.books|=2;
+        ctx.assertTrue(!d.equip(0,11)&&!d.equip(2,10)&&!d.equip(0,8)&&!d.equip(3,10),"validation");
+        ctx.assertTrue(d.equip(0,10)&&d.equip(1,10)&&Arts.at(d.slots,0)==0,"move between slots");
+        ctx.assertTrue(d.equip(0,14)&&d.equip(2,9)&&d.dashCost()==12,"passive");
+        var regs=ctx.getWorld().getRegistryManager();
+        var n=d.writeNbt(new NbtCompound(),regs);
+        ctx.assertTrue(Profile.read(n,regs).slots==d.slots,"loadout round trip");
+        n.putInt("arts",0xffb);
+        ctx.assertTrue(Profile.read(n,regs).slots==0,"invalid saved arts");
+        n.remove("arts");
+        var old=Profile.read(n,regs);
+        ctx.assertTrue(old.slots==0&&old.books==d.books&&old.school==1,"legacy profile");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void equippedArts(TestContext ctx){
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Rain"));
+        var s=Wuxia.get(p);var d=s.data;d.choose(4);d.books=(1<<4)|(1<<13)|(1<<14)|(1<<15);
+        d.equip(0,13);d.equip(1,14);
+        Arts.cast(p,s,0);Arts.cast(p,s,1);
+        ctx.assertTrue(d.qi==60,"no use without weapon or missing HP");
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item("lotus_dart").getDefaultStack());
+        Arts.cast(p,s,0);
+        ctx.assertTrue(d.qi==46&&s.bolts[2]!=null,"three needles");
+        p.setHealth(5);Arts.cast(p,s,1);
+        ctx.assertTrue(p.getHealth()==5&&d.qi==46,"shared cooldown");
+        d.attackEnd=0;Arts.cast(p,s,1);
+        ctx.assertTrue(p.getHealth()==11&&d.qi==24,"healing");
+        d.attackEnd=0;d.equip(1,15);Arts.cast(p,s,1);
+        ctx.assertTrue(d.qi==5&&p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.RESISTANCE),"iron skin");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void fullMap(TestContext ctx){
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Home"));
         var d=Wuxia.get(p).data;
@@ -159,7 +197,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==96,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==108,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

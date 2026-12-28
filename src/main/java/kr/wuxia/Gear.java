@@ -37,6 +37,12 @@ public final class Gear extends Item {
     }
     static Spec weapon(String k,String kind){
         return switch(k){
+            case "moonfall_sword" -> new Spec(1,7,1.75,.14,1.7,.04,0,0,13,46,6.5f,false,true);
+            case "sunfire_saber" -> new Spec(2,9,1.15,.09,1.85,0,2,0,17,76,11,false,false);
+            case "tiger_knuckle" -> new Spec(3,5,2.1,.16,1.55,.03,0,2,0,0,3,false,false);
+            case "storm_spear" -> new Spec(3,6,1.65,.11,1.65,.05,0,0,0,0,4,false,false);
+            case "eclipse_glaive" -> new Spec(3,8,1.32,.09,1.7,0,2,1,0,0,5,false,false);
+            case "lotus_dart" -> new Spec(4,4,2.2,.21,1.75,.07,0,0,9,21,5,false,false);
             case "wooden_sword" -> new Spec(1,3,1.6,.05,1.5,0,0,0,12,36,5,true,false);
             case "qinggang_sword","azure_steel_sword" -> new Spec(1,6.5,1.65,.12,1.65,.05,0,0,10,50,5.5f,false,false);
             case "xuanming_sword" -> new Spec(1,8.5,1.65,.15,1.8,.06,0,0,12,50,7,false,true);
@@ -72,6 +78,13 @@ public final class Gear extends Item {
     public static int style(ItemStack stack){
         if(!(stack.getItem() instanceof Gear g)||g.spec==null)return 0;
         return g.kind.equals("staff")?Wire.Motion.STAFF:g.spec.type;
+    }
+    public static int form(ItemStack stack){
+        if(!(stack.getItem() instanceof Gear g))return 0;
+        if(g.key.endsWith("_spear"))return Wire.Motion.SPEAR;
+        if(g.key.endsWith("_glaive"))return Wire.Motion.GLAIVE;
+        if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken"))return Wire.Motion.STAR;
+        return style(stack);
     }
     public static boolean guarding(LivingEntity e){
         return e.isUsingItem() && e.getActiveHand()==Hand.MAIN_HAND && style(e.getActiveItem())!=0;
@@ -111,6 +124,19 @@ public final class Gear extends Item {
                 ALL.put(k,Registry.register(Registries.ITEM,id(k),v));
             }
         }catch(IOException e){throw new UncheckedIOException(e);}
+    }
+    static void registerGroup(){
+        var group=net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+            .displayName(Text.translatable("itemGroup.wuxia_rpg.armory"))
+            .icon(()->item("moonfall_sword").getDefaultStack())
+            .entries((context,entries)->{
+                for(String kind:List.of("sword","saber","staff","fist","dart","manual","robe","charm","pill","special","material"))
+                    for(var value:ALL.values()){
+                        if(kind.equals(value instanceof Gear g?g.kind:"robe"))entries.add(value);
+                    }
+                entries.add(Relics.altar);entries.add(Relics.seal);entries.add(Relics.furnace);
+            }).build();
+        Registry.register(Registries.ITEM_GROUP,id("armory"),group);
     }
     @Override public void appendTooltip(ItemStack stack,TooltipContext c,List<Text> lines,TooltipType type){
         if(spec!=null)lines.add(Text.literal("§6치명타 "+Math.round(100*spec.chance)+"% × "+spec.mult+
@@ -184,12 +210,17 @@ public final class Gear extends Item {
                 case "vajra_fist_manual"->3;case "heaven_mountain_dart_manual"->4;
                 case "tread_snow_no_trace_manual"->5;case "sword_flight_manual"->6;
                 case "blood_flame_palm_manual"->7;case "basic_qi_manual"->8;
-                case "step_swiftness_manual"->9;default->d.school;
+                case "step_swiftness_manual"->9;case "martial_manual"->d.school;
+                default->Arts.bookId(key);
             };
-            if(n<=4 && d.school!=n){msg(p,"§c다른 계열의 비급입니다.");return;}
+            if(n==0)return;
+            if((n<=4 && d.school!=n)||(n>=10 && !Arts.matches(n,d.school))){msg(p,"§c다른 계열의 비급입니다.");return;}
             int bit=1<<n;
             if((d.books&bit)!=0){d.gain(4);msg(p,"§b숙련 +4");}
-            else {d.books|=bit;msg(p,"§6✦ 무공을 익혔습니다.");}
+            else {
+                d.books|=bit;
+                msg(p,n>=8?"§6✦ 비급 습득 · K에서 장착하세요.":"§6✦ 무공을 익혔습니다.");
+            }
         }else switch(key){
             case "encounter_scroll"->{
                 if(!Combat.ready(p,s,d.scrollEnd,0)||!Hint.request(p,0))return;

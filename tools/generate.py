@@ -63,7 +63,13 @@ for k,n,b,kind in [
  ('encounter_scroll','기연 두루마리','paper','special'),('seal_talisman','봉인 해제 부적','paper','special'),
  ('faction_token','세력 공헌패','gold_nugget','material'),('immortal_pill','천년영지 선단','slime_ball','pill'),
  ('immortal_elixir','만년설삼 선단','slime_ball','pill'),('martial_manual','무공 비급서','book','manual'),
- ('selection_book','기초 무공 선택서','book','special'),('sect_compass','문파 나침반','compass','special')]:
+ ('selection_book','기초 무공 선택서','book','special'),('sect_compass','문파 나침반','compass','special'),
+ ('moonfall_sword','월하빙검','diamond_sword','sword'),('sunfire_saber','적양환도','diamond_sword','saber'),
+ ('tiger_knuckle','백호권갑','iron_ingot','fist'),('lotus_dart','벽련비표','arrow','dart'),
+ ('storm_spear','풍뢰창','trident','staff'),('eclipse_glaive','흑일언월도','trident','staff'),
+ ('snow_arc_manual','설화검결 비급','book','manual'),('ember_wheel_manual','홍련도륜 비급','book','manual'),
+ ('lion_roar_manual','사자후 비급','book','manual'),('jade_rain_manual','취우독침 비급','book','manual'),
+ ('spring_breath_manual','회춘결 비급','book','manual'),('iron_skin_manual','철포삼 비급','book','manual')]:
     ITEMS[k]=(n,b,kind)
 put(R/'catalog.tsv',''.join(k+'\t'+v[2]+'\n' for k,v in ITEMS.items()))
 ko={};en={}
@@ -113,6 +119,21 @@ ko['key.wuxia_rpg.palm']='혈염장';en['key.wuxia_rpg.palm']='Blood Flame Palm'
 ko['category.wuxia_rpg']='Rise of the Murim';en['category.wuxia_rpg']='Rise of the Murim'
 ko['tip.wuxia_rpg.blood_flame_palm_manual']='혈염장 · 체력 2와 내공 18 소모 · 발화 3초 · 대기 5초'
 en['tip.wuxia_rpg.blood_flame_palm_manual']='Blood Flame Palm · 2 HP and 18 Qi · Burns for 3s · 5s cooldown'
+ko['itemGroup.wuxia_rpg.armory']='무림 · 병기와 비급'
+en['itemGroup.wuxia_rpg.armory']='Murim · Arms and Manuals'
+for suffix,name,english in [('first','장착 무공 첫째','Equipped art I'),('second','장착 무공 둘째','Equipped art II')]:
+    ko['key.wuxia_rpg.'+suffix]=name
+    en['key.wuxia_rpg.'+suffix]=english
+for key,tip in {
+    'snow_arc':'검법 · 전방 부채꼴 한기와 둔화','ember_wheel':'도법 · 원형 베기와 발화',
+    'lion_roar':'권법 · 주변 적을 밀쳐내는 충격파','jade_rain':'암기 · 세 갈래 독침',
+    'spring_breath':'공통 · 체력 6 회복과 해독','iron_skin':'공통 · 6초간 저항 II',
+    'basic_qi':'심법 · 초당 내공 회복 +1','step_swiftness':'심법 · 축지 비용 −3'}.items():
+    ko['tip.wuxia_rpg.'+key+'_manual']=tip+' · 습득 후 K에서 장착'
+tips={'moonfall_sword':'냉기 검기 · 둔화 II','sunfire_saber':'무거운 일격 · 전방 도기',
+      'tiger_knuckle':'연속 권격 · 방어 +2','lotus_dart':'고속 투척 · 중독 확률',
+      'storm_spear':'긴 찌르기 · 세 번째 적중에 충격','eclipse_glaive':'묵직한 횡격 · 방어 +1'}
+for key,tip in tips.items():ko['tip.wuxia_rpg.'+key]=tip
 asset('lang/ko_kr',ko);asset('lang/en_us',en)
 from sites_data import generate
 generate(D,data,put)
