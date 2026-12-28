@@ -207,7 +207,7 @@ def generate(D,data,put):
         if k in SECTS:
             _,n,low,high,slope,hosts=SECTS[k];st.update(type=w('sect_jigsaw'),min_y=low,max_y=high,slope=slope)
         else:
-            st.update(type='minecraft:jigsaw',size=0,max_distance_from_center=32,start_height={'absolute':y or 0},use_expansion_hack=False)
+            st.update(type='minecraft:jigsaw',size=1,max_distance_from_center=32,start_height={'absolute':y or 0},use_expansion_hack=False)
             if y is None:st['project_start_to_heightmap']='WORLD_SURFACE_WG'
         data('tags/worldgen/biome/'+k,dict(values=['minecraft:'+b for b in hosts.split()]))
         data('tags/worldgen/structure/'+k,dict(values=[w(k)]))

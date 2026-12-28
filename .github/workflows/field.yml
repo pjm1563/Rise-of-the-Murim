@@ -13,6 +13,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      MURIM_TOUR: ${{ contains(github.event.head_commit.message, '[tour]') }}
       LP_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@v5

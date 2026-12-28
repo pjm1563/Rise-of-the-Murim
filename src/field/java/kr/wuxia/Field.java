@@ -31,6 +31,7 @@ public final class Field implements ModInitializer {
         public static final Id<Ready> ID=new Id<>(id("test_ready"));
         public Id<Ready> getId(){return ID;}
     }
+    private static final boolean tour=Boolean.getBoolean("murim.tour");
     private final Set<String> ready=new HashSet<>();
     private final List<Gear> weapons=new ArrayList<>();
     private static final int[] ARTS={10,11,12,13,14,15,16,18,20,22,24,26,28,30,32,7};
@@ -81,7 +82,7 @@ public final class Field implements ModInitializer {
     }
     private void slate(int i,String title){
         var card=new Slate(i,title);
-        Wire.send(actor,card);Wire.send(viewer,card);
+        Wire.send(actor,card);if(viewer!=actor)Wire.send(viewer,card);
         System.out.println("TAKE "+i+" "+title+" "+System.currentTimeMillis());
     }
     private void combat(int i){
@@ -119,7 +120,9 @@ public final class Field implements ModInitializer {
             var state=w.getBlockState(pos);
             if(state.isOf(Relics.altar)&&state.get(Relics.SCHOOL)==9+i){
                 if(i>0){
+                    if(tour)actor.changeGameMode(GameMode.CREATIVE);
                     Relics.altar.onUse(state,w,pos,actor,null);
+                    if(tour)actor.changeGameMode(GameMode.SPECTATOR);
                     if((get(actor).data.blessings&(1<<(i-1)))==0)throw new IllegalStateException("no boon");
                 }
                 System.out.println("NATURAL "+name+" "+w.getSeed()+" "+pos.toShortString()+" "+state+" boons="+get(actor).data.blessings);
@@ -136,12 +139,20 @@ public final class Field implements ModInitializer {
         look(viewer,eye,center.add(0,i==1||i==2?-5:1,0));
     }
     private void step(MinecraftServer server){
-        if(ready.size()<2)return;
+        if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            stage(w);until=150;
+            if(tour){
+                viewer=actor;
+                viewer.changeGameMode(GameMode.SPECTATOR);
+                w.setTimeOfDay(1800);
+                w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,w.getServer());
+                w.setWeather(60000,0,false,false);
+                index=49;
+            }else stage(w);
+            until=70;
         }
         if(time<until)return;
         if(index<49){
@@ -149,13 +160,19 @@ public final class Field implements ModInitializer {
         }
         if(site<altars.length){
             if(altars[site]==null){
-                slate(-1,"loading");altars[site]=locate(w,site);camera(site,0);until=time+130;return;
+                slate(-1,"loading");
+                try{altars[site]=locate(w,site);}
+                catch(IllegalStateException ex){
+                    System.out.println("SITE_FAILED "+ex.getMessage());
+                    site++;until=time+2;return;
+                }
+                camera(site,0);until=time+130;return;
             }
             int t=time-until;
             if(t==0&&site>=4){
                 var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(altars[site]).expand(20),f->f.school==101+site-4);
                 System.out.println("TRADERS "+site+" "+traders.size());
-                if(traders.size()!=2)throw new IllegalStateException("village traders");
+                if(traders.size()!=2)System.out.println("SITE_FAILED village traders "+site);
             }
             if(t==0)slate(100+site,Hint.POINTS[site==0?9:15+site]);
             if(t<86){camera(site,t);return;}

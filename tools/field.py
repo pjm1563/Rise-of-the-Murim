@@ -1,11 +1,12 @@
 # Run two Loom clients against a new loopback-only test world.
-import json, subprocess, time
+import os, json, subprocess, time
 from pathlib import Path
 from imageio_ffmpeg import get_ffmpeg_exe
 
 root=Path('out/field').resolve()
 root.mkdir(exist_ok=False)
 processes={}
+tour=os.getenv('MURIM_TOUR')=='true'
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
@@ -42,7 +43,7 @@ def encode(name):
         if proc.wait():raise RuntimeError('encoding failed')
     print(name,len(groups),len(lines))
 try:
-    for name in ['Swordsman','Witness']:
+    for name in (['Swordsman'] if tour else ['Swordsman','Witness']):
         (root/name).mkdir()
         (root/name/'options.txt').write_text('''version:3955
 enableVsync:false
@@ -62,17 +63,17 @@ onboardAccessibility:false
 bobView:false
 ''')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
-        if name=='Swordsman':wait_for([name],'LOOPBACK_READY',180)
-    wait_for(['Swordsman','Witness'],'FILM_READY',120)
-    wait_for(['Witness','Swordsman'],'FILM_DONE',620)
+        if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
+    wait_for(list(processes),'FILM_READY',180)
+    wait_for(list(processes),'FILM_DONE',620)
 finally:
     for proc in processes.values():
         if proc.poll() is None:proc.terminate()
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE']):print(line[:230])
+            if any(s in line for s in ['NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

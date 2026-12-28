@@ -16,6 +16,7 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean tour=Boolean.getBoolean("murim.tour");
     private static final boolean camera=Boolean.getBoolean("murim.camera");
     private static final Path dir=Path.of("frames");
     private static final ExecutorService io=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
@@ -98,8 +99,8 @@ public final class Film implements ClientModInitializer {
             }
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
-                if(!camera)listen(c);
-                c.options.hudHidden=camera;
+                if(!camera&&!tour)listen(c);
+                c.options.hudHidden=camera||tour;
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
             }
@@ -112,7 +113,7 @@ public final class Film implements ClientModInitializer {
             if(index<33&&tick==41)WuxiaClient.send(18);
             if(index>=33&&tick==11)WuxiaClient.send(index==48?15:16);
         });
-        if(camera)WorldRenderEvents.END.register(ctx->capture());
+        if(camera||tour)WorldRenderEvents.END.register(ctx->capture());
         else HudRenderCallback.EVENT.register((d,t)->{d.draw();capture();});
     }
 }
