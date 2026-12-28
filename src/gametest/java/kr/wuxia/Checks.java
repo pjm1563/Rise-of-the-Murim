@@ -79,7 +79,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
             count++;
         }
-        ctx.assertTrue(count==25,"all sites");
+        ctx.assertTrue(count==29,"all sites");
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -151,7 +151,7 @@ public class Checks implements FabricGameTest {
         var regs=ctx.getWorld().getRegistryManager();
         var n=d.writeNbt(new NbtCompound(),regs);
         ctx.assertTrue(Profile.read(n,regs).slots==d.slots,"loadout round trip");
-        n.putInt("arts",0xffb);
+        n.putInt("arts",0x3ffff);
         ctx.assertTrue(Profile.read(n,regs).slots==0,"invalid saved arts");
         n.remove("arts");
         var old=Profile.read(n,regs);
@@ -177,6 +177,91 @@ public class Checks implements FabricGameTest {
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void constitution(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Ticket"));
+        var d=Wuxia.get(p).data;
+        var tickets=Gear.item("constitution_ticket");
+        p.getInventory().setStack(1,new net.minecraft.item.ItemStack(tickets,4));
+        Gear.drawTraits(p);
+        ctx.assertTrue(p.getInventory().count(tickets)==4&&d.choices==0,"no partial spend");
+        p.getInventory().setStack(2,tickets.getDefaultStack());
+        Gear.drawTraits(p);
+        int offered=d.choices;
+        ctx.assertTrue(p.getInventory().count(tickets)==0&&Integer.bitCount(offered)==5,"5 distinct draws");
+        var regs=w.getRegistryManager();var copy=Profile.read(d.writeNbt(new NbtCompound(),regs),regs);
+        int first=Integer.lowestOneBit(offered),pair=first|Integer.lowestOneBit(offered^first);
+        ctx.assertTrue(copy.choices==offered&&!copy.pick(first)&&!copy.pick(255^offered)&&copy.pick(pair)&&!copy.pick(pair),"locked pair");
+        copy.choose(5);copy.join(9);copy.books=(1L<<34)|(1L<<33)|(1L<<32);
+        ctx.assertTrue(copy.equip(0,32)&&copy.equip(2,33),"taoist loadout");
+        copy.spirit(7);copy.blessings=7;
+        var saved=Profile.read(copy.writeNbt(new NbtCompound(),regs),regs);
+        ctx.assertTrue(saved.traits==pair&&saved.choices==0&&saved.passive()==33&&saved.spirit==7&&saved.blessings==7,"saved spirits");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void weaponDamage(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Techniques"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);var d=s.data;
+        int tested=0;
+        for(var item:Gear.ALL.values()){
+            if(!(item instanceof Gear g)||g.spec==null)continue;
+            var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+            mob.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(mob);
+            float start=mob.getHealth();
+            d.school=g.spec.type();d.books=1L<<Arts.foundation(d.school);d.attackEnd=0;d.xp=0;
+            d.energy(60);d.spirit(40);
+            p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,g.getDefaultStack());
+            Combat.cast(p,g.spec);
+            for(int i=0;i<5;i++){
+                for(int b=0;b<s.bolts.length;b++)if(s.bolts[b]!=null&&!s.bolts[b].tick(p,s))s.bolts[b]=null;
+            }
+            float delta=start-mob.getHealth();
+            float base=g.spec.power()+(d.school==3?4:0);
+            ctx.assertTrue(delta>=base-.01&&delta<=base*g.spec.mult()+.02,"weapon "+g.key+" damage "+delta+" base "+base);
+            ctx.assertTrue(d.school==5?d.spirit<40&&d.qi==60:d.spirit==40&&d.qi<60,g.key+" resource");
+            if(g.key.equals("poison_needle"))ctx.assertTrue(mob.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.POISON),"poison");
+            if(g.spec.cold())ctx.assertTrue(mob.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS),"frost");
+            System.out.println("DAMAGE_OK "+g.key+" "+delta);
+            java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
+        }
+        ctx.assertTrue(tested==33,"all weapons");
+        var wall=p.getBlockPos().add(0,1,1);
+        w.setBlockState(wall,net.minecraft.block.Blocks.STONE.getDefaultState());
+        var protectedMob=Actors.ENEMIES.get("bandit_warrior").create(w);
+        protectedMob.setPosition(p.getPos().add(0,0,2.8));w.spawnEntity(protectedMob);
+        var bolt=new Bolt(p,((Gear)Gear.item("qinggang_sword")).spec);
+        for(int i=0;i<6;i++)bolt.tick(p,s);
+        ctx.assertTrue(protectedMob.getHealth()==protectedMob.getMaxHealth(),"no damage through wall");
+        w.removeBlock(wall,false);protectedMob.discard();
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void sectDamage(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Sect"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);var d=s.data;
+        for(int sect=1;sect<=9;sect++){
+            int school=Wuxia.lineage(sect),book=14+2*sect;
+            d.school=school;d.sect=0;d.books=(1L<<Arts.foundation(school))|(3L<<book);d.slots=0;
+            ctx.assertTrue(!d.equip(0,book)&&d.join(sect)&&d.equip(0,book)&&d.equip(2,book+1),"sect "+sect);
+            p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item(Wuxia.START[school]).getDefaultStack());
+            var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+            mob.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(mob);
+            d.attackEnd=0;d.energy(60);d.spirit(40);
+            Arts.cast(p,s,0);
+            for(int b=0;b<s.bolts.length;b++)if(s.bolts[b]!=null)for(int tick=0;tick<4;tick++)s.bolts[b].tick(p,s);
+            ctx.assertTrue(mob.getHealth()<mob.getMaxHealth()&&d.attackEnd>Wuxia.clock(p),"sect hit "+sect);
+            if(sect==4)ctx.assertTrue(mob.getStatusEffect(net.minecraft.entity.effect.StatusEffects.POISON).getAmplifier()==1,"venom synergy");
+            System.out.println("SECT_OK "+sect+" "+(mob.getMaxHealth()-mob.getHealth()));
+            java.util.Arrays.fill(s.bolts,null);mob.discard();
+        }
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void fullMap(TestContext ctx){
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Home"));
         var d=Wuxia.get(p).data;
@@ -197,7 +282,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==108,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==128,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

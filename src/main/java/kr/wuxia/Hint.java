@@ -13,7 +13,7 @@ import static kr.wuxia.Wuxia.*;
 
 final class Hint {
     static final String[] POINTS={"ancient_tomb","huashan_sect","demonic_citadel","shaolin_temple","tang_manor",
-        "ice_cavern","cloud_pavilion","bamboo_grotto","demon_palace","imperial_guard","north_palace","south_port","ancient_immortal_ruins","celestial_isle","abyssal_demonic_realm"};
+        "ice_cavern","cloud_pavilion","bamboo_grotto","demon_palace","wudang_peak","imperial_guard","north_palace","south_port","ancient_immortal_ruins","celestial_isle","abyssal_demonic_realm","spirit_mountain","cliff_edge","training_cave"};
     static final class Search {
         final int index,spacing;
         final boolean scroll;
@@ -46,7 +46,7 @@ final class Hint {
             n=-1;boolean advanced=s.data.rank()>=5;int start=p.getRandom().nextInt(POINTS.length);
             for(int i=0;i<POINTS.length;i++){
                 int k=(start+i)%POINTS.length;
-                if(!s.data.spots.containsKey(POINTS[k])&&(k<12||advanced)){n=k;break;}
+                if(!s.data.spots.containsKey(POINTS[k])&&(k<13||k>=16||advanced)){n=k;break;}
             }
             if(n<0){msg(p,"§e현재 경지에서 찾을 수 있는 장소를 모두 발견했습니다.");return false;}
         }
@@ -62,7 +62,7 @@ final class Hint {
         int dx=pos.getX()-p.getBlockX(),dz=pos.getZ()-p.getBlockZ();
         if(dx==0&&dz==0){msg(p,"§b✦ 바로 이곳에서 기운이 느껴집니다.");return;}
         String dir=(dz==0?"":dz<0?"북":"남")+(dx==0?"":dx<0?"서":"동");
-        msg(p,"§b✦ "+(n>=1&&n<=4?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
+        msg(p,"§b✦ "+(n>=1&&n<=9?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
     }
     static void pump(MinecraftServer server){
         if(queue.isEmpty())return;

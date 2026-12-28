@@ -13,16 +13,31 @@ public final class Profile extends PersistentState {
     }
     public static final int[] CAPS={60,80,105,135,170,210};
     static final int[] LEVELS={0,12,35,80,150,250};
-    public int qi=60, xp, skills, school, sect, pills, books, contribution, bonus, herbs;
-    // Three four-bit book IDs. Zero is an empty slot, including on pre-0.4 saves.
+    public int qi=60, xp, skills, school, sect, pills, contribution, bonus, herbs;
+    public long books;
+    int spirit=40,blessings,choices,traits;
+    boolean issued;
+    public static final String[] TRAITS={"천무지체","태음지체","영맥지체","금강지체","비연지체","순양지체","구음지체","무골"};
+    public static final String[] BENEFITS={"피해 +1","내공 상한 +20","영력 상한 +20","체력 +4","축지 비용 −3","초당 내공 +1","초당 영력 +1","숙련 획득 +1"};
+    boolean has(int index){return (traits&(1<<index))!=0;}
+    int spiritCap(){return 40+(has(2)?20:0)+((blessings&1)!=0?20:0);}
+    void spirit(int value){
+        int next=Math.clamp(value,0,spiritCap());
+        if(next!=spirit){spirit=next;markDirty();}
+    }
+    boolean pick(int mask){
+        if(traits!=0||Integer.bitCount(mask)!=2||(mask&choices)!=mask)return false;
+        traits=mask;choices=0;markDirty();return true;
+    }
+    // Three six-bit book IDs. Zero is an empty slot, including on pre-0.4 saves.
     int slots;
     int passive(){return Arts.at(slots,2);}
-    int dashCost(){return dashCost(skills)-(passive()==9?3:0);}
+    int dashCost(){return dashCost(skills)-(passive()==9?3:0)-(has(4)?3:0);}
     boolean equip(int slot,int book){
         if(slot<0||slot>2||school==0)return false;
-        if(book!=0&&(!Arts.unlocked(book,school,books)||(slot==2)!=(book<10)))return false;
-        if(book!=0&&slot<2&&Arts.at(slots,1-slot)==book)slots&=~(15<<(4*(1-slot)));
-        slots=(slots&~(15<<(4*slot)))|(book<<(4*slot));
+        if(book!=0&&(!Arts.unlocked(book,school,sect,books)||(slot==2)!=Arts.passive(book)))return false;
+        if(book!=0&&slot<2&&Arts.at(slots,1-slot)==book)slots&=~(63<<(6*(1-slot)));
+        slots=(slots&~(63<<(6*slot)))|(book<<(6*slot));
         markDirty();return true;
     }
     long attackEnd, moveEnd, healEnd, mindEnd, scrollEnd, teaEnd, jadeEnd;
@@ -38,11 +53,11 @@ public final class Profile extends PersistentState {
         if(school==0||branch<0||branch>2||tier(skills,branch)>=2||points(xp,skills)<=0)return false;
         skills+=1<<(branch*2);markDirty();return true;
     }
-    int cap(){return CAPS[rank()]+bonus;}
+    int cap(){return CAPS[rank()]+bonus+(has(1)?20:0);}
     void energy(int v){int q=Math.clamp(v,0,cap()); if(q!=qi){qi=q;markDirty();}}
-    void gain(int v){if(v>0 && xp<1000000){xp=Math.min(1000000,xp+v);markDirty();}}
-    boolean choose(int n){if(n<1||n>4||school!=0)return false;school=n;markDirty();return true;}
-    boolean join(int n){if(n==0||n!=school||sect!=0)return false;sect=n;markDirty();return true;}
+    void gain(int v){if(v>0 && xp<1000000){xp=Math.min(1000000,xp+v+(has(7)?1:0));markDirty();}}
+    boolean choose(int n){if(n<1||n>5||school!=0)return false;school=n;markDirty();return true;}
+    boolean join(int n){if(n<1||n>9||Wuxia.lineage(n)!=school||sect!=0)return false;sect=n;markDirty();return true;}
     boolean hasSpace(String key){
         return spots.containsKey(key)||key.equals("back")||spots.size()<(spots.containsKey("back")?65:64);
     }
@@ -54,7 +69,13 @@ public final class Profile extends PersistentState {
     static Profile read(NbtCompound n, RegistryWrapper.WrapperLookup lookup) {
         var p=new Profile();
         p.qi=n.contains("q")?n.getInt("q"):60;p.xp=n.getInt("x");p.school=n.getInt("s");p.sect=n.getInt("f");
-        p.pills=n.getInt("p");p.books=n.getInt("b");p.contribution=n.getInt("c");p.bonus=n.getInt("m");p.herbs=n.getInt("h");
+        p.pills=n.getInt("p");p.books=n.getLong("b");p.contribution=n.getInt("c");p.bonus=n.getInt("m");p.herbs=n.getInt("h");
+        p.issued=n.getBoolean("issued");
+        p.blessings=n.getInt("blessings")&7;
+        p.traits=n.getInt("traits")&255;p.choices=n.getInt("choices")&255;
+        if(Integer.bitCount(p.traits)!=2)p.traits=0;
+        if(p.traits!=0||Integer.bitCount(p.choices)!=5)p.choices=0;
+        if(n.contains("spirit"))p.spirit=Math.clamp(n.getInt("spirit"),0,p.spiritCap());
         int saved=n.getInt("arts");
         for(int slot=0;slot<3;slot++){
             int book=Arts.at(saved,slot);
@@ -76,7 +97,10 @@ public final class Profile extends PersistentState {
     private static void expiry(NbtCompound n,String k,long v){if(v>0)n.putLong(k,v);}
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
-        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);put(n,"b",books);
+        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0)n.putLong("b",books);
+        if(issued)n.putBoolean("issued",true);
+        if(spirit!=40)n.putInt("spirit",spirit);
+        put(n,"choices",choices);put(n,"traits",traits);put(n,"blessings",blessings);
         put(n,"arts",slots);put(n,"u",skills);put(n,"c",contribution);put(n,"m",bonus);put(n,"h",herbs);
         expiry(n,"a",attackEnd);expiry(n,"d",moveEnd);expiry(n,"w",healEnd);expiry(n,"i",mindEnd);
         expiry(n,"r",scrollEnd);expiry(n,"t",teaEnd);expiry(n,"j",jadeEnd);

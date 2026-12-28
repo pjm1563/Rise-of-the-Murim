@@ -17,9 +17,10 @@ import net.minecraft.world.World;
 
 public final class Wuxia implements ModInitializer {
     public static Identifier id(String name){return Identifier.of("wuxia_rpg",name);}
-    static final String[] SECTS={"무소속","화산파","마교","소림사","당가"};
-    static final String[] START={"","wooden_sword","broad_saber","iron_knuckle","flying_dart"};
-    static final String[] MANUAL={"","plum_sword_art_manual","black_moon_slash_manual","vajra_fist_manual","heaven_mountain_dart_manual"};
+    public static final String[] SECTS={"무소속","화산파","마교","소림사","당가","북해빙궁","풍운도문","개방","오독교","무당파"};
+    public static int lineage(int sect){return sect==9?5:sect==0?0:1+(sect-1)%4;}
+    static final String[] START={"","wooden_sword","broad_saber","iron_knuckle","flying_dart","thunder_talisman"};
+    static final String[] MANUAL={"","plum_sword_art_manual","black_moon_slash_manual","vajra_fist_manual","heaven_mountain_dart_manual","tao_manual"};
     static final Map<UUID,Session> ONLINE=new HashMap<>();
     static long clock(ServerPlayerEntity p){return p.getServer().getOverworld().getTime();}
     static Session get(ServerPlayerEntity p){
@@ -33,7 +34,8 @@ public final class Wuxia implements ModInitializer {
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
-        int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastBooks=-1,lastSlots=-1;
+        int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastSpirit=-1,lastSlots=-1,lastChoices=-1,lastTraits=-1,lastBlessings=-1;
+        long lastBooks=-1;
         long lastMove=-1,lastAttack=-1;
         boolean meditating, dirty=true;
         boolean critical;
@@ -45,11 +47,13 @@ public final class Wuxia implements ModInitializer {
             Profile d=data;
             int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
             if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
+                && d.spirit==lastSpirit&&d.blessings==lastBlessings&&d.traits==lastTraits&&d.choices==lastChoices
                 && d.books==lastBooks && d.slots==lastSlots && flags==lastFlags && cost==lastCost && lastMove==d.moveEnd && lastAttack==d.attackEnd)return;
             lastQi=d.qi;lastXp=d.xp;lastMax=max;lastSchool=d.school;lastSect=d.sect;lastCost=cost;
+            lastSpirit=d.spirit;lastBlessings=d.blessings;lastChoices=d.choices;lastTraits=d.traits;
             lastBooks=d.books;lastSlots=d.slots;lastFlags=flags;lastMove=d.moveEnd;lastAttack=d.attackEnd;
             Wire.send(p,new Wire.Hud(d.qi,max,d.xp,d.school,d.sect,(int)Math.max(0,d.attackEnd-now),
-                      (int)Math.max(0,d.moveEnd-now),cost,flags,d.books,d.slots));
+                      (int)Math.max(0,d.moveEnd-now),cost,flags,d.books,d.slots,d.spirit,d.spiritCap(),d.blessings,d.choices,d.traits));
         }
         void step(ServerPlayerEntity p,long now){
             for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
@@ -69,7 +73,8 @@ public final class Wuxia implements ModInitializer {
             if(meditating && (p.hurtTime>0 || p.isSprinting() || Math.abs(p.getX()-medX)+Math.abs(p.getZ()-medZ)>.15))meditating=false;
             int phase=p.age+p.getId();
             if(phase%20==0 && data.school!=0){
-                data.energy(data.qi+1+(data.passive()==8?1:0)+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
+                data.spirit(data.spirit+1+(data.has(6)?1:0)+(data.passive()==33?2:0)+(meditating?4:0));
+                data.energy(data.qi+1+(data.has(5)?1:0)+((data.blessings&4)!=0?1:0)+(data.passive()==8?1:0)+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
                 if((data.books&32)!=0&&p.isTouchingWater()&&p.isSprinting()&&!p.isSubmergedInWater()){
                     p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DOLPHINS_GRACE,30,0,false,false));
                 }
@@ -77,7 +82,9 @@ public final class Wuxia implements ModInitializer {
                 if(data.sect>0 && Gear.equipped(p,EquipmentSlot.CHEST,"sect_robe") && p.isSprinting())
                     SoundHelper.burst(p.getServerWorld(),p.getPos(),switch(data.sect){
                         case 1->ParticleTypes.CHERRY_LEAVES;case 2->ParticleTypes.SOUL_FIRE_FLAME;
-                        case 3->ParticleTypes.END_ROD;default->ParticleTypes.CLOUD;},2);
+                        case 3->ParticleTypes.END_ROD;case 4->ParticleTypes.HAPPY_VILLAGER;
+                        case 5->ParticleTypes.SNOWFLAKE;case 7->ParticleTypes.CRIT;case 8->ParticleTypes.WITCH;
+                        default->ParticleTypes.CLOUD;},2);
             }
             if(phase%10==0||dirty){sync(p,now,false);dirty=false;}
         }
@@ -87,6 +94,10 @@ public final class Wuxia implements ModInitializer {
         var s=get(p);s.sync(p,clock(p),true);
         Wire.send(p,new Wire.Marker("",0,true));
         s.data.spots.forEach((k,v)->{if(v.dim().equals(dim(p))&&!k.equals("back"))Wire.send(p,new Wire.Marker(k,v.pos(),false));});
+        if(join&&!s.data.issued){
+            p.getInventory().offerOrDrop(new ItemStack(Gear.item("constitution_ticket"),5));
+            s.data.issued=true;s.data.markDirty();
+        }
         if(join && s.data.school==0 && !p.getInventory().contains(new ItemStack(Gear.item("selection_book"))))give(p,"selection_book");
     }
     static String dim(ServerPlayerEntity p){return p.getWorld().getRegistryKey().getValue().toString();}
@@ -100,11 +111,12 @@ public final class Wuxia implements ModInitializer {
         var s=get(p);long now=clock(p);
         if(now<s.nextInput)return;
         s.nextInput=now+3;
-        if(action>=1&&action<=4){
+        if((action>=1&&action<=4)||action==19){
+            if(action==19)action=5;
             if(!s.data.choose(action)){msg(p,"§c이미 계열을 선택했습니다.");return;}
             give(p,START[action]);give(p,MANUAL[action]);give(p,"sect_compass");
             p.sendMessage(Text.literal("§6무소속으로 강호에 첫발을 내디뎠습니다. 비급을 읽고 문파 나침반을 사용하세요."));
-            Hint.request(p,action);
+            Hint.request(p,action==5?9:action);
         } else if(action==5) Combat.dash(p,s);
         else if(action==6 && s.data.school!=0){
             s.meditating=!s.meditating;s.medX=p.getX();s.medZ=p.getZ();
@@ -119,25 +131,37 @@ public final class Wuxia implements ModInitializer {
         }else if(action==14)Gear.quick(p,14);
         else if(action==15)Combat.cast(p,Combat.PALM);
         else if(action==16||action==17)Arts.cast(p,s,action-16);
-        else if(action>=32&&action<80){
-            if(!s.data.equip((action-32)/16,action&15))return;
+        else if(action==18&&!p.isUsingItem()&&!p.isSleeping()&&p.getMainHandStack().getItem() instanceof Gear g&&g.spec!=null)Combat.cast(p,g.spec);
+        else if(action>=20&&action<=28&&p.isCreative())enter(p,action-19,p.getBlockPos());
+        else if(action>=32&&action<140){
+            if(!s.data.equip((action-32)/36,(action-32)%36))return;
             s.sound.play(p,p.getPos(),ModSounds.JADE,1.15f);
-        }else return;
+        }else if(action>=140&&action<204){
+            int pair=action-140;
+            if(!s.data.pick((1<<(pair/8))|(1<<(pair%8))))return;
+            Gear.restore(p,s.data);
+            SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,1);
+        }else if(action==204)Gear.drawTraits(p);
+        else if(action>=206&&action<=208)Hint.request(p,16+action-206);
+        else return;
         s.dirty=true;
     }
     static boolean enter(ServerPlayerEntity p,int school,BlockPos pos){
         var s=get(p);
-        if(school>0&&school<=4&&s.data.sect==0&&school==s.data.school&&!s.data.hasSpace(Hint.POINTS[school])){
+        if(school>0&&school<=9&&s.data.sect==0&&lineage(school)==s.data.school&&!s.data.hasSpace(Hint.POINTS[school])){
             msg(p,"§e지도 공간이 부족합니다. /delhome 으로 거점을 삭제하세요.");return false;
         }
-        if(school<=0||school>4||!s.data.join(school)){
+        if(school<=0||school>9||!s.data.join(school)){
             msg(p,s.data.sect!=0?"§e이미 문파에 입문했습니다.":"§c선택한 무공 계열과 일치해야 합니다.");return false;
         }
         ItemStack robe=new ItemStack(Gear.item("sect_robe"));
-        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school));
+        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school==9?0:lineage(school)));
         robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,Text.literal(SECTS[school]+" 제식 도포"));
         p.getInventory().offerOrDrop(robe);
-        mark(p,Hint.POINTS[school],pos);s.dirty=true;
+        if(!p.isCreative()||!pos.equals(p.getBlockPos()))mark(p,Hint.POINTS[school],pos);
+        if(school==9)give(p,"ward_talisman");
+        give(p,Arts.get(14+2*school).item());give(p,Arts.get(15+2*school).item());
+        s.dirty=true;
         msg(p,"§6✦ "+SECTS[school]+" 입문을 축하합니다!");
         SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,.8);
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;

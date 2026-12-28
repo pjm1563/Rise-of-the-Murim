@@ -71,6 +71,31 @@ for k,n,b,kind in [
  ('lion_roar_manual','사자후 비급','book','manual'),('jade_rain_manual','취우독침 비급','book','manual'),
  ('spring_breath_manual','회춘결 비급','book','manual'),('iron_skin_manual','철포삼 비급','book','manual')]:
     ITEMS[k]=(n,b,kind)
+ITEMS['constitution_ticket']=('체질 뽑기권','paper','special')
+ITEMS['tao_manual']=('태극부법 입문서','book','manual')
+for k in ('thunder_talisman','ward_talisman'):
+    ITEMS[k]=(*ITEMS[k][:2],'sigil')
+SECT_BOOKS={
+    'plum_rain_manual':('매화난무','세 갈래 꽃비 검기'),
+    'plum_heart_manual':('매화심법','치명타로 내공 2 회복'),
+    'blood_scythe_manual':('혈월참','흡혈하는 반월 도기'),
+    'demon_heart_manual':('천마심법','체력 절반 이하 피해 +2'),
+    'vajra_chime_manual':('금강진','금강 충격파와 약화'),
+    'lotus_heart_manual':('반야심법','방어 내공 소모 −3'),
+    'venom_burst_manual':('만천화우','중독된 적에게 추가 피해를 주는 독표'),
+    'toxin_heart_manual':('독경','암기 명중 시 맹독 II'),
+    'glacier_manual':('빙백검강','관통하는 빙결 검기'),
+    'frost_heart_manual':('한옥심결','둔화된 적에게 피해 +2'),
+    'wind_reap_manual':('선풍참','회오리 도기로 광역 밀치기'),
+    'wind_heart_manual':('운해심법','축지 대기시간 −1초'),
+    'dragon_roar_manual':('항룡장','직선으로 뻗는 장풍'),
+    'winding_heart_manual':('취선공','세 번째 연타로 내공 4 회복'),
+    'miasma_manual':('오독연무','주변 독안개와 쇠약'),
+    'viper_heart_manual':('만독심경','중독된 적에게 피해 +2'),
+}
+SECT_BOOKS.update({'thunder_array_manual':('천뢰진','영력으로 뇌전 결계 전개'),
+                   'spirit_heart_manual':('태극심결','초당 영력 회복 +2')})
+for k,(name,_) in SECT_BOOKS.items():ITEMS[k]=(name+' 비급','book','manual')
 put(R/'catalog.tsv',''.join(k+'\t'+v[2]+'\n' for k,v in ITEMS.items()))
 ko={};en={}
 tips={'qinggang_sword':'맑은 강철을 벼려 만든 날카로운 검 · 전방 검기 5.5','wooden_sword':'초심자의 검로와 보법 · 숙련 획득 기대값 +10%',
@@ -134,6 +159,14 @@ tips={'moonfall_sword':'냉기 검기 · 둔화 II','sunfire_saber':'무거운 �
       'tiger_knuckle':'연속 권격 · 방어 +2','lotus_dart':'고속 투척 · 중독 확률',
       'storm_spear':'긴 찌르기 · 세 번째 적중에 충격','eclipse_glaive':'묵직한 횡격 · 방어 +1'}
 for key,tip in tips.items():ko['tip.wuxia_rpg.'+key]=tip
+ko['key.wuxia_rpg.weapon']='무기 초식';en['key.wuxia_rpg.weapon']='Weapon technique'
+for i,(k,(_,tip)) in enumerate(SECT_BOOKS.items()):
+    sect=['화산파','마교','소림사','당가','북해빙궁','풍운도문','개방','오독교','무당파'][i//2]
+    ko['tip.wuxia_rpg.'+k]=sect+(' 심법' if i%2 else ' 절기')+' · '+tip
+for k,tip in {'constitution_ticket':'우클릭 · 5장으로 체질 5개 중 둘 선택',
+              'tao_manual':'무당 부법 입문 · 영력으로 부적 발동',
+              'thunder_talisman':'뇌전 두 갈래 · 약화','ward_talisman':'근접 결계 · 밀치기와 저항'}.items():
+    ko['tip.wuxia_rpg.'+k]=tip
 asset('lang/ko_kr',ko);asset('lang/en_us',en)
 from sites_data import generate
 generate(D,data,put)

@@ -8,47 +8,75 @@ import net.minecraft.util.math.Vec3d;
 import static kr.wuxia.Wuxia.*;
 import static kr.wuxia.Wire.Motion.*;
 
-/** IDs 8–15 share the persistent book mask with the original nine manuals. */
+/** IDs 8–33 share the persistent book mask with the original nine manuals. */
 public final class Arts {
     public record Art(String item,String name,String effect,int school,int cost,int cooldown,int cue){}
     private static final Art[] LIST={
         new Art("basic_qi_manual","기초심법","초당 내공 회복 +1",0,0,0,0),
-        new Art("step_swiftness_manual","경신보","축지법 내공 −3",0,0,0,0),
+        new Art("step_swiftness_manual","축지보","축지법 내공 −3",0,0,0,0),
         new Art("snow_arc_manual","설화검결","전방 5칸 · 피해 9, 둔화 II",1,16,70,SNOW),
         new Art("ember_wheel_manual","홍련도륜","주변 4칸 · 피해 10, 발화 3초",2,20,90,EMBER),
         new Art("lion_roar_manual","사자후","주변 5칸 · 피해 7, 밀치기",3,15,80,ROAR),
         new Art("jade_rain_manual","취우독침","세 갈래 · 각각 피해 6, 중독",4,14,60,RAIN),
         new Art("spring_breath_manual","회춘결","체력 6 회복, 독 해제",0,22,140,SPRING),
-        new Art("iron_skin_manual","철포삼","저항 II · 6초 지속",0,19,200,IRON)
+        new Art("iron_skin_manual","철포삼","저항 II · 6초 지속",0,19,200,IRON),
+        new Art("plum_rain_manual","매화난무","세 갈래 꽃비 검기",1,18,80,22),
+        new Art("plum_heart_manual","매화심법","치명타로 내공 2 회복",1,0,0,0),
+        new Art("blood_scythe_manual","혈월참","흡혈하는 반월 도기",2,21,105,23),
+        new Art("demon_heart_manual","천마심법","체력 절반 이하 피해 +2",2,0,0,0),
+        new Art("vajra_chime_manual","금강진","금강 충격파와 약화",3,17,85,24),
+        new Art("lotus_heart_manual","반야심법","방어 내공 소모 −3",3,0,0,0),
+        new Art("venom_burst_manual","만천화우","중독된 적에게 추가 피해를 주는 독표",4,16,72,25),
+        new Art("toxin_heart_manual","독경","암기 명중 시 맹독 II",4,0,0,0),
+        new Art("glacier_manual","빙백검강","관통하는 빙결 검기",1,19,90,26),
+        new Art("frost_heart_manual","한옥심결","둔화된 적에게 피해 +2",1,0,0,0),
+        new Art("wind_reap_manual","선풍참","회오리 도기로 광역 밀치기",2,20,90,27),
+        new Art("wind_heart_manual","운해심법","축지 대기시간 −1초",2,0,0,0),
+        new Art("dragon_roar_manual","항룡장","직선으로 뻗는 장풍",3,18,75,28),
+        new Art("winding_heart_manual","취선공","세 번째 연타로 내공 4 회복",3,0,0,0),
+        new Art("miasma_manual","오독연무","주변 독안개와 쇠약",4,20,110,29),
+        new Art("viper_heart_manual","만독심경","중독된 적에게 피해 +2",4,0,0,0),
+        new Art("thunder_array_manual","천뢰진","주변 5칸 뇌전 · 약화",5,18,90,30),
+        new Art("spirit_heart_manual","태극심결","초당 영력 회복 +2",5,0,0,0)
     };
+    private static final Technique[] SECT_ATTACKS={Technique.blossoms,Technique.scythe,Technique.chime,Technique.barrage,
+        Technique.ice,Technique.tornado,Technique.dragon,Technique.fog,Technique.array};
+    private static final int[] DAMAGE={8,10,8,7,11,9,12,6,10};
     static final Gear.Spec NEEDLE=new Gear.Spec(4,0,0,.10,1.5,0,0,0,0,0,6,false,false);
     private static final Gear.Spec ARC=new Gear.Spec(1,0,0,.10,1.6,0,0,0,0,0,9,false,true);
     private static final Gear.Spec WHEEL=new Gear.Spec(2,0,0,.08,1.6,0,0,0,0,0,10,false,false);
     private static final Gear.Spec SOUND=new Gear.Spec(3,0,0,.05,1.5,0,0,0,0,0,7,false,false);
-    public static Art get(int id){return id>=8&&id<=15?LIST[id-8]:null;}
+    public static Art get(int id){return id>=8&&id<=33?LIST[id-8]:null;}
     static int bookId(String key){
         for(int i=0;i<LIST.length;i++)if(LIST[i].item.equals(key))return i+8;
         return 0;
     }
-    public static int at(int slots,int slot){return (slots>>(slot*4))&15;}
+    public static int at(int slots,int slot){return (slots>>(slot*6))&63;}
     public static boolean matches(int id,int school){
         Art a=get(id);
-        return a!=null&&school>=1&&school<=4&&(a.school==0||a.school==school);
+        return a!=null&&school>=1&&school<=5&&(a.school==0||a.school==school);
     }
-    public static boolean unlocked(int id,int school,int books){
-        return matches(id,school)&&(books&(1<<id))!=0&&(get(id).school==0||(books&(1<<school))!=0);
+    public static int sect(int id){return id<16?0:(id-14)/2;}
+    public static boolean passive(int id){return id==8||id==9||(id>=16&&(id&1)==1);}
+    public static int foundation(int school){return school==5?34:school;}
+    public static boolean unlocked(int id,int school,int membership,long books){
+        return matches(id,school)&&(id<16||membership==sect(id))&&(books&(1L<<id))!=0&&(get(id).school==0||(books&(1L<<foundation(school)))!=0);
     }
     static void cast(ServerPlayerEntity p,Session s,int slot){
         if(slot<0||slot>1||p.isUsingItem()||p.isSleeping())return;
         Profile d=s.data;
         int id=at(d.slots,slot);
-        if(id<10||!unlocked(id,d.school,d.books)){msg(p,"§eK에서 무공 비급을 장착하세요.");return;}
+        if(id<10||passive(id)||!unlocked(id,d.school,d.sect,d.books)){msg(p,"§eK에서 무공 비급을 장착하세요.");return;}
         Art a=get(id);
         if(a.school!=0&&(!(p.getMainHandStack().getItem() instanceof Gear g)||g.spec==null||g.spec.type()!=a.school)){
             msg(p,"§e해당 계열의 무기를 드세요.");return;
         }
-        if(!Combat.ready(p,s,d.attackEnd,a.cost))return;
-        switch(a.cue){
+        if(!Combat.readyResource(p,s,a.cost,a.school==5))return;
+        if(id>=16){
+            int i=sect(id)-1;
+            Gear weapon=(Gear)p.getMainHandStack().getItem();
+            if(!SECT_ATTACKS[i].launch(p,weapon.spec,DAMAGE[i]))return;
+        }else switch(a.cue){
             case RAIN -> {
                 for(var bolt:s.bolts)if(bolt!=null){msg(p,"§e발사한 암기가 날아가고 있습니다.");return;}
                 for(int i=0;i<3;i++)s.bolts[i]=new Bolt(p,NEEDLE,(i-1)*.21f);
@@ -63,7 +91,7 @@ public final class Arts {
             case SNOW,EMBER,ROAR -> sweep(p,a.cue);
             default -> {return;}
         }
-        d.energy(d.qi-a.cost);
+        if(a.school==5)d.spirit(d.spirit-a.cost);else d.energy(d.qi-a.cost);
         d.attackEnd=clock(p)+a.cooldown;
         s.meditating=false;s.dirty=true;
         Wire.cue(p,a.cue);

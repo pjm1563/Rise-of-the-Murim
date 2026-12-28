@@ -29,10 +29,10 @@ with zipfile.ZipFile(jar) as z:
             key=cfg['package'].replace('.','/')+'/'+mixin
             verify(key+'.class' in names,key)
             if mixin!='MotionPlayerMixin':verify(key in mappings and mappings[key],key+' missing production mappings')
-    verify(len(rows)==108,'catalog')
+    verify(len(rows)==128,'catalog')
     for key in rows:verify(asset+'models/item/'+key+'.json' in names,key)
     verified=list(models())
-    verify(len(verified)==111,'expected 111 complete item models')
+    verify(len(verified)==131,'expected 131 complete item models')
     for file in (root/'src/main/resources/assets/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.png','.json'):
             key=file.relative_to(root/'src/main/resources').as_posix()
@@ -40,8 +40,8 @@ with zipfile.ZipFile(jar) as z:
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
     for prefix,count in [('blockstates/',3),('textures/entity/',10),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('loot_table/entities/',6),('structure/',25),('worldgen/template_pool/',25),
-                         ('worldgen/structure/',25),('worldgen/structure_set/',25)]:
+    for prefix,count in [('loot_table/entities/',6),('structure/',29),('worldgen/template_pool/',29),
+                         ('worldgen/structure/',29),('worldgen/structure_set/',29)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
     for n in names:
         if n=='META-INF/jars/'+api_name:continue

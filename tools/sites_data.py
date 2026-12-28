@@ -22,6 +22,65 @@ extras={'north_palace':('snowy_slopes frozen_peaks',34,None,'frost_jade'),
         'ancient_immortal_ruins':('desert badlands',42,12,'immortal_pill'),
         'celestial_isle':('stony_peaks jagged_peaks',38,205,'sword_flight_manual'),
         'abyssal_demonic_realm':('badlands eroded_badlands',43,-46,'meteor_iron_ingot')}
+extras.update({
+    'wudang_peak':('meadow forest windswept_hills',32,None,'ward_talisman tao_manual'),
+    'spirit_mountain':('meadow grove stony_peaks snowy_slopes windswept_hills',24,None,'frost_jade'),
+    'cliff_edge':('stony_shore windswept_hills windswept_gravelly_hills badlands',23,None,'step_swiftness_manual'),
+    'training_cave':('forest plains taiga lush_caves dripstone_caves',21,32,'basic_qi_manual')
+})
+
+def landform(k,block,mob,box,chest):
+    from math import hypot,sin,cos
+    # Generate solid terraced rock, a narrow spur or an excavated vault.
+    for x in range(25):
+        for z in range(25):
+            r=hypot(x-12,z-12)
+            rough=sin(x*1.6+z*.3)+cos(z*.8-x*.31)
+            if k=='training_cave':
+                if r>11+rough:continue
+                top=round(10-r*.51+rough*.55)
+                for y in range(top+1):
+                    rock='tuff' if (x+z+y)%5 else 'mossy_cobblestone'
+                    if 0<y<top and r<9+rough*.4:rock='air'
+                    block(x,y,z,rock)
+                if r<7 and (3*x+5*z)%11==1:block(x,top-1,z,'glowstone')
+            elif k=='cliff_edge':
+                if abs(x-12)>max(2,11-z*.48)+rough*.6:continue
+                top=min(z+1,13)
+                for y in range(max(0,2*(z-17)),top+1):
+                    block(x,y,z,'andesite' if y==top else 'stone' if (x+y)%4 else 'tuff')
+            else:
+                if r>11+rough:continue
+                top=max(0,round(min(15,18-r*1.52+rough)))
+                for y in range(top+1):
+                    rock='calcite' if y==top and y>=12 else 'grass_block' if y==top else 'stone'
+                    if (x+2*z+y)%13==0 and y>3:rock='amethyst_block'
+                    block(x,y,z,rock)
+                if r>3 and (x*7+z)%19==3:block(x,top+1,z,'sea_lantern')
+    if k=='training_cave':
+        box(11,1,0,13,3,8,'air');box(9,0,9,15,0,16,'polished_deepslate')
+        for x in (8,16):
+            box(x,1,12,x,4,12,'chiseled_stone_bricks')
+            block(x,5,12,'sea_lantern')
+        mob(10,1,11,'training_dummy');mob(14,1,11,'training_dummy')
+        y,z,school=1,15,12
+    elif k=='cliff_edge':
+        box(11,13,18,13,13,24,'smooth_stone')
+        y,z,school=14,22,11
+    else:
+        for i in range(15):
+            # Stepped walking route spiralling towards the summit.
+            a=.43*i;r=11-i*.61
+            x,z=12+round(cos(a)*r),12+round(sin(a)*r)
+            box(x-1,i,z-1,x+1,i,z+1,'mossy_stone_bricks')
+            box(x-1,i+1,z-1,x+1,i+3,z+1,'air')
+        box(10,15,10,14,15,14,'calcite')
+        for x,z in ((10,10),(14,10),(10,14),(14,14)):
+            block(x,16,z,'amethyst_block');block(x,17,z,'end_rod')
+        y,z,school=16,12,10
+    block(12,y,z,w('sect_altar_block')+'@'+str(school))
+    block(13,y,z,'chest',chest)
+
 def template(k):
     b={};entities=[]
     def block(x,y,z,id,tag=None):b[x,y,z]=(id,tag)
@@ -33,7 +92,9 @@ def template(k):
             for y in range(y1,y2+1):
                 for z in range(z1,z2+1):block(x,y,z,id)
     chest={'id':'minecraft:chest','LootTable':w('chests/'+k)}
-    if k in NODES:
+    if k in ('spirit_mountain','cliff_edge','training_cave'):
+        landform(k,block,mob,box,chest)
+    elif k in NODES:
         floor,plant=NODES[k][3:5]
         if k=='snow_ginseng_patch':floor='grass_block'
         for x in range(5):
@@ -99,6 +160,12 @@ def template(k):
                 block(14,2,10,w('alchemy_furnace_block'));block(13,2,11,'anvil')
             if k=='cloud_pavilion':
                 for j in range(6):block(2+2*j,1+j,3,'quartz_slab')
+    # Keep the original landmarks and encounters. Add a master at the rear wall.
+    branch={'ice_cavern':5,'cloud_pavilion':6,'bamboo_grotto':7,'demon_palace':8,'wudang_peak':9}.get(k)
+    if branch:
+        x,y,z=(9,2,12) if branch in (6,9) else (2,1,6)
+        block(x,y,z,w('sect_altar_block')+'@'+str(branch))
+        mob(x+1,y,z,'sect_master_npc',branch)
     palette=[];blocks=[]
     for pos,(name,tag) in sorted(b.items(),key=lambda v:(v[0][1],v[0][2],v[0][0])):
         if name not in palette:palette.append(name)

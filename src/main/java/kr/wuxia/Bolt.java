@@ -19,13 +19,23 @@ final class Bolt implements Predicate<Entity> {
     private final Vec3d velocity;
     private Vec3d pos,last;
     private final Gear.Spec spec;
+    private final Technique technique;
+    private final float power;
+    private double remaining;
     private boolean dead;
     Bolt(ServerPlayerEntity p,Gear.Spec spec){
         this(p,spec,0);
     }
     Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset){
-        this.spec=spec; pos=last=p.getEyePos();velocity=p.getRotationVec(1).rotateY(yawOffset).multiply(spec.type()==4?1.35:.85);
-        maxHits=spec.type()==4||spec==Combat.PALM?1:Math.min(3,1+Wuxia.get(p).data.rank()/2);
+        this(p,spec,yawOffset,null,spec.power());
+    }
+    Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset,Technique technique,float power){
+        this.spec=spec;this.technique=technique;this.power=power;
+        remaining=technique==null?48:technique.range;
+        pos=last=p.getEyePos();
+        velocity=p.getRotationVec(1).rotateY(yawOffset).multiply(technique!=null?technique.speed:spec.type()==4?1.35:.85);
+        maxHits=technique!=null&&(technique.effect==Technique.Effect.PIERCE||technique.effect==Technique.Effect.ICE)?3:
+            spec.type()==4||spec==Combat.PALM?1:Math.min(3,1+Wuxia.get(p).data.rank()/2);
     }
     @Override public boolean test(Entity e){
         if(!(e instanceof HostileEntity || e instanceof Actors.Friend f && f.dummy())||!e.isAlive())return false;
@@ -35,7 +45,9 @@ final class Bolt implements Predicate<Entity> {
     boolean discard(){dead=true;return false;}
     boolean tick(ServerPlayerEntity owner,Wuxia.Session s){
         if(dead||age++>=MAX_AGE||!owner.isAlive())return discard();
-        var world=owner.getServerWorld();Vec3d end=pos.add(velocity);
+        var world=owner.getServerWorld();double speed=velocity.length();
+        Vec3d end=pos.add(remaining<speed?velocity.multiply(remaining/speed):velocity);
+        remaining-=speed;
         if(!world.getChunkManager().isChunkLoaded(MathHelper.floor(end.x)>>4,MathHelper.floor(end.z)>>4))return discard();
         var wall=world.raycast(new RaycastContext(pos,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,owner));
         if(wall.getType()!=HitResult.Type.MISS)end=wall.getPos();
@@ -44,16 +56,24 @@ final class Bolt implements Predicate<Entity> {
             var hit=ProjectileUtil.getEntityCollision(world,owner,pos,end,bounds,this,.18f);
             if(hit==null)break;
             LivingEntity target=(LivingEntity)hit.getEntity();hits[count++]=target.getId();
-            if(Combat.hit(owner,target,spec,spec.power())){
+            if(technique!=null)technique.strike(owner,target,spec,power);
+            else if(Combat.hit(owner,target,spec,power)){
                 if(spec.type()==4 && (spec==Arts.NEEDLE||owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f)))
                     target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
             }
             if(count>=maxHits)return discard();
         }
-        if(wall.getType()!=HitResult.Type.MISS)return discard();
+        if(wall.getType()!=HitResult.Type.MISS||remaining<=0)return discard();
         pos=end;
         if(last.squaredDistanceTo(pos)>=1){
-            SoundHelper.burst(world,pos,spec==Arts.NEEDLE?ParticleTypes.HAPPY_VILLAGER:spec==Combat.PALM?ParticleTypes.FLAME:spec.cold()?ParticleTypes.SNOWFLAKE:spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,2);
+            if(technique!=null){
+                // Rotate a pair of edge sparks around the travelling centre line.
+                double phase=age*.54+technique.ordinal()*.41;
+                var side=new Vec3d(-velocity.z,0,velocity.x).normalize().multiply(Math.cos(phase)*.31);
+                var edge=pos.add(side).add(0,Math.sin(phase)*.31,0);
+                world.spawnParticles(technique.fx,edge.x,edge.y,edge.z,0,-velocity.x,0,-velocity.z,.025);
+                world.spawnParticles(spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,pos.x,pos.y,pos.z,1,.03,.03,.03,.01);
+            }else SoundHelper.burst(world,pos,spec==Arts.NEEDLE?ParticleTypes.HAPPY_VILLAGER:spec==Combat.PALM?ParticleTypes.FLAME:spec.cold()?ParticleTypes.SNOWFLAKE:spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,2);
             last=pos;
         }
         return true;

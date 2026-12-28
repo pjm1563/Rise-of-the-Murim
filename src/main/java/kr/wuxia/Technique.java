@@ -1,0 +1,121 @@
+package kr.wuxia;
+
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.*;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.Vec3d;
+import static kr.wuxia.Wuxia.*;
+import static net.minecraft.particle.ParticleTypes.*;
+
+/** A positive shot count describes a fan. Zero describes a sector with the given half-angle. */
+enum Technique {
+    wooden_sword("목엽",1,0,.72,12,CLOUD,Effect.PUSH),
+    iron_wuxia_sword("철선",1,0,1.1,19,CRIT,Effect.PIERCE),
+    plum_blossom_sword("매화삼련",3,16,.88,15,CHERRY_LEAVES,Effect.PLAIN),
+    azure_steel_sword("청류",2,4,1.22,24,BUBBLE_POP,Effect.PUSH),
+    purple_qi_sword("자하",1,0,.74,22,WITCH,Effect.WEAK),
+    heaven_sword("천강",3,8,1.4,31,END_ROD,Effect.PIERCE),
+    qinggang_sword("청강일섬",1,0,1.65,29,ELECTRIC_SPARK,Effect.PLAIN),
+    xuanming_sword("현명",1,0,.85,24,SNOWFLAKE,Effect.FROST),
+    moonfall_sword("빙월쌍섬",2,6,1,18,SNOWFLAKE,Effect.FROST),
+    broad_saber("횡단",0,90,0,4,SWEEP_ATTACK,Effect.PUSH),
+    black_moon_saber("흑월",0,125,0,4.5,SMOKE,Effect.WEAK),
+    blood_demon_saber("혈식",0,65,0,3.5,CRIMSON_SPORE,Effect.DRAIN),
+    dragon_slayer_saber("용염",1,0,1.06,13,FLAME,Effect.BURN),
+    overlord_saber("패왕",0,78,0,5,CRIT,Effect.LAUNCH),
+    sunfire_saber("적양",0,150,0,4,FLAME,Effect.BURN),
+    traveler_staff("소풍",0,140,0,4,CLOUD,Effect.PUSH),
+    shaolin_demon_staff("복마",0,95,0,4.5,END_ROD,Effect.WEAK),
+    white_flower_spear("백화",1,0,1.63,12,CHERRY_LEAVES,Effect.PIERCE),
+    azure_dragon_glaive("청룡",0,110,0,5,SPLASH,Effect.LAUNCH),
+    storm_spear("벽력",1,0,1.95,17,ELECTRIC_SPARK,Effect.WEAK),
+    eclipse_glaive("일식",0,180,0,4.25,SOUL_FIRE_FLAME,Effect.DRAIN),
+    iron_knuckle("철산고",0,45,0,3,CRIT,Effect.LAUNCH),
+    vajra_knuckle("금강쇄",0,80,0,3.5,WAX_ON,Effect.WEAK),
+    ice_soul_knuckle("빙혼",0,60,0,3.8,SNOWFLAKE,Effect.FROST),
+    vajra_gauntlet("금강벽",0,180,0,3,END_ROD,Effect.PUSH),
+    tiger_knuckle("호아",2,7,1.2,7,CRIT,Effect.LAUNCH),
+    flying_dart("비황",1,0,1.35,30,ENCHANTED_HIT,Effect.DART),
+    poison_needle("독사",1,0,1.7,23,HAPPY_VILLAGER,Effect.POISON),
+    plum_shuriken("매화표",3,19,1.1,18,CHERRY_LEAVES,Effect.DART),
+    heaven_net_needle("천라",3,9,1.48,26,WITCH,Effect.SNARE),
+    lotus_dart("벽련",2,5,1.82,22,COMPOSTER,Effect.VENOM),
+
+    thunder_talisman("뢰부",2,5,1.7,24,ELECTRIC_SPARK,Effect.WEAK),
+    ward_talisman("호신결계",0,180,0,4,END_ROD,Effect.PUSH),
+    array("천뢰진",0,180,0,5,ELECTRIC_SPARK,Effect.WEAK),
+    blossoms("매화난무",3,11,1.26,26,CHERRY_LEAVES,Effect.PIERCE),
+    scythe("혈월참",0,135,0,5,CRIMSON_SPORE,Effect.DRAIN),
+    chime("금강진",0,180,0,5,WAX_ON,Effect.WEAK),
+    barrage("만천화우",3,14,1.62,27,HAPPY_VILLAGER,Effect.VENOM),
+    ice("빙백검강",1,0,1.35,28,SNOWFLAKE,Effect.ICE),
+    tornado("선풍참",0,180,0,5.5,CLOUD,Effect.LAUNCH),
+    dragon("항룡장",1,0,1.35,15,FLAME,Effect.LAUNCH),
+    fog("오독연무",0,180,0,4.5,WITCH,Effect.FOG);
+
+    enum Effect {PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
+    final String title;
+    final int shots;
+    final double angle,speed,range;
+    final ParticleEffect fx;
+    final Effect effect;
+    Technique(String name,int shots,double degrees,double speed,double range,ParticleEffect fx,Effect effect){
+        title=name;this.shots=shots;angle=Math.toRadians(degrees);this.speed=speed;this.range=range;
+        this.fx=fx;this.effect=effect;
+    }
+    boolean launch(ServerPlayerEntity p,Gear.Spec spec,float power){
+        var s=get(p);
+        if(shots>0){
+            int available=0;
+            for(var b:s.bolts)if(b==null)available++;
+            if(available<shots){msg(p,"§e앞선 투사체가 아직 날아갑니다.");return false;}
+            int fired=0;
+            for(int i=0;i<s.bolts.length&&fired<shots;i++){
+                if(s.bolts[i]!=null)continue;
+                float yaw=(float)(shots==1?0:angle*(2.0*fired/(shots-1)-1));
+                s.bolts[i]=new Bolt(p,spec,yaw,this,power);fired++;
+            }
+            return true;
+        }
+        if(this==ward_talisman)p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,60,0));
+        var front=Vec3d.fromPolar(0,p.getYaw());
+        int hits=0;
+        for(var entity:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(range,2,range),
+                e->e.isAlive()&&(e instanceof HostileEntity||e instanceof Actors.Friend f&&f.dummy()))){
+            var offset=entity.getPos().subtract(p.getPos());
+            if(offset.lengthSquared()>range*range||offset.dotProduct(front)<Math.cos(angle)*offset.horizontalLength()-.001||!p.canSee(entity))continue;
+            strike(p,(LivingEntity)entity,spec,power);
+            if(++hits>=6)break;
+        }
+        // Draw the attack boundary even if no enemy is within it.
+        var world=p.getServerWorld();
+        for(int i=0;i<=12;i++){
+            var dir=front.rotateY((float)(angle*(i/6.0-1)));
+            var at=p.getPos().add(dir.multiply(range*.72)).add(0,.7+.3*Math.sin(i*.5),0);
+            world.spawnParticles(fx,at.x,at.y,at.z,0,dir.x,.1,dir.z,.09);
+        }
+        return true;
+    }
+    boolean strike(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float power){
+        var d=get(p).data;
+        boolean poisoned=target.hasStatusEffect(StatusEffects.POISON);
+        if(effect==Effect.VENOM&&poisoned)power+=4;
+        if(!Combat.hit(p,target,spec,power))return false;
+        switch(effect){
+            case PUSH,LAUNCH -> target.takeKnockback(effect==Effect.PUSH?.85:1.55,p.getX()-target.getX(),p.getZ()-target.getZ());
+            case WEAK,FOG -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,80,0));
+            case ICE,FROST -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80,effect==Effect.ICE?3:1));
+            case BURN -> target.setOnFireFor(3);
+            case DRAIN -> {if(!(target instanceof Actors.Friend))p.heal(1);}
+            case SNARE -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,50,2));
+            default -> {}
+        }
+        if(spec.type()==4&&(effect==Effect.POISON||effect==Effect.VENOM||effect==Effect.FOG||d.passive()==23||
+            p.getRandom().nextFloat()<(d.sect==4?.65f:.35f)))
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,d.sect==8?120:70,d.passive()==23?1:0));
+        SoundHelper.burst(p.getServerWorld(),target.getPos().add(0,1,0),fx,4);
+        return true;
+    }
+}

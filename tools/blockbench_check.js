@@ -102,6 +102,14 @@ window.addEventListener('load',async()=>{
 try{
     const all=await (await fetch('/__key__-items')).json();
     await wait(1250);
+    // Wait for the IndexedDB transaction used by Project.close even in virtual time.
+    if(window.AutoBackup && !AutoBackup.db){
+        await new Promise((resolve,reject)=>{
+            const req=indexedDB.open("auto_backups");
+            req.onsuccess=()=>{req.result.close();resolve()};
+            req.onerror=()=>reject(req.error);
+        });
+    }
     for(const entry of all)await test(entry);
 }catch(e){
     result.failure=String(e.stack||e).slice(0,900);

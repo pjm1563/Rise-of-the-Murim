@@ -64,7 +64,7 @@ final class Social {
         if(cmd.equals("party")||cmd.equals("p")){party(p,cmd,arg);return 1;}
         if(cmd.equals("wuxia")){
             if(arg.startsWith("buy "))buy(p,arg.substring(4));
-            else if(arg.equals("compass")&&s.data.school!=0)Hint.request(p,s.data.school);
+            else if(arg.equals("compass")&&s.data.school!=0)Hint.request(p,s.data.school==5?9:s.data.school);
             else if(arg.equals("guide") || arg.isEmpty()){
                 if(now>=s.nextGuide && !p.getInventory().contains(new ItemStack(Gear.item("selection_book")))){
                     give(p,"selection_book");s.nextGuide=now+200;

@@ -17,20 +17,26 @@ final class Combat {
         var from=src.getPosition();
         if(from==null)return false;
         var s=get(p);long now=clock(p);
-        if(now<s.nextGuard || s.data.qi<6)return false;
+        if(now<s.nextGuard || s.data.qi<(s.data.passive()==21?3:6))return false;
         double dx=from.x-p.getX(),dz=from.z-p.getZ();
         Vec3d front=Vec3d.fromPolar(0,p.getYaw());
         double dot=dx*front.x+dz*front.z;
         if(dot<=0 || dot*dot<.25*(dx*dx+dz*dz))return false;
-        s.nextGuard=now+12;s.data.energy(s.data.qi-6);s.dirty=true;
+        int cost=s.data.passive()==21?3:6;
+        s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
         burst(p.getServerWorld(),p.getEyePos().add(front.multiply(.7)),ParticleTypes.CRIT,4);
         s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
-        Wire.cue(p,Wire.Motion.PARRY);msg(p,"§b✦ 막기 · 내공 −6");return true;
+        Wire.cue(p,Wire.Motion.PARRY);msg(p,"§b✦ 막기 · 내공 −"+cost);return true;
     }
     static boolean ready(ServerPlayerEntity p,Session s,long end,int cost){
         long left=end-clock(p);
         if(left>0){long d=(left+1)/2;msg(p,"§e재사용 대기: "+d/10+"."+d%10+"초");return false;}
         if(s.data.qi<cost){msg(p,"§c내공이 부족합니다.");return false;}
+        return true;
+    }
+    static boolean readyResource(ServerPlayerEntity p,Session s,int amount,boolean spirit){
+        if(!ready(p,s,s.data.attackEnd,spirit?0:amount))return false;
+        if(spirit&&s.data.spirit<amount){msg(p,"§d영력이 부족합니다.");return false;}
         return true;
     }
     static void cast(ServerPlayerEntity p,Gear.Spec spec){
@@ -40,24 +46,21 @@ final class Combat {
             if(p.isUsingItem()||p.isSleeping())return;
             if(d.school==0||(d.books&128)==0){msg(p,"§e혈염장 비급을 먼저 읽으세요.");return;}
             if(p.getHealth()<=2){msg(p,"§c혈염장을 펼칠 체력이 부족합니다.");return;}
-        }else if(d.school!=spec.type() || (d.books & (1<<spec.type()))==0){msg(p,"§e해당 계열의 입문 비급을 먼저 읽으세요.");return;}
+        }else if(d.school!=spec.type() || (d.books & (1L<<Arts.foundation(spec.type())))==0){msg(p,"§e해당 계열의 입문 비급을 먼저 읽으세요.");return;}
         int cost=palm?spec.cost():Gear.cost(p);
-        if(!ready(p,s,d.attackEnd,cost))return;
-        if(palm || spec.type()==1 || spec.type()==4){
+        if(!readyResource(p,s,cost,spec.type()==5))return;
+        if(palm){
             int slot=0;while(slot<s.bolts.length&&s.bolts[slot]!=null)slot++;
             if(slot==s.bolts.length)return;
             s.bolts[slot]=new Bolt(p,spec);
-            if(palm)p.setHealth(p.getHealth()-2);
+            p.setHealth(p.getHealth()-2);
         }else{
-            var dir=p.getRotationVec(1);int n=0;
-            for(var e:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(4,1.5,4),e->e instanceof HostileEntity || e instanceof Actors.Friend f && f.dummy())){
-                if(p.squaredDistanceTo(e)>16||e.getPos().subtract(p.getPos()).dotProduct(dir)<0||!p.canSee(e))continue;
-                if(hit(p,(LivingEntity)e,spec,spec.power()))((LivingEntity)e).takeKnockback(.9,-dir.x,-dir.z);
-                if(++n>=6)break;
-            }
-            burst(p.getServerWorld(),p.getPos().add(dir).add(0,1,0),ParticleTypes.FLAME,5);
+            if(!(p.getMainHandStack().getItem() instanceof Gear weapon)||weapon.spec!=spec)return;
+            float power=spec.type()==3?spec.power()+4:spec.power();
+            if(!weapon.technique.launch(p,spec,power))return;
         }
-        d.energy(d.qi-cost);d.attackEnd=clock(p)+spec.cool();if(cost==0)d.markDirty();s.dirty=true;
+        if(spec.type()==5)d.spirit(d.spirit-cost);else d.energy(d.qi-cost);
+        d.attackEnd=clock(p)+(spec.type()==3?60:spec.cool());s.dirty=true;
         Wire.cue(p,palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
         burst(p.getServerWorld(),p.getEyePos().add(p.getRotationVec(1)),palm?ParticleTypes.FLAME:spec.type()==4?ParticleTypes.CRIT:ParticleTypes.SWEEP_ATTACK,palm?4:1);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
@@ -67,10 +70,17 @@ final class Combat {
     }
     static float power(ServerPlayerEntity p,Gear.Spec w,float base,boolean critical){
         var d=get(p).data;
+        if(d.has(0))base++;
+        if(d.passive()==19&&p.getHealth()<=p.getMaxHealth()*.5f)base+=2;
         return (float)((base+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
+    }
+    static int conditionBonus(Profile d,LivingEntity target){
+        return (d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
+               (d.passive()==31&&target.hasStatusEffect(StatusEffects.POISON))?2:0;
     }
     static boolean hit(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float base){
         if(target instanceof ServerPlayerEntity other && Social.allies(p,other))return false;
+        base+=conditionBonus(get(p).data,target);
         boolean critical=crit(p,spec);
         float damage=power(p,spec,base,critical);
         if(!target.damage(p.getDamageSources().playerAttack(p),damage))return false;
@@ -79,6 +89,7 @@ final class Combat {
     }
     static void success(ServerPlayerEntity p,LivingEntity target,float damage,boolean crit,Gear.Spec spec){
         var s=get(p);var d=s.data;long now=clock(p);
+        if(crit&&d.passive()==17)d.energy(d.qi+2);
         if(crit && Gear.jade(p)&&now>=d.jadeEnd){d.energy(d.qi+2);d.jadeEnd=now+30;d.markDirty();}
         if(!(target instanceof Actors.Friend)){
             d.gain((now<d.teaEnd?2:1)+(spec.wood()&&p.getRandom().nextInt(10)==0?1:0));
@@ -102,7 +113,7 @@ final class Combat {
             steps=i;
         }
         if(steps<3){msg(p,"§e길이 막혔습니다.");return;}
-        s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+40;
+        s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(s.data.passive()==27?20:40);
         ring(w,start,ParticleTypes.CLOUD,.52);
         for(int i=4;i<steps;i+=4)burst(w,start.add(v.multiply(i*.25)).add(0,.65,0),ParticleTypes.END_ROD,1);
         var end=start.add(v.multiply(steps*.25));p.requestTeleport(end.x,end.y,end.z);
@@ -113,16 +124,17 @@ final class Combat {
     static void jump(ServerPlayerEntity p,Session s){
         if(p.isOnGround()||p.hasVehicle()||p.isFallFlying()||p.isTouchingWater()||p.getAbilities().flying||s.extra!=0)return;
         boolean fly=(s.data.books&64)!=0 && p.isSneaking();
-        if(!fly&&(s.data.books&32)==0)return;
+        boolean cliff=(s.data.blessings&2)!=0;
+        if(!fly&&!cliff&&(s.data.books&32)==0)return;
         int cost=fly?28:10;
         if(!ready(p,s,s.data.moveEnd,cost))return;
         s.extra=1;s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(fly?200:50);
         p.addVelocity(0,Math.max(0,.58-p.getVelocity().y),0);p.velocityModified=true;p.fallDistance=0;
-        if(fly)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,120,0));
+        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120:50,0));
         s.dash=18;s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
         ring(p.getServerWorld(),p.getPos(),ParticleTypes.CLOUD,.6);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
         Wire.cue(p,Wire.Motion.LEAP);
-        msg(p,fly?"§b✦ 어검비행":"§b✦ 답설무흔");
+        msg(p,fly?"§b✦ 어검비행":cliff?"§b✦ 낙엽보":"§b✦ 답설무흔");
     }
     static void trail(ServerPlayerEntity p,Session s){
         s.dash--;

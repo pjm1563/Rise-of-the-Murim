@@ -68,12 +68,12 @@ def compact_pretty(m):
 def catalog():
     rows=dict(line.split('\t') for line in (BASE/'catalog.tsv').read_text('utf8').splitlines())
     rows.update({k:'block' for k in BLOCKS})
-    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==111,'Missing registration')
+    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==131,'Missing registration')
     return rows
 
 def models():
     lang=read(A/'lang/ko_kr.json')
-    labels={'sword':'검','saber':'도','staff':'창과 봉','dart':'암기','fist':'권갑',
+    labels={'sigil':'부적술','sword':'검','saber':'도','staff':'창과 봉','dart':'암기','fist':'권갑',
             'block':'블록','manual':'비급','material':'재료와 화폐','charm':'장신구','pill':'영약','special':'특수','robe':'방어구'}
     for k,kind in catalog().items():
         m=resolve('wuxia_rpg:item/'+k)
