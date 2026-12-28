@@ -298,7 +298,7 @@ public final class Field implements ModInitializer {
             if(found==null)throw new IllegalStateException("not located "+key);
             var start=w.getChunk(found).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(key));
             if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+found);
-            var box=start.getBoundingBox();
+            var box=start.getChildren().getFirst().getBoundingBox();
             plaza=box.getCenter().withY(box.getMinY()+1);
             var center=plaza.toCenterPos();
             int caches=0,herbs=0;
@@ -326,6 +326,15 @@ public final class Field implements ModInitializer {
             var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(plaza).expand(24),f->f.school==101+route);
             if(traders.size()!=1)throw new IllegalStateException("elders "+r+" "+traders.size());
             elder=traders.getFirst();
+            int wild=0;
+            for(int dx=-48;dx<=48;dx++)for(int dz=-48;dz<=48;dz++){
+                if(Math.abs(dx)<=18&&Math.abs(dz)<=18)continue;
+                int x=plaza.getX()+dx,z=plaza.getZ()+dz;
+                if(!w.getChunkManager().isChunkLoaded(x>>4,z>>4))continue;
+                var terrain=new BlockPos(x,w.getTopY(Heightmap.Type.WORLD_SURFACE,x,z)-1,z);
+                if(w.getBlockState(terrain).isOf(RegionalFlora.HERBS.get(r))&&w.getBiome(terrain).matchesKey(r.key))wild++;
+            }
+            System.out.println("WILD_HERBS "+r+" "+wild);
             var center=plaza.toCenterPos();
             var d=center.subtract(elder.getPos()).multiply(1,0,1).normalize();
             var side=new Vec3d(-d.z,0,d.x);

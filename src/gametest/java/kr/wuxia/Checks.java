@@ -79,7 +79,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
             count++;
         }
-        ctx.assertTrue(count==34,"all sites");
+        ctx.assertTrue(count==38,"all sites");
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -394,6 +394,52 @@ public class Checks implements FabricGameTest {
         ctx.assertTrue(total==70,"regional price lists");
         System.out.println("TRADE_OK "+total);
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void wildIngredients(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Forager"));
+        var pos=ctx.getAbsolutePos(new BlockPos(1,1,1));
+        for(var r:Region.ALL){
+            var block=RegionalFlora.HERBS.get(r);
+            var drops=net.minecraft.block.Block.getDroppedStacks(block.getDefaultState(),w,pos,null,p,net.minecraft.item.ItemStack.EMPTY);
+            ctx.assertTrue(drops.size()==1&&drops.getFirst().isOf(Gear.item(r.herb)),"ingredient "+r);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void sectChests(TestContext ctx){
+        var w=ctx.getWorld();
+        var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+            .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,net.minecraft.util.math.Vec3d.ZERO)
+            .build(net.minecraft.loot.context.LootContextTypes.CHEST);
+        String[][] sites={{"huashan_sect"},{"demonic_citadel"},{"north_palace","ice_cavern"},{"inn"}};
+        for(var r:Region.ALL){
+            var names=new java.util.ArrayList<>(java.util.List.of(sites[r.ordinal()]));
+            names.add(r.village);
+            for(String name:names){
+                var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,Wuxia.id("chests/"+name));
+                var table=w.getServer().getReloadableRegistries().getLootTable(key);
+                int manuals=0;
+                for(long seed=1;seed<=2000;seed++){
+                    int herbs=0,books=0;
+                    for(var stack:table.generateLoot(params,seed)){
+                        var item=Registries.ITEM.getId(stack.getItem()).getPath();
+                        if(item.equals(r.herb))herbs+=stack.getCount();
+                        if(item.endsWith("_manual")){
+                            var m=stack.get(Manual.DATA);
+                            ctx.assertTrue(r.books.contains(item)&&m!=null&&m.art()==Manual.number(item),"foreign book "+name+" "+item);
+                            books++;manuals++;
+                        }
+                        for(var other:Region.ALL)if(other!=r)ctx.assertTrue(!item.equals(other.herb)&&!item.equals(other.secondary),"foreign ingredient "+name);
+                    }
+                    ctx.assertTrue(books<=1&&herbs>=1&&herbs<=3,"chest "+name);
+                }
+                ctx.assertTrue(manuals>10&&manuals<90,"unexpected rates "+name+" "+manuals);
+                System.out.println("SECT_CHEST "+name+" "+manuals);
+            }
+        }
+        ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void wildChests(TestContext ctx){

@@ -220,7 +220,25 @@ def village(i):
     put(D/('structure/'+site+'.nbt'),temple(i))
     data('loot_table/chests/'+site,dict(type='minecraft:chest',pools=[pool(herb,1,3),pool(secondary,1,2,.45),
         pool(talisman,1,1,.15),pool('silver_tael',1,4),pool('gold_tael',1,1,.08)]))
+def legacy_chests():
+    shared=dict(rolls=3,entries=[item(key,weight) for key,weight in [
+        ('wooden_sword',10),('copper_coin',10),('wound_ointment',10),('black_iron_ore',10),
+        ('azure_steel_sword',4),('clear_mind_pill',4),('silver_tael',4),
+        ('black_iron_ingot',4),('heaven_sword',1),('dragon_slayer_saber',1),('immortal_peach',1),('gold_tael',1)]])
+    for i,site,equipment,token in [
+        (0,'huashan_sect','plum_blossom_sword plum_shuriken',False),
+        (1,'demonic_citadel','blood_demon_saber',False),
+        (2,'north_palace','',True),
+        (2,'ice_cavern','ice_soul_knuckle',False),
+        (3,'inn','wound_ointment iron_wuxia_sword copper_coin',False)]:
+        pools=[shared,dict(rolls=1,entries=[dict(type='minecraft:loot_table',value=w('chests/'+REGIONS[i][3]))]),pool('seal_talisman',1,1,.35)]
+        if token:pools.append(pool('faction_token'))
+        if equipment:
+            rate={'huashan_sect':.5,'demonic_citadel':1/3,'ice_cavern':.25,'inn':.75}[site]
+            pools.append(dict(rolls=1,conditions=[dict(condition='minecraft:random_chance',chance=rate)],entries=[item(k) for k in equipment.split()]))
+        data('loot_table/chests/'+site,dict(type='minecraft:chest',pools=pools))
 def generate():
+    legacy_chests()
     data('worldgen/configured_feature/regional_flora',dict(type=w('regional_flora'),config={}))
     data('worldgen/placed_feature/regional_flora',dict(feature=w('regional_flora'),placement=[]))
     for i in range(4):
