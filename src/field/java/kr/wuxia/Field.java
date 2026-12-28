@@ -284,6 +284,8 @@ public final class Field implements ModInitializer {
     private BlockPos plaza;
     private int district;
     private Hint.Search search;
+    private BlockPos arrival;
+    private long deadline;
     private Actors.Friend elder;
     private void district(ServerWorld w,int t){
         if(t<0)return;
@@ -296,14 +298,29 @@ public final class Field implements ModInitializer {
         if(t==0){
             actor.changeGameMode(GameMode.SPECTATOR);viewer.changeGameMode(GameMode.SPECTATOR);
             var key=id(r.village);
-            if(search==null)search=new Hint.Search(Market.FIRST_SITE+route,false,BlockPos.ORIGIN,w);
-            var found=search.scan(w);
-            if(found==null){
-                if(!search.more())throw new IllegalStateException("not located "+key);
-                until=time+1;return;
+            if(arrival==null){
+                if(search==null)search=new Hint.Search(Market.FIRST_SITE+route,false,BlockPos.ORIGIN,w);
+                arrival=search.scan(w);
+                if(arrival==null){
+                    if(!search.more())throw new IllegalStateException("not located "+key);
+                    until=time+1;return;
+                }
+                System.out.println("ROUTE "+r+" candidates="+search.tested);
+                search=null;
+                var sky=arrival.withY(260).toCenterPos();
+                look(actor,sky,sky.add(0,-10,1));
+                look(viewer,sky.add(2,0,0),sky.add(2,-10,1));
+                deadline=System.nanoTime()+125_000_000_000L;
+                until=time+10;return;
             }
-            System.out.println("ROUTE "+r+" candidates="+search.tested);
-            search=null;
+            for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++){
+                if(!w.getChunkManager().isChunkLoaded((arrival.getX()>>4)+dx,(arrival.getZ()>>4)+dz)){
+                    if(System.nanoTime()>deadline)throw new IllegalStateException("unloaded "+arrival+" "+dx+" "+dz);
+                    until=time+5;return;
+                }
+            }
+            var found=arrival;
+            arrival=null;
             var start=w.getChunk(found).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(key));
             if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+found);
             var box=start.getChildren().getFirst().getBoundingBox();
@@ -347,8 +364,8 @@ public final class Field implements ModInitializer {
             var center=plaza.toCenterPos();
             var d=center.subtract(elder.getPos()).multiply(1,0,1).normalize();
             var side=new Vec3d(-d.z,0,d.x);
-            look(actor,center.add(d.multiply(31)).add(side.multiply(14)).add(0,21,0),center.add(0,1.5,0));
-            look(viewer,center.add(d.multiply(-18)).add(side.multiply(21)).add(0,29,0),center);
+            look(actor,center.add(d.multiply(24)).add(side.multiply(11)).add(0,27,0),center.add(0,1.5,0));
+            look(viewer,center.add(d.multiply(-15)).add(side.multiply(18)).add(0,33,0),center);
             warmup=System.nanoTime()+24_000_000_000L;
         }
         if(t==195)slate(400+district,r.village);

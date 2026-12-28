@@ -144,6 +144,7 @@ public final class Film implements ClientModInitializer {
                     if(npc==null)throw new IllegalStateException("missing elder");
                     c.interactionManager.interactEntity(c.player,npc,Hand.MAIN_HAND);
                 }
+                if(tick==17&&c.currentScreen instanceof StallScreen)org.lwjgl.glfw.GLFW.glfwSetCursorPos(c.getWindow().getHandle(),15,15);
                 if(tick==28&&c.currentScreen instanceof StallScreen screen){
                     var rows=screen.children().stream().filter(e->e instanceof ButtonWidget).map(e->(ButtonWidget)e).toList();
                     var button=rows.get(camera?4:0);
