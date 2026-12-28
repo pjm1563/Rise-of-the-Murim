@@ -39,6 +39,7 @@ public final class Field implements ModInitializer {
     private int time=-1,index,until,site;
     private ServerPlayerEntity actor,viewer;
     private int y;
+    private long warmup;
     private static void look(ServerPlayerEntity p,Vec3d eye,Vec3d focus){
         var d=focus.subtract(eye);
         float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),pitch=(float)Math.toDegrees(Math.atan2(-d.y,d.horizontalLength()));
@@ -134,8 +135,8 @@ public final class Field implements ModInitializer {
     private void camera(int i,int t){
         var center=altars[i].toCenterPos();
         double a=.65+Math.clamp(t/84.,0,1)*1.5;
-        double radius=i==3?3.8:i>=4?30:i==0?23:26;
-        var eye=center.add(Math.cos(a)*radius,i==3?1.3:i>=4?18:i==0?11:12,Math.sin(a)*radius);
+        double radius=i==3?3.8:i>=4?27:i==0?20:21;
+        var eye=center.add(Math.cos(a)*radius,i==3?1.3:i>=4?20:i==0?11:10,Math.sin(a)*radius);
         look(viewer,eye,center.add(0,i==1||i==2?-5:1,0));
     }
     private void step(MinecraftServer server){
@@ -166,8 +167,11 @@ public final class Field implements ModInitializer {
                     System.out.println("SITE_FAILED "+ex.getMessage());
                     site++;until=time+2;return;
                 }
-                camera(site,0);until=time+130;return;
+                camera(site,0);
+                warmup=System.nanoTime()+18_000_000_000L;
+                until=time+130;return;
             }
+            if(System.nanoTime()<warmup){until=time+1;return;}
             int t=time-until;
             if(t==0&&site>=4){
                 var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(altars[site]).expand(20),f->f.school==101+site-4);

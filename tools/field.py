@@ -48,8 +48,8 @@ try:
         (root/name/'options.txt').write_text('''version:3955
 enableVsync:false
 graphicsMode:0
-renderDistance:3
-simulationDistance:3
+renderDistance:6
+simulationDistance:5
 guiScale:1
 maxFps:30
 clouds:false
@@ -61,13 +61,15 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-''')
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:3').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
         start(name,'Client',['-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
-    wait_for(list(processes),'FILM_DONE',620)
+    wait_for(list(processes),'FILM_DONE',790)
+    host=(root/'Swordsman.log').read_text(errors='replace')
+    if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
 finally:
     for proc in processes.values():
         if proc.poll() is None:proc.terminate()
