@@ -36,7 +36,7 @@ def label(start,end,x,y,s,size=26,c=ivory,anchor=5):
 def encode(files,graph,title,subs,frames):
     Path('captions.ass').write_text(subs,encoding='utf-8-sig')
     run(*files,'-filter_complex',graph+',ass=captions.ass[v]','-map','[v]','-frames:v',str(frames),'-an',
-        '-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-preset','fast','-movflags','+faststart',title+'.mp4')
+        '-c:v','libx264','-crf','21' if title=='Murim-World' else '17','-pix_fmt','yuv420p','-preset','fast','-movflags','+faststart',title+'.mp4')
 main=root/'src/main/java/kr/wuxia'
 lang=json.loads((root/'src/main/resources/assets/wuxia_rpg/lang/ko_kr.json').read_text(encoding='utf8'))
 signatures={k:(name,int(shots),int(angle),fx) for k,name,shots,angle,fx in re.findall(
@@ -131,5 +131,11 @@ if __name__=='__main__':
     if len(sys.argv)==2 or 'combat' in sys.argv:combat()
     if len(sys.argv)==2 or 'tour' in sys.argv:tour()
     if len(chapters)==58:
+        rows={row.split('|')[1].strip().strip(chr(96)):row.split('|')[2].strip()
+              for row in (root/'docs/effects.md').read_text(encoding='utf8').splitlines() if row.startswith('| ') and len(row.split('|'))==8}
+        enum=(main/'effect/MurimEffectType.java').read_text(encoding='utf8')
+        keys=re.findall(r'^    ([A-Z_]+)\([A-Z]+,0x',enum,re.M)
+        assert len(keys)==80
+        chapters.extend((3,i*33/20,rows[key]+' · '+key) for i,key in enumerate(keys))
         page=(root/'tools/film_player.html').read_text(encoding='utf8')
         Path('Murim-Player.html').write_text(page.replace('__CHAPTERS__',json.dumps(chapters,ensure_ascii=False)),encoding='utf8')

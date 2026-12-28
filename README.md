@@ -1,10 +1,24 @@
-# Rise of the Murim 0.4.0
+# Rise of the Murim 0.5.0
 
 Minecraft Java 1.21.1용 무협 RPG입니다. 다섯 계열에서 무공을 익히고 아홉 문파 중 한 곳에 입문합니다. 기존 캐릭터의 계열, 문파, 비급과 숙련은 그대로 이어집니다.
 
 ## 설치
 
-Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [0.4.0 JAR](release/Rise-of-the-Murim-1.21.1-0.4.0.jar) 하나만 넣습니다. Fabric API 0.116.19가 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
+Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [0.5.0 JAR](release/Rise-of-the-Murim-1.21.1-0.5.0.jar) 하나만 넣습니다. Fabric API 0.116.19가 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
+
+## 커스텀 이펙트 1단계
+
+[효과 80종과 리소스 매핑](docs/effects.md) · [파일별 전체 코드](release/Murim-Stage1.md) · [소스와 Blockbench 원본](release/Murim-Stage1-source.zip)
+
+전투, 비급 학습, 영약 복용과 이동은 서버에서 생성한 이펙트 엔티티를 사용합니다. 단검·수리검, 신규 부적 6종과 연단술은 현재 시각 효과까지 준비됐습니다.
+
+[영상 탐색기](release/Murim-Player.html)에서 무기나 무공을 찾아 보세요. 로컬에서 열 때는 같은 폴더에 [전투](release/Murim-Combat.mp4)와 [탐방](release/Murim-World.mp4), 효과 영상 세 개를 함께 두세요. [이펙트 80종 시연](release/Murim-Effects.mp4)은 개별 타입을 렌더링한 영상입니다.
+
+## 지역 마을과 보급
+
+**M**을 열고 매화장·설송촌·적사채·청죽리·해월진 중 하나를 누르면 마을을 탐색합니다. 상인과 대장장이를 우클릭해 동전·은자·금자로 물품을 구매하세요. 던전·폐광 등 14가지 상자에서도 약, 일반 비급과 동전을 얻을 수 있습니다.
+
+[마을 위치와 지역 상품, 상자 확률, 기본 무기 9종 조합표](docs/market.md)
 
 ## 처음 시작할 때
 
@@ -43,7 +57,7 @@ Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기�
 ![무공과 심법](docs/arts.png)
 ![체질과 기연](docs/traits.png)
 
-[무기 33종과 무공 13종의 피해 측정 기록](docs/combat.md) · [서버 및 클라이언트 검사](https://github.com/pjm1563/Rise-of-the-Murim/actions/runs/52202265179)
+[0.5.0 멀티 녹화와 자연 생성 검사 기록](docs/field.md) · [0.4.0 무기 33종과 무공 13종의 피해 측정 기록](docs/combat.md) · [서버 및 클라이언트 검사](https://github.com/pjm1563/Rise-of-the-Murim/actions/runs/52239733006)
 
 ## 편집과 검사
 

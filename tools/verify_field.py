@@ -21,10 +21,17 @@ def check(root):
             assert min(frames,received,kind,samples)>0,(i,b[i])
             if i<33:assert swings>0,(i,b[i])
         print('REMOTE_OK 33 weapons / 16 skills')
+        techniques=Path(__file__).resolve().parents[1]/'src/main/java/kr/wuxia/Technique.java'
+        palette=dict(re.findall(r'^    (\w+)\("[^"]+",[\d.,]+,([A-Z_]+),Effect\.',techniques.read_text(encoding='utf8'),re.M))
+        arts='SNOW EMBER ROAR RAIN SPRING IRON BLOSSOMS SCYTHE CHIME BARRAGE GLACIER TORNADO DRAGON FOG ARRAY PALM'.split()
+        expected={(i,palette[a[i][0]] if i<33 else 'SKILL_'+arts[i-33]) for i in range(49)}
+        cues=[]
         for label,log in [('actor',actor),('witness',witness)]:
-            effects={int(n) for n,kind in re.findall(r'DRAW_FX (\d+) (\w+)',log) if int(n)<49 and kind not in ('SLASH_SPARK','SLASH_CRITICAL')}
-            assert effects==set(range(49)),(label,set(range(49))-effects)
-            print('DRAW_OK',label,len(effects))
+            draws={(int(i),key) for i,key in re.findall(r'DRAW_FX (\d+) (\w+)',log)}
+            assert not expected-draws,(label,expected-draws)
+            cues.append(re.findall(r'CUE (\d+) (\d+) \d+',log))
+            print('DRAW_OK',label,len(expected))
+        assert cues[0]==cues[1],'different cue sequences'
     if 'NATURAL ' in actor or not (root/'Witness.log').is_file():
         sites=re.findall(r'NATURAL (\w+) (-?\d+) (-?\d+, -?\d+, -?\d+)',actor)
         assert len(set(site for site,_,_ in sites))==9,sites

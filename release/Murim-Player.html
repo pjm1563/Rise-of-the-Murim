@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무림 실전 도감 · Rise of the Murim</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0d1a1b;color:#f3ead1;margin:0;font-family:"Malgun Gothic",sans-serif;line-height:1.55}
+main{max-width:1490px;margin:auto;padding:3vh 4vw}
+header,.controls,.tools{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #655435;padding-bottom:16px}
+small{color:#93ccb3;font:600 13px system-ui;letter-spacing:2px}
+h1,h2{font-family:Batang,serif;line-height:1.3;margin:5px 0}
+h1{font-size:34px;color:#ffde95}h2{font-size:24px}
+article{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:26px;margin:25px 0}
+video{display:block;width:100%;max-height:66vh;background:#061112;outline:1px solid #796344}
+p{margin:10px 0;color:#b5c7bd;font-size:14px}
+button,input,a{background:transparent;color:inherit;border:1px solid #48605b;font:inherit;text-decoration:none;padding:8px 12px;cursor:pointer}
+button:hover,a:hover,button[aria-pressed=true]{background:#2d4b43;color:#ffe0a3;border-color:#c89b59}
+.tools{gap:5px}.tools button{flex:1;padding:9px 2px;font-size:14px}
+#query{cursor:text;width:100%;margin:9px 0;font-size:14px}
+#chapters{max-height:60vh;overflow:auto;scrollbar-color:#7c6444 #142426}
+#chapters button{width:100%;display:flex;align-items:center;text-align:left;border-width:0 0 1px;gap:12px;font-size:15px;padding:12px}
+time{color:#99d8bc;font:14px monospace}
+.controls{margin:18px 0;justify-content:space-between}
+#rate{font-size:14px}a{font-size:14px;color:#efcb88}
+@media(max-width:850px){article{grid-template-columns:1fr}h1{font-size:26px}#chapters{max-height:38vh}}
+</style>
+<main>
+<header><div><small>RISE OF THE MURIM　/　1.21.1</small><h1>무림 실전 도감</h1></div><div><a href="Murim-Combat.mp4">전투 영상</a> <a href="Murim-World.mp4">탐방 영상</a> <a href="Murim-Effects.mp4">효과 영상</a></div></header>
+<article><section><video id="screen" src="Murim-Combat.mp4" controls playsinline preload="metadata"></video>
+<div class="controls"><h2 id="title"></h2><button id="rate">재생 속도　1×</button></div>
+<p id="note"></p><p>전투 영상은 같은 월드에 접속한 두 클라이언트에서, 탐방 영상은 같은 시드의 새 월드에서 무음으로 녹화했습니다. 장면은 항목별로 구분했고, 자막에는 기술 이름과 게임 내 효과를 표시했습니다.</p>
+</section><aside><div class="tools"><button>병기 33</button><button>무공 16</button><button>탐방 9</button><button>효과 80</button></div>
+<input id="query" placeholder="무기·무공·장소·효과 검색" aria-label="장면 검색" type="search"><div id="chapters"></div></aside></article>
+</main>
+<script>
+const list=[[0, 0.0, "호신부 · 호신결계"], [0, 3.25, "벽력부 · 뢰부"], [0, 6.5, "목검 · 목엽"], [0, 9.75, "철검 · 철선"], [0, 13.0, "매화검 · 매화삼련"], [0, 16.25, "청강검 · 청류"], [0, 19.5, "자하검 · 자하"], [0, 22.75, "의천검 · 천강"], [0, 26.0, "대도 · 횡단"], [0, 29.25, "흑월도 · 흑월"], [0, 32.5, "혈마도 · 혈식"], [0, 35.75, "도룡도 · 용염"], [0, 39.0, "행자봉 · 소풍"], [0, 42.25, "소림제마봉 · 복마"], [0, 45.5, "백화창 · 백화"], [0, 48.75, "청룡언월도 · 청룡"], [0, 52.0, "비표 · 비황"], [0, 55.25, "독침 · 독사"], [0, 58.5, "매화수리검 · 매화표"], [0, 61.75, "천라지망침 · 천라"], [0, 65.0, "철권갑 · 철산고"], [0, 68.25, "금강권갑 · 금강쇄"], [0, 71.5, "한빙권갑 · 빙혼"], [0, 74.75, "청강검 · 청강일섬"], [0, 78.0, "현명철검 · 현명"], [0, 81.25, "패왕대도 · 패왕"], [0, 84.5, "금강권갑 · 금강벽"], [0, 87.75, "월하빙검 · 빙월쌍섬"], [0, 91.0, "적양환도 · 적양"], [0, 94.25, "백호권갑 · 호아"], [0, 97.5, "벽련비표 · 벽련"], [0, 100.75, "풍뢰창 · 벽력"], [0, 104.0, "흑일언월도 · 일식"], [1, 107.25, "설화검결"], [1, 109.3, "홍련도륜"], [1, 111.35, "사자후"], [1, 113.4, "취우독침"], [1, 115.45, "회춘결"], [1, 117.5, "철포삼"], [1, 119.55, "매화난무"], [1, 121.6, "혈월참"], [1, 123.65, "금강진"], [1, 125.7, "만천화우"], [1, 127.75, "빙백검강"], [1, 129.8, "선풍참"], [1, 131.85, "항룡장"], [1, 133.9, "오독연무"], [1, 135.95, "천뢰진"], [1, 138.0, "혈염장"], [2, 0.0, "무당파"], [2, 4.3, "영산"], [2, 8.6, "절벽 끝"], [2, 12.9, "수련 동굴"], [2, 17.2, "중원 매화장"], [2, 21.5, "북방 설송촌"], [2, 25.8, "서역 적사채"], [2, 30.1, "남강 청죽리"], [2, 34.4, "동해 해월진"], [3, 0.0, "목검 · 목엽 · SLASH_WOOD"], [3, 1.65, "철검 · 철선 · SLASH_IRON"], [3, 3.3, "매화검 · 매화삼련 · SLASH_PLUM"], [3, 4.95, "청강검 · 청류 · SLASH_AZURE"], [3, 6.6, "청강검 · 청강일섬 · SLASH_QINGGANG"], [3, 8.25, "현명철검 · 현명 · SLASH_FROST"], [3, 9.9, "자하검 · 자하 · SLASH_PURPLE"], [3, 11.55, "의천검 · 천강 · SLASH_HEAVEN"], [3, 13.2, "월하빙검 · 빙월쌍섬 · SLASH_MOON"], [3, 14.85, "대도 · 횡단 · SLASH_SABER"], [3, 16.5, "흑월도 · 흑월 · SLASH_BLACK_MOON"], [3, 18.15, "혈마도 · 혈식 · SLASH_BLOOD"], [3, 19.8, "도룡도 · 용염 · SLASH_DRAGON"], [3, 21.45, "패왕대도 · 패왕 · SLASH_OVERLORD"], [3, 23.1, "적양환도 · 적양 · SLASH_SUN"], [3, 24.75, "행자봉 · 소풍 · SLASH_STAFF"], [3, 26.4, "소림제마봉 · 복마 · SLASH_SHAOLIN"], [3, 28.05, "백화창 · 백화 · SLASH_SPEAR"], [3, 29.7, "청룡언월도 · 청룡 · SLASH_GLAIVE"], [3, 31.35, "풍뢰창 · 벽력 · SLASH_STORM"], [3, 33.0, "흑일언월도 · 일식 · SLASH_ECLIPSE"], [3, 34.65, "비표 · 비황 · THROW_DART"], [3, 36.3, "독침 · 독사 · THROW_POISON"], [3, 37.95, "매화수리검 · 매화표 · THROW_PLUM"], [3, 39.6, "천라지망침 · 천라 · THROW_NET"], [3, 41.25, "벽련비표 · 벽련 · THROW_LOTUS"], [3, 42.9, "철권갑 · 철산고 · SLASH_KNUCKLE"], [3, 44.55, "금강권갑 · 금강쇄 · SLASH_VAJRA"], [3, 46.2, "한빙권갑 · 빙혼 · SLASH_ICE_FIST"], [3, 47.85, "금강권갑 · 금강벽 · SLASH_GAUNTLET"], [3, 49.5, "백호권갑 · 호아 · SLASH_TIGER"], [3, 51.15, "호신부 · 호신결계 · TALISMAN_WARD"], [3, 52.8, "벽력부 · 뢰부 · TALISMAN_THUNDER_BOLT"], [3, 54.45, "일반 검기 · SLASH_NORMAL"], [3, 56.1, "적중·받아치기 · SLASH_SPARK"], [3, 57.75, "치명타 · SLASH_CRITICAL"], [3, 59.4, "단검 투척 · THROW_DAGGER"], [3, 61.05, "수리검 회전 · THROW_SHURIKEN"], [3, 62.7, "파편 · THROW_FRAGMENT"], [3, 64.35, "단검 잔상 · TRAIL_DAGGER"], [3, 66.0, "수리검 잔상 · TRAIL_SHURIKEN"], [3, 67.65, "축지 · TRAIL_DASH"], [3, 69.3, "빙결 잔상 · TRAIL_FROST"], [3, 70.95, "독기 잔상 · TRAIL_VENOM"], [3, 72.6, "부적 비행 · TALISMAN_FLIGHT"], [3, 74.25, "부착 발광 · TALISMAN_ATTACH"], [3, 75.9, "화염부 · TALISMAN_FIRE"], [3, 77.55, "빙결부 · TALISMAN_ICE"], [3, 79.2, "뇌전부 · TALISMAN_THUNDER"], [3, 80.85, "속박부 · TALISMAN_BIND"], [3, 82.5, "기폭부 · TALISMAN_DETONATE"], [3, 84.15, "치유부 · TALISMAN_HEAL"], [3, 85.8, "비급 습득·기연 · SKILL_MANUAL"], [3, 87.45, "운기조식 · SKILL_MEDITATE"], [3, 89.1, "도약 · SKILL_STEP"], [3, 90.75, "혈염장 · SKILL_PALM"], [3, 92.4, "설화검결 · SKILL_SNOW"], [3, 94.05, "홍련도륜 · SKILL_EMBER"], [3, 95.7, "사자후 · SKILL_ROAR"], [3, 97.35, "취우독침 · SKILL_RAIN"], [3, 99.0, "회춘결 · SKILL_SPRING"], [3, 100.65, "철포삼 · SKILL_IRON"], [3, 102.3, "매화난무 · SKILL_BLOSSOMS"], [3, 103.95, "혈월참 · SKILL_SCYTHE"], [3, 105.6, "금강진 · SKILL_CHIME"], [3, 107.25, "만천화우 · SKILL_BARRAGE"], [3, 108.9, "빙백검강 · SKILL_GLACIER"], [3, 110.55, "선풍참 · SKILL_TORNADO"], [3, 112.2, "항룡장 · SKILL_DRAGON"], [3, 113.85, "오독연무 · SKILL_FOG"], [3, 115.5, "천뢰진 · SKILL_ARRAY"], [3, 117.15, "화산 충격파 · SKILL_VOLCANIC"], [3, 118.8, "마교 충격파 · SKILL_DEMON"], [3, 120.45, "빙원 충격파 · SKILL_NORTH"], [3, 122.1, "중원 충격파 · SKILL_CENTRAL"], [3, 123.75, "회복 · ELIXIR_RECOVERY"], [3, 125.4, "화염 승천 · ELIXIR_FIRE"], [3, 127.05, "혈기 폭발 · ELIXIR_BLOOD"], [3, 128.7, "한기 · ELIXIR_ICE"], [3, 130.35, "돌파 · ELIXIR_BREAKTHROUGH"]];
+const $=s=>document.querySelector(s),v=$('#screen'),tabs=[...document.querySelectorAll('.tools button')];
+let group=0,clip=0,speed=1,selected=-1;
+function show(){
+  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===group));
+  const box=$('#chapters');box.replaceChildren();
+  list.forEach(([g,s,name],i)=>{
+    const q=$('#query').value.trim();
+    if(q?!name.includes(q):g!==group)return;
+    const b=document.createElement('button'),time=document.createElement('time');
+    time.textContent=Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+    b.id='c'+i;b.append(time,name);b.setAttribute('aria-pressed',i===selected);
+    b.onclick=()=>play(i);box.append(b)
+  });
+  if(!box.childElementCount)box.textContent='일치하는 장면이 없습니다.';
+}
+function play(i){
+  const [g,s]=list[i],newClip=Math.max(0,g-1);
+  if(newClip!==clip){clip=newClip;v.src=['Murim-Combat.mp4','Murim-World.mp4','Murim-Effects.mp4'][clip]}
+  v.currentTime=s;v.playbackRate=speed;v.play().catch(()=>{});update()
+}
+function update(){
+  const i=list.findLastIndex(([g,s])=>Math.max(0,g-1)===clip && v.currentTime+.002>=s);
+  if(i<0||i===selected)return;
+  $('#c'+selected)?.setAttribute('aria-pressed',false);selected=i;
+  $('#title').textContent=list[i][2];
+  $('#note').textContent=clip===2?'목인 위치에서 시각 효과만 발동한 장면입니다. 새로운 부적과 영단의 실제 아이템 기능은 다음 단계에 추가합니다.':clip?'자연 생성된 월드에서 카메라로 돌아본 모습입니다. 하단에 실제 좌표가 표시됩니다.':'왼쪽은 시전자, 오른쪽은 다른 플레이어가 본 모습입니다. 재생 속도를 낮추면 검기 궤적을 자세히 볼 수 있습니다.';
+  if(group!==list[i][0]&&!$('#query').value){group=list[i][0];show()}
+  const entry=$('#c'+i);if(entry){entry.setAttribute('aria-pressed',true);entry.scrollIntoView({block:'nearest'})}
+}
+tabs.forEach((b,i)=>b.onclick=()=>{group=i;$('#query').value='';show();play(list.findIndex(x=>x[0]===i))});
+$('#rate').onclick=()=>{speed=speed===1 ? 0.5 : speed===0.5 ? 0.25 : 1;v.playbackRate=speed;$('#rate').textContent='재생 속도　'+speed+'×'};
+$('#query').oninput=show;v.ontimeupdate=update;show();update();
+</script></html>

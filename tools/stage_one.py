@@ -56,7 +56,7 @@ with zipfile.ZipFile(target/'Murim-Stage1-source.zip','w',compression=zipfile.ZI
     for d in ['src','gradle','tools']:
         for p in sorted((root/d).rglob('*')):
             if p.is_file() and p.suffix not in ('.pyc','.log','.tmp') and '__pycache__' not in p.parts:z.write(p,relative(p))
-    for f in ['gradlew','gradlew.bat','build.gradle','settings.gradle','gradle.properties','docs/effects.md','docs/market.md','release/Murim-Stage1.md']:
+    for f in ['License.md','WUXIA_1.21.1.md','docs/field.md','gradlew','gradlew.bat','build.gradle','settings.gradle','gradle.properties','docs/effects.md','docs/market.md','release/Murim-Stage1.md']:
         if (root/f).is_file():z.write(root/f,f)
     z.write(assets/'effect/core.json','blockbench/effect_core.bbmodel')
     for name in ['model_glow.png','model_shard.png','effect_atlas.png']:z.write(assets/'textures/entity/effect'/name,'blockbench/'+name)
