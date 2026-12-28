@@ -228,6 +228,16 @@ public class Checks implements FabricGameTest {
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
         ctx.assertTrue(tested==33,"all weapons");
+        var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
+        poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
+        poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
+        d.school=4;d.books=16;d.attackEnd=0;d.xp=0;
+        var lotus=(Gear)Gear.item("lotus_dart");
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,lotus.getDefaultStack());
+        Combat.cast(p,lotus.spec);
+        for(int i=0;i<3;i++)for(var b:s.bolts)if(b!=null)b.tick(p,s);
+        ctx.assertTrue(poisoned.getMaxHealth()-poisoned.getHealth()>=9,"venom bonus on pre-poisoned enemy");
+        poisoned.discard();
         var wall=p.getBlockPos().add(0,1,1);
         w.setBlockState(wall,net.minecraft.block.Blocks.STONE.getDefaultState());
         var protectedMob=Actors.ENEMIES.get("bandit_warrior").create(w);

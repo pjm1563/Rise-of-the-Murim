@@ -65,16 +65,17 @@ public final class AssetCheck implements ClientModInitializer {
     }
     static final class Preview extends TrainingScreen {
         int frames;
-        final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10);
+        final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10,0x3ffffL,10|(14<<6)|(17<<12),32,60,1,31,0);
         @Override public void tick(){update(data,18,26);}
         @Override public void render(DrawContext d,int mx,int my,float delta){
             super.render(d,mx,my,delta);
             if(++frames!=6)return;
-            if(!buttons[0].active||!buttons[2].active||progress<=0)throw new AssertionError("training state");
+            if(page==0&&(!buttons[0].active||!buttons[2].active||progress<=0))throw new AssertionError("training state");
             d.draw();
             try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
-                pic.writeTo(java.nio.file.Path.of("training.png"));
+                pic.writeTo(java.nio.file.Path.of(page==0?"training.png":page==1?"arts.png":"traits.png"));
             }catch(java.io.IOException e){throw new AssertionError(e);}
+            if(page!=3){frames=0;switchPage(page==0?1:3);return;}
             System.out.println("TRAINING_OK");client.scheduleStop();
         }
     }
@@ -88,11 +89,17 @@ public final class AssetCheck implements ClientModInitializer {
                 for(String style:new String[]{"huashan_set","shaolin_set","tang_set","demonic_set","hermit_set","sect_robe","qianzhi_boots","qingfeng_boots"})
                     Clothes.bake(slot,style);
             var track=new MotionTrack();
-            for(int i=1;i<=kr.wuxia.Wire.Motion.PALM;i++){
+            for(int i=1;i<=kr.wuxia.Wire.Motion.SIGIL;i++){
                 track.pose(i,.35f,true);
                 if(!Float.isFinite(track.pitch)||track.weight<=0)throw new AssertionError("pose "+i);
                 track.pose(i,1,true);
                 if(i<10 && Math.abs(track.weight)>.0001f)throw new AssertionError("reset "+i);
+            }
+            for(int form:new int[]{1,2,3,4,5,13,14,15,31})for(int beat=0;beat<3;beat++){
+                track.combo(form,beat,.47f,1.65f);
+                if(!Float.isFinite(track.pitch+track.yaw+track.roll+track.twist)||track.weight<=0)throw new AssertionError("combo");
+                track.combo(form,beat,1,1.65f);
+                if(Math.abs(track.weight)>.0001f)throw new AssertionError("combo reset");
             }
             int count=0;
             for(var id:Registries.ITEM.getIds()){

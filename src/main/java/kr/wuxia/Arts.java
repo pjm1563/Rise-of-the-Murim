@@ -79,7 +79,8 @@ public final class Arts {
         }else switch(a.cue){
             case RAIN -> {
                 for(var bolt:s.bolts)if(bolt!=null){msg(p,"§e발사한 암기가 날아가고 있습니다.");return;}
-                for(int i=0;i<3;i++)s.bolts[i]=new Bolt(p,NEEDLE,(i-1)*.21f);
+                var volley=new Bolt.Volley();
+                for(int i=0;i<3;i++)s.bolts[i]=new Bolt(p,NEEDLE,(i-1)*.21f,null,NEEDLE.power(),volley);
             }
             case SPRING -> {
                 if(p.getHealth()>=p.getMaxHealth()&&!p.hasStatusEffect(StatusEffects.POISON)){

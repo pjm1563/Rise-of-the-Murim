@@ -23,7 +23,10 @@ abstract class PoseMixin {
         arm.pitch=arm.pitch*(1-a.weight)+a.pitch-.24f*a.weight;
         arm.roll=arm.roll*(1-a.weight)+sign*a.roll;
         arm.yaw=arm.yaw*(1-a.weight)+sign*a.yaw;
-        arm.pivotZ-=2*a.reach;
+        // Both shoulder sockets follow the trunk around the spine.
+        float socket=5*net.minecraft.util.math.MathHelper.sin(a.twist);
+        arm.pivotZ+=socket-2*a.reach;
+        other.pivotZ-=socket;
         if(p.getOffHandStack().isEmpty()){
             other.pitch=other.pitch*(1-a.weight)-a.off;
             other.yaw=-sign*a.off*.39f;other.roll=-sign*a.roll*.4f;

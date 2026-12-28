@@ -13,7 +13,12 @@ import java.util.function.Predicate;
 
 final class Bolt implements Predicate<Entity> {
     static final int MAX_ACTIVE_PER_OWNER=3, MAX_AGE=32;
-    private final int[] hits=new int[3];
+    // One target may be struck once per cast, even where the fan overlaps.
+    static final class Volley {
+        final int[] targets=new int[3*MAX_ACTIVE_PER_OWNER];
+        int size;
+    }
+    private final Volley volley;
     private int age,count;
     private final int maxHits;
     private final Vec3d velocity;
@@ -24,12 +29,10 @@ final class Bolt implements Predicate<Entity> {
     private double remaining;
     private boolean dead;
     Bolt(ServerPlayerEntity p,Gear.Spec spec){
-        this(p,spec,0);
+        this(p,spec,0,null,spec.power(),new Volley());
     }
-    Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset){
-        this(p,spec,yawOffset,null,spec.power());
-    }
-    Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset,Technique technique,float power){
+    Bolt(ServerPlayerEntity p,Gear.Spec spec,float yawOffset,Technique technique,float power,Volley volley){
+        this.volley=volley;
         this.spec=spec;this.technique=technique;this.power=power;
         remaining=technique==null?48:technique.range;
         pos=last=p.getEyePos();
@@ -39,7 +42,7 @@ final class Bolt implements Predicate<Entity> {
     }
     @Override public boolean test(Entity e){
         if(!(e instanceof HostileEntity || e instanceof Actors.Friend f && f.dummy())||!e.isAlive())return false;
-        for(int i=0;i<count;i++)if(hits[i]==e.getId())return false;
+        for(int i=0;i<volley.size;i++)if(volley.targets[i]==e.getId())return false;
         return true;
     }
     boolean discard(){dead=true;return false;}
@@ -55,11 +58,11 @@ final class Bolt implements Predicate<Entity> {
         while(count<maxHits){
             var hit=ProjectileUtil.getEntityCollision(world,owner,pos,end,bounds,this,.18f);
             if(hit==null)break;
-            LivingEntity target=(LivingEntity)hit.getEntity();hits[count++]=target.getId();
+            LivingEntity target=(LivingEntity)hit.getEntity();volley.targets[volley.size++]=target.getId();count++;
             if(technique!=null)technique.strike(owner,target,spec,power);
             else if(Combat.hit(owner,target,spec,power)){
                 if(spec.type()==4 && (spec==Arts.NEEDLE||owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f)))
-                    target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
+                    target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,s.data.sect==8?120:60,s.data.passive()==23?1:0));
             }
             if(count>=maxHits)return discard();
         }

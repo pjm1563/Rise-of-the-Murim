@@ -9,7 +9,22 @@ import static kr.wuxia.Wire.Motion.*;
 public final class MotionTrack {
     public interface Owner { MotionTrack wuxia$track(); }
     public static final int GUARD=11;
-    private int start,kind;
+    private int start,kind,chain,lastSwing=-100;
+    private float previousSwing;
+    private Item previousItem;
+    // Advance once per client tick, never once per render pass (sleeves, hands, body).
+    void tick(AbstractClientPlayerEntity p){
+        var held=p.getMainHandStack();
+        float swing=p.getHandSwingProgress(1);
+        if(p.preferredHand==net.minecraft.util.Hand.OFF_HAND||Gear.form(held)==0)swing=0;
+        if(swing>0&&(previousSwing<=0||swing<previousSwing)){
+            chain=previousItem==held.getItem()&&p.age-lastSwing<=40?(chain+1)%3:0;
+            previousItem=held.getItem();lastSwing=p.age;
+        }
+        previousSwing=swing;
+        int age=p.age-start;
+        if(kind>=SNOW&&age>=0&&age<duration(kind))ArtEffects.draw(p,kind,age);
+    }
     public float pitch,yaw,roll,twist,off,lean,step,reach,weight;
     private ItemStack prop=ItemStack.EMPTY;
     public void start(int action,int tick,int rawId){
@@ -21,26 +36,54 @@ public final class MotionTrack {
     }
     public static int duration(int k){
         return switch(k){case SABER->16;case READ,DRINK->18;case LEAP,STAFF,PALM->13;case SWORD->11;
-            case DASH,FIST->9;case DART,PARRY->7;default->0;};
+            case DASH,FIST,STAR->9;case DART,PARRY->7;
+            case SPEAR,RAIN->10;case 22,23,24,25,26,27,28,29,30,SIGIL->14;case GLAIVE,EMBER->16;case SNOW,ROAR->12;case SPRING,IRON->18;default->0;};
     }
     public int sample(AbstractClientPlayerEntity player,float delta,float swing){
-        int weapon=Gear.style(player.getMainHandStack());
+        int weapon=Gear.form(player.getMainHandStack());
         boolean block=Gear.guarding(player);
         float age=(player.age-start)+delta;
         int len=duration(kind);
-        if(age>=0 && age<len && (kind>STAFF || kind==weapon) && (!block||kind==PARRY)){
+        if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon) && (!block||kind==PARRY)){
             pose(kind,age/len,true);
             return kind;
         }
         if(block){pose(GUARD,Math.min(1,(player.getItemUseTime()+delta)/3f),true);return GUARD;}
         if(weapon==0||swing<=0||player.isUsingItem())return 0;
-        pose(weapon,swing,false);return weapon;
+        combo(weapon,chain,swing,Gear.tempo(player.getMainHandStack()));
+        return weapon;
     }
     private static float smooth(float n){
         n=MathHelper.clamp(n,0,1);return n*n*(3-2*n);
     }
+    void combo(int form,int beat,float time,float tempo){
+        // Heavier weapons linger at the apex. Endpoints still match the vanilla swing.
+        float t=time+(.13f*(tempo-1.6f))*MathHelper.sin(time*3.141593f);
+        pose(form,t,false);
+        float hit=smooth((t-.25f)/.26f)*weight;
+        if(beat==1){
+            yaw=-yaw;roll=-roll;twist=-twist;
+            switch(form){
+                case SWORD,SABER,GLAIVE -> {pitch+=.48f*weight-1.03f*hit;roll+=.3f*weight;}
+                case STAFF,SPEAR -> {yaw+=1.6f*hit-.5f*weight;reach*=.55f;roll+=.65f*hit;}
+                case FIST -> {pitch-=.42f*hit;yaw+=1.18f*hit;lean+=.13f*weight;}
+                case DART,STAR -> {pitch+=.68f*weight;reach+=.15f*hit;}
+            }
+        }else if(beat==2){
+            switch(form){
+                case SWORD,SPEAR -> {yaw=.18f*weight;roll=.1f*weight;reach=.96f*hit;pitch=-1.26f*weight;lean=.36f*hit;}
+                case SABER,GLAIVE,STAFF -> {pitch=-2.46f*weight+1.7f*hit;roll=.25f*weight;twist*=.46f;lean=.43f*hit;off=1.52f*weight;}
+                case FIST -> {pitch=.32f*weight-1.98f*hit;reach=.61f*hit;lean=.4f*weight-.52f*hit;}
+                case DART,STAR -> {roll+=1.13f*weight-1.85f*hit;reach=.79f*hit;twist*=1.5f;}
+            }
+        }
+        step+=(beat==1?-.27f:.34f)*hit;
+    }
     public void pose(int k,float t,boolean skill){
-        float prep=k==SABER?.36f:k==DART?.16f:.24f;
+        k=switch(k){case 22->SWORD;case 23,27->EMBER;case 24,29->ROAR;case 25->RAIN;
+            case 26->SNOW;case 28->PALM;case 30->SIGIL;default->k;};
+        float prep=switch(k){case SABER,GLAIVE,EMBER->.36f;case DART,STAR,RAIN->.16f;
+            case SPRING,IRON->.42f;default->.24f;};
         float raise=smooth(t/prep),strike=smooth((t-prep)/.24f),release=smooth((t-prep-.24f)/(.76f-prep));
         float w=raise-release,drive=strike-release,wind=raise-strike;
         weight=w;pitch=yaw=roll=twist=off=lean=step=reach=0;
@@ -57,6 +100,25 @@ public final class MotionTrack {
                 off=1.05f*w;reach=.61f*drive-.14f*wind;lean=.32f*drive;}
             case DART -> {pitch=-2.08f*wind-1.13f*drive;yaw=-.48f*wind+.54f*drive;roll=.6f*wind-.38f*drive;
                 off=.83f*w;twist=.36f*wind-.27f*drive;reach=.46f*drive;}
+            case SPEAR -> {pitch=-.8f*wind-1.37f*drive;yaw=.23f*w;roll=.15f*w;
+                twist=.76f*wind-.58f*drive;off=1.23f*w;reach=.93f*drive-.29f*wind;lean=.4f*drive;}
+            case GLAIVE -> {pitch=-1.85f*wind-.76f*drive;yaw=-1.1f*wind+1.26f*drive;
+                roll=1.16f*wind-.85f*drive;off=1.4f*w;twist=.71f*wind-.81f*drive;reach=.42f*drive;lean=.28f*drive;}
+            case STAR -> {pitch=-.92f*w;yaw=1.23f*wind-.64f*drive;roll=-1.2f*wind+.87f*drive;
+                off=.52f*w;twist=-.49f*wind+.58f*drive;reach=.6f*drive;}
+            case SIGIL -> {pitch=-1.98f*wind-1.35f*drive;yaw=.72f*wind+.12f*drive;roll=.86f*wind-.5f*drive;
+                twist=.27f*wind-.22f*drive;off=1.44f*w;reach=.52f*drive;}
+            case SNOW -> {pitch=-1.9f*wind-.83f*drive;yaw=-1.25f*wind+1.45f*drive;roll=.88f*wind-1.14f*drive;
+                twist=.65f*wind-.81f*drive;off=.69f*w;reach=.42f*drive;step=.54f*drive;}
+            case EMBER -> {pitch=-1.3f*w;yaw=1.38f*wind-1.51f*drive;roll=-1.25f*wind+1.43f*drive;
+                twist=-.93f*wind+1.04f*drive;off=1.26f*w;lean=.31f*drive;step=-.58f*drive;}
+            case ROAR -> {pitch=-.46f*wind-1.36f*drive;yaw=.69f*wind-.76f*drive;roll=-.77f*drive;
+                off=1.3f*w;lean=-.14f*wind+.38f*drive;reach=.72f*drive;step=.46f*w;}
+            case RAIN -> {pitch=-2.3f*wind-1.26f*drive;yaw=-.68f*wind+.26f*drive;roll=.81f*wind-.81f*drive;
+                off=1.12f*wind;twist=.5f*wind-.48f*drive;reach=.65f*drive;lean=.24f*drive;}
+            case SPRING -> {pitch=-.73f*wind-1.85f*drive;yaw=.62f*w;roll=-.46f*drive;off=-pitch;lean=-.08f*w;}
+            case IRON -> {pitch=-1.62f*wind-.83f*drive;yaw=.92f*wind+.23f*drive;roll=-.74f*wind+.32f*drive;
+                off=-pitch;step=.48f*drive;lean=.16f*drive;}
             case DASH -> {pitch=.92f*w;off=1.64f*w;step=.86f*w;lean=.5f*w;roll=.26f*w;reach=-.18f*w;}
             case LEAP -> {pitch=-.86f*w;off=.78f*w;roll=1.3f*w;step=-.92f*w;lean=.16f*w;}
             case READ,DRINK -> {pitch=(k==READ?-1.12f:-1.86f)*w;yaw=.57f*w;roll=-.34f*w;

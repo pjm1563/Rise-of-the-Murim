@@ -71,11 +71,11 @@ enum Technique {
             int available=0;
             for(var b:s.bolts)if(b==null)available++;
             if(available<shots){msg(p,"§e앞선 투사체가 아직 날아갑니다.");return false;}
-            int fired=0;
+            int fired=0;var volley=new Bolt.Volley();
             for(int i=0;i<s.bolts.length&&fired<shots;i++){
                 if(s.bolts[i]!=null)continue;
-                float yaw=(float)(shots==1?0:angle*(2.0*fired/(shots-1)-1));
-                s.bolts[i]=new Bolt(p,spec,yaw,this,power);fired++;
+                float yaw=(float)(shots==1?0:shots==2?angle*fired:angle*(2.0*fired/(shots-1)-1));
+                s.bolts[i]=new Bolt(p,spec,yaw,this,power,volley);fired++;
             }
             return true;
         }
