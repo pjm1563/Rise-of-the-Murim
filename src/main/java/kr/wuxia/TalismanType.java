@@ -1,6 +1,12 @@
 package kr.wuxia;
 
 import java.util.Locale;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
 import kr.wuxia.effect.*;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.*;
@@ -35,10 +41,64 @@ public enum TalismanType {
     static boolean ally(ServerPlayerEntity owner,LivingEntity e){
         return e==owner||e instanceof ServerPlayerEntity p&&!p.isSpectator()&&Social.allies(owner,p);
     }
-    static void attach(ServerPlayerEntity p,Technique move,Gear.Spec spec,float value,LivingEntity target,Vec3d pos){
-        var cast=new Cast(move,spec,value,target,pos,p.getYaw());
+    record Contact(LivingEntity target,Vec3d center,float yaw,float pitch){
+        static Contact body(ServerPlayerEntity p,LivingEntity target){
+            var center=target.getBoundingBox().getCenter();
+            var toward=p.getPos().subtract(center);
+            return new Contact(target,center,(float)Math.toDegrees(Math.atan2(-toward.x,toward.z)),0);
+        }
+        static Contact surface(BlockHitResult hit,float yaw){
+            var face=hit.getSide();
+            boolean horizontal=face.getAxis().isHorizontal();
+            return new Contact(null,hit.getPos().add(Vec3d.of(face.getVector()).multiply(.06)),
+                horizontal?face.asRotation():yaw,horizontal?0:-90*face.getOffsetY());
+        }
+    }
+    static Gear held(PlayerEntity p,Hand hand){
+        if(hand!=Hand.MAIN_HAND||p.isSpectator()||p.isSneaking()||!p.isAlive()||p.isUsingItem()||p.isSleeping())return null;
+        return p.getMainHandStack().getItem() instanceof Gear g&&g.technique!=null&&g.technique.effect==Technique.Effect.SEAL?g:null;
+    }
+    static ActionResult onBlock(PlayerEntity player,Hand hand,BlockHitResult hit){
+        var g=held(player,hand);
+        if(g==null)return ActionResult.PASS;
+        if(player instanceof ServerPlayerEntity p){
+            var eyes=p.getEyePos();var end=hit.getPos();
+            if(!Double.isFinite(end.lengthSquared())||eyes.distanceTo(end)>p.getBlockInteractionRange()+.01)return ActionResult.FAIL;
+            var ray=p.getWorld().raycast(new RaycastContext(eyes,end.add(end.subtract(eyes).normalize().multiply(.03)),
+                RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
+            if(ray.getType()!=HitResult.Type.BLOCK||!ray.getBlockPos().equals(hit.getBlockPos())||ray.getSide()!=hit.getSide()||
+                    ray.getPos().squaredDistanceTo(end)>.01)return ActionResult.FAIL;
+            Combat.cast(p,g.spec,Contact.surface(ray,p.getYaw()));
+        }
+        return ActionResult.SUCCESS;
+    }
+    static ActionResult onBody(PlayerEntity player,Hand hand,LivingEntity target){
+        var g=held(player,hand);
+        if(g==null||!target.isAlive()||(!enemy(target)&&!(g.technique==Technique.healing_talisman&&target instanceof PlayerEntity)))return ActionResult.PASS;
+        if(player instanceof ServerPlayerEntity p){
+            double reach=p.getEntityInteractionRange();
+            var box=target.getBoundingBox();
+            var eye=p.getEyePos();
+            var closest=new Vec3d(Math.clamp(eye.x,box.minX,box.maxX),Math.clamp(eye.y,box.minY,box.maxY),Math.clamp(eye.z,box.minZ,box.maxZ));
+            if(target==p||target.getWorld()!=p.getWorld()||closest.squaredDistanceTo(eye)>reach*reach||
+                !p.canSee(target)||target instanceof PlayerEntity&&!ally(p,target))return ActionResult.FAIL;
+            Combat.cast(p,g.spec,Contact.body(p,target));
+        }
+        return ActionResult.SUCCESS;
+    }
+    static void register(){
+        UseBlockCallback.EVENT.register((player,level,hand,hit)->onBlock(player,hand,hit));
+        UseEntityCallback.EVENT.register((player,level,hand,target,hit)->
+            target instanceof LivingEntity e?onBody(player,hand,e):ActionResult.PASS);
+    }
+    static void attach(ServerPlayerEntity p,Technique move,Gear.Spec spec,float value,Contact hit){
+        var cast=new Cast(move,spec,value,hit.target,hit.center,p.getYaw());
         get(p).seal=cast;
-        cast.mark(p);
+        var item=Gear.item(move.name()).getDefaultStack();
+        var mark=hit.center;
+        if(hit.target!=null)mark=mark.add(Vec3d.fromPolar(0,hit.yaw).multiply(hit.target.getWidth()*.5+.06));
+        MurimEffectManager.spawn(TALISMAN_ATTACH,p.getWorld(),mark,hit.yaw,hit.pitch,1.15,
+            item,hit.target==null?-1:hit.target.getId(),cast.type.delay+(cast.type.pulses-1)*12+2);
     }
     static final class Cast {
         private final TalismanType type;
@@ -52,9 +112,6 @@ public enum TalismanType {
             this.move=move;this.spec=spec;this.value=value;this.target=target;this.yaw=yaw;
             type=byKey(move.name());center=pos;timer=type.delay;remaining=type.pulses;
         }
-        void mark(ServerPlayerEntity p){
-            MurimEffectManager.spawn(TALISMAN_ATTACH,p.getWorld(),center,yaw,0,1.15);
-        }
         boolean tick(ServerPlayerEntity p){
             var w=p.getServerWorld();
             if(!p.isAlive()||p.isSpectator())return false;
@@ -64,10 +121,7 @@ public enum TalismanType {
                 center=next;
             }
             if(!w.getChunkManager().isChunkLoaded(MathHelper.floor(center.x)>>4,MathHelper.floor(center.z)>>4))return false;
-            if(--timer>0){
-                if(timer%7==0)mark(p);
-                return true;
-            }
+            if(--timer>0)return true;
             double r=type.radius;
             Vec3d base=target==null?center:center.add(0,-target.getHeight()*.5,0);
             MurimEffectManager.spawn(type.fx,w,base,yaw,0,r*2);

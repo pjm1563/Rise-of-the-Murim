@@ -34,14 +34,14 @@ public final class MotionTrack {
     public static int duration(int k){
         return switch(k){case SABER->16;case READ,DRINK->18;case LEAP,STAFF,PALM->13;case SWORD->11;
             case DASH,FIST,STAR->9;case DART,PARRY->7;
-            case SPEAR,RAIN->10;case 22,23,24,25,26,27,28,29,30,SIGIL->14;case GLAIVE,EMBER->16;case SNOW,ROAR->12;case SPRING,IRON->18;default->0;};
+            case SPEAR,RAIN,PRESS->10;case 22,23,24,25,26,27,28,29,30,SIGIL->14;case GLAIVE,EMBER->16;case SNOW,ROAR->12;case SPRING,IRON->18;default->0;};
     }
     public int sample(AbstractClientPlayerEntity player,float delta,float swing){
         int weapon=Gear.form(player.getMainHandStack());
         boolean block=Gear.guarding(player);
         float age=(player.age-start)+delta;
         int len=duration(kind);
-        if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon) && (!block||kind==PARRY)){
+        if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon||(kind==PRESS&&weapon==SIGIL)) && (!block||kind==PARRY)){
             pose(kind,age/len,true);
             if(kind==weapon)grip(player);
             return kind;
@@ -109,6 +109,8 @@ public final class MotionTrack {
                 roll=1.16f*wind-.85f*drive;off=1.4f*w;twist=.71f*wind-.81f*drive;reach=.42f*drive;lean=.28f*drive;}
             case STAR -> {pitch=-.92f*w;yaw=1.23f*wind-.64f*drive;roll=-1.2f*wind+.87f*drive;
                 off=.52f*w;twist=-.49f*wind+.58f*drive;reach=.6f*drive;}
+            case PRESS -> {pitch=-.77f*wind-1.48f*drive;yaw=.58f*wind-.13f*drive;roll=-.38f*wind+.07f*drive;
+                twist=.27f*wind-.3f*drive;off=1.12f*w;reach=.83f*drive-.12f*wind;lean=.24f*drive;step=.24f*drive;}
             case SIGIL -> {pitch=-1.98f*wind-1.35f*drive;yaw=.72f*wind+.12f*drive;roll=.86f*wind-.5f*drive;
                 twist=.27f*wind-.22f*drive;off=1.44f*w;reach=.52f*drive;}
             case SNOW -> {pitch=-1.9f*wind-.83f*drive;yaw=-1.25f*wind+1.45f*drive;roll=.88f*wind-1.14f*drive;

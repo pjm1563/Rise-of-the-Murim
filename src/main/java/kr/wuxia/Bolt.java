@@ -73,7 +73,7 @@ final class Bolt implements Predicate<Entity> {
             if(hit==null)break;
             LivingEntity target=(LivingEntity)hit.getEntity();volley.targets[volley.size++]=target.getId();count++;
             if(seal){
-                TalismanType.attach(owner,technique,spec,power,target,target.getBoundingBox().getCenter());
+                TalismanType.attach(owner,technique,spec,power,TalismanType.Contact.body(owner,target));
                 return discard();
             }
             if(technique!=null)technique.strike(owner,target,spec,power);
@@ -86,8 +86,8 @@ final class Bolt implements Predicate<Entity> {
         }
         if(wall.getType()!=HitResult.Type.MISS||remaining<=0){
             if(seal){
-                var at=wall.getType()==HitResult.Type.MISS?end:end.add(Vec3d.of(wall.getSide().getVector()).multiply(.06));
-                TalismanType.attach(owner,technique,spec,power,null,at);
+                var hit=wall.getType()==HitResult.Type.MISS?new TalismanType.Contact(null,end,yaw+180,0):TalismanType.Contact.surface(wall,yaw);
+                TalismanType.attach(owner,technique,spec,power,hit);
             }
             return discard();
         }

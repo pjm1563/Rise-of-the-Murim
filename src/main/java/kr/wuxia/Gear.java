@@ -188,6 +188,8 @@ public final class Gear extends Item {
         if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
+        if(technique!=null&&technique.effect==Technique.Effect.SEAL)
+            lines.add(Text.literal("§aY 또는 허공 우클릭 · 투척   §6대상·블록 우클릭 · 부착"));
         if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
     }
     @Override public TypedActionResult<ItemStack> use(World w,PlayerEntity user,Hand hand){

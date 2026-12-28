@@ -89,7 +89,7 @@ public final class AssetCheck implements ClientModInitializer {
                 for(String style:new String[]{"huashan_set","shaolin_set","tang_set","demonic_set","hermit_set","sect_robe","qianzhi_boots","qingfeng_boots"})
                     Clothes.bake(slot,style);
             var track=new MotionTrack();
-            for(int i=1;i<=kr.wuxia.Wire.Motion.SIGIL;i++){
+            for(int i=1;i<=kr.wuxia.Wire.Motion.PRESS;i++){
                 track.pose(i,.35f,true);
                 if(!Float.isFinite(track.pitch)||track.weight<=0)throw new AssertionError("pose "+i);
                 track.pose(i,1,true);

@@ -155,6 +155,15 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             }
             case MARK->{
                 aim(m,e);
+                if(!e.seal().isEmpty()){
+                    m.push();
+                    float paper=.68f/size;
+                    m.scale(paper,paper,paper);
+                    net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(e.seal(),
+                        net.minecraft.item.ModelTransformationMode.NONE,LIGHT,OverlayTexture.DEFAULT_UV,m,out,e.getWorld(),e.getId());
+                    m.pop();
+                    m.translate(0,0,.04f/size);
+                }
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
                 tile(m,out,4,color,.5f,.5f);
                 crystal(m,out,color,false,spin,.55f);
