@@ -192,7 +192,7 @@ def generate(D,data,put):
     for k,drops in {
         'bandit_warrior':[('copper_coin',1,5),('minecraft:iron_nugget',1,3),('wound_ointment',1,1,.12)],
         'demonic_footman':[('silver_tael',1,2),('demonic_blood_crystal',1,1,.35),('minecraft:black_wool',1,1,.3)],
-        'rogue_assassin':[('flying_dart',1,1,.1),('poison_needle',1,1,.2),('viper_venom_sac',1,2,.35),('heaven_mountain_dart_manual',1,1,.04)],
+        'rogue_assassin':[('flying_dart',1,1,.1),('poison_needle',1,1,.2),('viper_venom_sac',1,2,.35)],
         'tomb_guardian':[('ancient_martial_token',),('black_iron_ore',1,3),('silver_tael',1,2)],
         'frost_beast':[('frost_jade',1,2),('minecraft:leather',1,3),('thousand_year_snow_ginseng',1,1,.05)],
         'boss_demonic_leader':[('meteor_iron_ingot',1,3),('demonic_blood_crystal',3,6),('sword_flight_manual',1,1,.4),('refining_stone',1,2),('dragon_slayer_saber',1,1,.06)]

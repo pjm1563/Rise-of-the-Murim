@@ -207,7 +207,7 @@ public class Checks implements FabricGameTest {
         var s=Wuxia.get(p);var d=s.data;
         int tested=0;
         for(var item:Gear.ALL.values()){
-            if(!(item instanceof Gear g)||g.spec==null)continue;
+            if(!(item instanceof Gear g)||g.spec==null||g.technique.effect==Technique.Effect.SEAL)continue;
             var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
             mob.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(mob);
             float start=mob.getHealth();
@@ -227,7 +227,7 @@ public class Checks implements FabricGameTest {
             System.out.println("DAMAGE_OK "+g.key+" "+delta);
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
-        ctx.assertTrue(tested==33,"all weapons");
+        ctx.assertTrue(tested==35,"all weapons");
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
@@ -352,6 +352,7 @@ public class Checks implements FabricGameTest {
             .build(net.minecraft.loot.context.LootContextTypes.CHEST);
         var names=new java.util.TreeSet<>(WildLoot.CAVES);
         names.addAll(WildLoot.WILD);names.add("village/village_plains_house");
+        int totalBooks=0;
         for(String name:names){
             var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,net.minecraft.util.Identifier.ofVanilla("chests/"+name));
             var loot=w.getServer().getReloadableRegistries().getLootTable(key);
@@ -362,7 +363,12 @@ public class Checks implements FabricGameTest {
                     if(!id.getNamespace().equals("wuxia_rpg")){vanilla++;continue;}
                     switch(id.getPath()){
                         case "clear_mind_pill","immortal_elixir","dragon_blood_pill","immortal_pill"->pills++;
-                        case "basic_qi_manual","martial_manual","step_swiftness_manual"->manuals++;
+                        case "basic_qi_manual","martial_manual","step_swiftness_manual","snow_arc_manual","ember_wheel_manual",
+                             "lion_roar_manual","jade_rain_manual","spring_breath_manual","iron_skin_manual","whirlwind_manual"->{
+                            var m=stack.get(Manual.DATA);
+                            ctx.assertTrue(m!=null&&m.art()==Manual.number(id.getPath()),"manual data "+id);
+                            manuals++;totalBooks++;
+                        }
                         case "copper_coin"->{coins++;ctx.assertTrue(stack.getCount()>=2&&stack.getCount()<=6,"coins");}
                         default->ctx.assertTrue(false,"unexpected loot "+id);
                     }
@@ -372,8 +378,9 @@ public class Checks implements FabricGameTest {
             boolean cave=WildLoot.CAVES.contains(name);
             ctx.assertTrue(vanilla>0,"vanilla items "+name);
             if(name.startsWith("village/"))ctx.assertTrue(pills+manuals+coins==0,"unmodified control");
-            else ctx.assertTrue(Math.abs(pills-(cave?72:48))<35&&Math.abs(manuals-(cave?100:72))<40&&Math.abs(coins-160)<50,name);
+            else ctx.assertTrue(Math.abs(pills-(cave?72:48))<35&&manuals<30&&Math.abs(coins-160)<50,name);
         }
+        ctx.assertTrue(totalBooks>60&&totalBooks<190,"manual total "+totalBooks);
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -426,7 +433,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==128,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==137,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

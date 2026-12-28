@@ -22,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 public final class WuxiaClient implements ClientModInitializer {
     static KeyBinding dash,map,rest,heal,qi,cycle,settings,training,quick,palm,first,second,weapon;
     static Wire.Hud snapshot;
+    static byte[] grades=new byte[Manual.COUNT];
     static int cooldown,move,elapsed;
     static boolean jumped;
     static String label="";
@@ -57,6 +58,10 @@ public final class WuxiaClient implements ClientModInitializer {
         d.drawTextWithShadow(c.textRenderer,amount,x+146-c.textRenderer.getWidth(amount),y,Ink.PAPER);
     }
     @Override public void onInitializeClient(){
+        HitboxView.register();
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
+            if(v.values().length==Manual.COUNT)grades=v.values();
+        });
         EntityRendererRegistry.register(kr.wuxia.effect.MurimEffectManager.ENTITY,kr.wuxia.effect.MurimEffectRenderer::new);
         Options.load();settings=key("settings",GLFW.GLFW_KEY_O);
         dash=key("dash",GLFW.GLFW_KEY_R);map=key("map",GLFW.GLFW_KEY_M);
@@ -79,7 +84,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p)
                 ((MotionTrack.Owner)p).wuxia$track().start(m.kind(),p.age,m.prop());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;label="";jumped=false;});
+        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(c.player==null||c.world==null)return;
             if(cooldown>0||move>0){cooldown=Math.max(0,cooldown-1);move=Math.max(0,move-1);

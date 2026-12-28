@@ -53,19 +53,22 @@ final class Combat {
         if(palm){
             int slot=0;while(slot<s.bolts.length&&s.bolts[slot]!=null)slot++;
             if(slot==s.bolts.length)return;
-            s.bolts[slot]=new Bolt(p,spec);
+            s.bolts[slot]=new Bolt(p,spec,0,null,Manual.power(d,7,spec.power()),new Bolt.Volley());
             p.setHealth(p.getHealth()-2);
         }else{
             if(!(p.getMainHandStack().getItem() instanceof Gear weapon)||weapon.spec!=spec)return;
             float power=spec.type()==3?spec.power()+4:spec.power();
+            power=Manual.power(d,Arts.foundation(d.school),power);
+            if(weapon.technique==Technique.shuriken)power*=1+Manual.bonus(d.grade(35))/200f;
             if(!weapon.technique.launch(p,spec,power))return;
+            Manual.aura(p,Math.max(Manual.foundation(d),weapon.technique==Technique.shuriken?d.grade(35):0));
         }
         if(spec.type()==5)d.spirit(d.spirit-cost);else d.energy(d.qi-cost);
         d.attackEnd=clock(p)+(spec.type()==3?60:spec.cool());s.dirty=true;
         Wire.cue(p,palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
         if(palm)MurimEffectManager.spawn(SKILL_PALM,p.getWorld(),p.getEyePos().add(p.getRotationVec(1)),p.getYaw(),p.getPitch(),1.1);
         else if(p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
-            MurimEffectManager.spawn(g.technique.fx,p.getWorld(),p.getEyePos().add(p.getRotationVec(1).multiply(1.25)),p.getYaw(),p.getPitch(),1.12);
+            MurimEffectManager.spawn(g.technique.effect==Technique.Effect.SEAL?TALISMAN_FLIGHT:g.technique.fx,p.getWorld(),p.getEyePos().add(p.getRotationVec(1).multiply(1.25)),p.getYaw(),p.getPitch(),1.12);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){
@@ -81,12 +84,17 @@ final class Combat {
         return (d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
                (d.passive()==31&&target.hasStatusEffect(StatusEffects.POISON))?2:0;
     }
-    static boolean hit(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float base){
+    static boolean hit(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float base,String name,kr.wuxia.effect.MurimEffectType fx){
         if(target instanceof ServerPlayerEntity other && Social.allies(p,other))return false;
         base+=conditionBonus(get(p).data,target);
         boolean critical=crit(p,spec);
         float damage=power(p,spec,base,critical);
-        if(!target.damage(p.getDamageSources().playerAttack(p),damage))return false;
+        float before=Practice.health(target);
+        if(!target.damage(p.getDamageSources().playerAttack(p),damage)){
+            Practice.report(p,name,fx,target,0,false);
+            return false;
+        }
+        Practice.report(p,name,fx,target,target instanceof Actors.Friend?damage:before-Practice.health(target),false);
         success(p,target,damage,critical,spec);
         return true;
     }
@@ -102,7 +110,7 @@ final class Combat {
         var at=target.getPos().add(0,target.getHeight()*.55,0);
         MurimEffectManager.spawn(crit?SLASH_CRITICAL:SLASH_SPARK,p.getWorld(),at,p.getYaw(),0,crit?.96:.56);
         s.sound.play(p,at,ModSounds.HIT,crit?1.22f:1f);
-        msg(p,(crit?"§6✦ 치명타 ":"§f피해 ")+Math.round(damage*10)/10f+(spec.cold()?" §b한기":""));
+
     }
     static void dash(ServerPlayerEntity p,Session s){
         int cost=s.data.dashCost();
@@ -133,7 +141,7 @@ final class Combat {
         if(!ready(p,s,s.data.moveEnd,cost))return;
         s.extra=1;s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(fly?200:50);
         p.addVelocity(0,Math.max(0,.58-p.getVelocity().y),0);p.velocityModified=true;p.fallDistance=0;
-        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120:50,0,false,false,true));
+        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120+10*d.grade(6):50+5*d.grade(5),0,false,false,true));
         s.dash=18;s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
         MurimEffectManager.spawn(SKILL_STEP,p.getWorld(),p.getPos(),p.getYaw(),0,1.2);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
         Wire.cue(p,Wire.Motion.LEAP);

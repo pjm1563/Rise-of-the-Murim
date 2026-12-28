@@ -49,8 +49,10 @@ public final class Arts {
     private static final Gear.Spec ARC=new Gear.Spec(1,0,0,.10,1.6,0,0,0,0,0,9,false,true);
     private static final Gear.Spec WHEEL=new Gear.Spec(2,0,0,.08,1.6,0,0,0,0,0,10,false,false);
     private static final Gear.Spec SOUND=new Gear.Spec(3,0,0,.05,1.5,0,0,0,0,0,7,false,false);
-    public static Art get(int id){return id>=8&&id<=33?LIST[id-8]:null;}
+    private static final Art FAN=new Art("whirlwind_manual","비화표륜","수리검 세 갈래 · 회전 잔상",4,12,32,STAR);
+    public static Art get(int id){return id==35?FAN:id>=8&&id<=33?LIST[id-8]:null;}
     static int bookId(String key){
+        if(key.equals(FAN.item))return 35;
         for(int i=0;i<LIST.length;i++)if(LIST[i].item.equals(key))return i+8;
         return 0;
     }
@@ -59,11 +61,11 @@ public final class Arts {
         Art a=get(id);
         return a!=null&&school>=1&&school<=5&&(a.school==0||a.school==school);
     }
-    public static int sect(int id){return id<16?0:(id-14)/2;}
-    public static boolean passive(int id){return id==8||id==9||(id>=16&&(id&1)==1);}
+    public static int sect(int id){return id<16||id>33?0:(id-14)/2;}
+    public static boolean passive(int id){return id==8||id==9||(id>=16&&id<=33&&(id&1)==1);}
     public static int foundation(int school){return school==5?34:school;}
     public static boolean unlocked(int id,int school,int membership,long books){
-        return matches(id,school)&&(id<16||membership==sect(id))&&(books&(1L<<id))!=0&&(get(id).school==0||(books&(1L<<foundation(school)))!=0);
+        return matches(id,school)&&(sect(id)==0||membership==sect(id))&&(books&(1L<<id))!=0&&(get(id).school==0||(books&(1L<<foundation(school)))!=0);
     }
     static void cast(ServerPlayerEntity p,Session s,int slot){
         if(slot<0||slot>1||p.isUsingItem()||p.isSleeping())return;
@@ -75,24 +77,33 @@ public final class Arts {
             msg(p,"§e해당 계열의 무기를 드세요.");return;
         }
         if(!Combat.readyResource(p,s,a.cost,a.school==5))return;
-        if(id>=16){
+        if(id==35){
+            if(!p.getMainHandStack().isOf(Gear.item("shuriken"))){msg(p,"§e수리검을 드세요.");return;}
+            Gear weapon=(Gear)p.getMainHandStack().getItem();
+            if(!Technique.fan.launch(p,weapon.spec,Manual.power(d,id,8)))return;
+        }else if(id>=16){
             int i=sect(id)-1;
             Gear weapon=(Gear)p.getMainHandStack().getItem();
-            if(!SECT_ATTACKS[i].launch(p,weapon.spec,DAMAGE[i]))return;
+            if(!SECT_ATTACKS[i].launch(p,weapon.spec,Manual.power(d,id,DAMAGE[i])))return;
         }else switch(a.cue){
             case RAIN -> {
                 for(var bolt:s.bolts)if(bolt!=null){msg(p,"§e발사한 암기가 날아가고 있습니다.");return;}
                 var volley=new Bolt.Volley();
-                for(int i=0;i<3;i++)s.bolts[i]=new Bolt(p,NEEDLE,(i-1)*.21f,null,NEEDLE.power(),volley);
+                for(int i=0;i<3;i++)s.bolts[i]=new Bolt(p,NEEDLE,(i-1)*.21f,null,Manual.power(d,id,NEEDLE.power()),volley);
             }
             case SPRING -> {
                 if(p.getHealth()>=p.getMaxHealth()&&!p.hasStatusEffect(StatusEffects.POISON)){
                     msg(p,"§a회복이 필요하지 않습니다.");return;
                 }
-                p.heal(6);p.removeStatusEffect(StatusEffects.POISON);
+                float before=p.getHealth();
+                p.heal(Manual.power(d,id,6));p.removeStatusEffect(StatusEffects.POISON);
+                Practice.report(p,a.name,SKILL_SPRING,p,p.getHealth()-before,true);
             }
-            case IRON -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,120,1,false,false,true));
-            case SNOW,EMBER,ROAR -> sweep(p,a.cue);
+            case IRON -> {
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,Math.round(Manual.power(d,id,120)),1,false,false,true));
+                Practice.report(p,a.name,SKILL_IRON,p,0,false);
+            }
+            case SNOW,EMBER,ROAR -> sweep(p,a.cue,id);
             default -> {return;}
         }
         if(a.school==5)d.spirit(d.spirit-a.cost);else d.energy(d.qi-a.cost);
@@ -110,13 +121,15 @@ public final class Arts {
         var origin=a.cue==SNOW||a.cue==RAIN?p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.6)):p.getPos();
         double size=switch(a.cue){case SNOW->2.7;case EMBER->8;case ROAR->10;case RAIN->1.2;default->2.2;};
         MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
+        Manual.aura(p,d.grade(id));
         Wire.cue(p,a.cue);
         s.sound.play(p,p.getPos(),a.school==0?ModSounds.JADE:a.cue==ROAR?ModSounds.HIT:ModSounds.CUT,
             a.cue==ROAR?.65f:a.cue==RAIN?1.45f:1f);
     }
-    private static void sweep(ServerPlayerEntity p,int cue){
+    private static void sweep(ServerPlayerEntity p,int cue,int id){
         Gear.Spec spec=cue==SNOW?ARC:cue==EMBER?WHEEL:SOUND;
         double radius=cue==EMBER?4:5;
+        Practice.area(p,p.getPos(),radius,2,cue==SNOW?60:180);
         Vec3d forward=Vec3d.fromPolar(0,p.getYaw());
         int n=0;
         for(var e:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(radius,2,radius),
@@ -125,7 +138,7 @@ public final class Arts {
             if(offset.lengthSquared()>radius*radius||!p.canSee(e))continue;
             if(cue==SNOW&&offset.dotProduct(forward)<.5*offset.horizontalLength())continue;
             var target=(LivingEntity)e;
-            if(Combat.hit(p,target,spec,spec.power())){
+            if(Combat.hit(p,target,spec,Manual.power(Wuxia.get(p).data,id,spec.power()),get(id).name,cue==SNOW?SKILL_SNOW:cue==EMBER?SKILL_EMBER:SKILL_ROAR)){
                 if(cue==EMBER)target.setOnFireFor(3);
                 if(cue==ROAR)target.takeKnockback(1.35,-offset.x,-offset.z);
             }

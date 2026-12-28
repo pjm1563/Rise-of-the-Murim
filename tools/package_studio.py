@@ -32,9 +32,9 @@ def verify_native(k,m,p,texture):
 
 def package():
     report=read(ROOT/'out/bb-qa/result.json')
-    check(report['loaded'] and not report.get('failure') and not report.get('errors') and report['tested']==131,report.get('failure'))
+    check(report['loaded'] and not report.get('failure') and not report.get('errors') and report['tested']==140,report.get('failure'))
     projects=report['projects']
-    check(len(projects)==131,'incomplete check')
+    check(len(projects)==140,'incomplete check')
     index=io.StringIO()
     writer=csv.writer(index)
     writer.writerow(['분류','이름','등록 ID','큐브','그룹','Blockbench 파일','게임 모델','텍스처'])
@@ -55,7 +55,7 @@ def package():
     gallery(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'run',projects)
     members['Wuxia-Catalog.html']=(OUT.parent/'Wuxia-Catalog.html').read_bytes()
     members['목록.csv']=index.getvalue().encode('utf-8-sig')
-    members['시작하기.txt']=f"""Rise of the Murim  /  Minecraft Java 1.21.1  /  편집용 모델 131종
+    members['시작하기.txt']=f"""Rise of the Murim  /  Minecraft Java 1.21.1  /  편집용 모델 140종
 
 ZIP을 풀고 Wuxia-Catalog.html을 브라우저에서 여세요.
 이름이나 ID로 검색한 뒤 ‘Blockbench 저장’을 누르면 PNG가 포함된 .bbmodel을 저장할 수 있습니다.
@@ -73,7 +73,7 @@ assets 폴더에는 원본의 상속을 풀어 둔 JSON과 16×16 PNG가 있습�
 문파 제식 도포는 기본형입니다. 소속별 전환을 유지하려면 기존 게임 모델의 overrides도 보존하세요.
 공유 부모를 수정하면 파생 아이템에도 반영됩니다. 특정 아이템만 바꾸려면 해당 ID만 재정의하세요.
 
-Blockbench Web {report['version']}에서 Java 모델 131종을 읽고 PNG를 내장한 프로젝트를 저장한 뒤 다시 열었습니다.
+Blockbench Web {report['version']}에서 Java 모델 140종을 읽고 PNG를 내장한 프로젝트를 저장한 뒤 다시 열었습니다.
 큐브 {total:,}개, 그룹 {groups:,}개, 좌표·회전·UV·텍스처·표시 설정을 점검했습니다.
 """.encode('utf8')
     members['SHA256SUMS.txt']=''.join(hashlib.sha256(v).hexdigest()+'  '+k+'\n' for k,v in members.items()).encode('utf8')

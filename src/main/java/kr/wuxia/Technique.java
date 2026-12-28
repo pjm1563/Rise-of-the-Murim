@@ -54,9 +54,18 @@ enum Technique {
     ice("빙백검강",1,0,1.35,28,SKILL_GLACIER,Effect.ICE),
     tornado("선풍참",0,180,0,5.5,SKILL_TORNADO,Effect.LAUNCH),
     dragon("항룡장",1,0,1.35,15,SKILL_DRAGON,Effect.LAUNCH),
+    dagger("관통비도",1,0,2.8,26,THROW_DAGGER,Effect.PIERCE),
+    shuriken("회전표",1,0,2.35,17,THROW_SHURIKEN,Effect.PLAIN),
+    fan("비화표륜",3,17,2.35,17,THROW_SHURIKEN,Effect.PLAIN),
+    fire_talisman("화염부",1,0,1.35,19,TALISMAN_FIRE,Effect.SEAL),
+    ice_talisman("빙결부",1,0,1.35,19,TALISMAN_ICE,Effect.SEAL),
+    lightning_talisman("뇌전부",1,0,1.35,19,TALISMAN_THUNDER,Effect.SEAL),
+    binding_talisman("봉인부",1,0,1.35,19,TALISMAN_BIND,Effect.SEAL),
+    detonation_talisman("기폭부",1,0,1.35,19,TALISMAN_DETONATE,Effect.SEAL),
+    healing_talisman("호신치유부",1,0,1.35,19,TALISMAN_HEAL,Effect.SEAL),
     fog("오독연무",0,180,0,4.5,SKILL_FOG,Effect.FOG);
 
-    enum Effect {PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
+    enum Effect {SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
     final String title;
     final int shots;
     final double angle,speed,range;
@@ -68,6 +77,8 @@ enum Technique {
     }
     boolean launch(ServerPlayerEntity p,Gear.Spec spec,float power){
         var s=get(p);
+        if(effect==Effect.SEAL&&s.seal!=null)return false;
+        if(this==shuriken&&(s.data.books&(1L<<35))!=0)return fan.launch(p,spec,power);
         if(shots>0){
             int available=0;
             for(var b:s.bolts)if(b==null)available++;
@@ -81,6 +92,7 @@ enum Technique {
             return true;
         }
         if(this==ward_talisman)p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,60,0,false,false,true));
+        Practice.area(p,p.getPos(),range,2,Math.toDegrees(angle));
         var front=Vec3d.fromPolar(0,p.getYaw());
         int hits=0;
         for(var entity:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(range,2,range),
@@ -99,7 +111,8 @@ enum Technique {
         var d=get(p).data;
         boolean poisoned=target.hasStatusEffect(StatusEffects.POISON);
         if(effect==Effect.VENOM&&poisoned)power+=4;
-        if(!Combat.hit(p,target,spec,power))return false;
+        if(!Combat.hit(p,target,spec,power,Gear.ALL.containsKey(name())?"@"+name():title,fx))return false;
+        if(this==shuriken||this==fan)MurimEffectManager.spawn(THROW_FRAGMENT,p.getWorld(),target.getBoundingBox().getCenter(),p.getYaw(),0,1.12);
         switch(effect){
             case PUSH,LAUNCH -> target.takeKnockback(effect==Effect.PUSH?.85:1.55,p.getX()-target.getX(),p.getZ()-target.getZ());
             case WEAK,FOG -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,80,0,false,false,true));

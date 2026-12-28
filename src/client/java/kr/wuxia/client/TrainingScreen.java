@@ -77,6 +77,7 @@ class TrainingScreen extends Screen {
         int branch=seen.school()==5?0:seen.school()+9;
         int secret=seen.sect()==0?0:14+seen.sect()*2;
         if(branch!=0)node(branch,12,87);
+        if(seen.school()==4)node(35,12,109);
         if(secret!=0){node(secret,91,87);node(secret+1,91,111);}
         node(14,12,139);node(15,91,139);node(8,12,164);node(9,91,164);
         for(int i=0;i<3;i++){
@@ -178,11 +179,11 @@ class TrainingScreen extends Screen {
         d.fill(x+123,y+80,x+124,y+111,BRASS);
         if(seen.school()==5)line(d,"부법",22,92,VIOLET);
         if(seen.sect()==0)line(d,"입문 후 공개",92,93,MUTED);
-        line(d,"공통 무공과 심법",14,119,GOLD);
+        if(seen.school()!=4)line(d,"공통 무공과 심법",14,119,GOLD);
         d.fill(x+164,y+65,x+165,y+189,BRASS);
         var a=Arts.get(selection);
         d.drawItem(Gear.item(a.item()).getDefaultStack(),x+171,y+65);
-        line(d,a.name(),193,70,GOLD);
+        line(d,a.name()+(learned(selection)?" "+Manual.NAMES[WuxiaClient.grades[selection]]:""),193,70,GOLD);
         int row=85;
         for(var part:textRenderer.wrapLines(Text.literal(a.effect()),126)){
             d.drawTextWithShadow(textRenderer,part,x+171,y+row,PAPER);row+=10;

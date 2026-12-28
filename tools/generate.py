@@ -177,3 +177,5 @@ generate_armory(ITEMS,asset,png,wid)
 
 from collection import generate as generate_collection
 generate_collection(ITEMS,asset,png,wid)
+from phase2 import generate as phase_two
+phase_two(R,asset,png)

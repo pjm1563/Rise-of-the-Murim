@@ -15,6 +15,10 @@ public final class Profile extends PersistentState {
     static final int[] LEVELS={0,12,35,80,150,250};
     public int qi=60, xp, skills, school, sect, pills, contribution, bonus, herbs;
     public long books;
+    final byte[] grades=new byte[Manual.COUNT];
+    int grade(int book){
+        return book>0&&book<grades.length&&(books&(1L<<book))!=0?grades[book]:0;
+    }
     int spirit=40,blessings,choices,traits;
     boolean issued;
     public static final String[] TRAITS={"천무지체","태음지체","영맥지체","금강지체","비연지체","순양지체","구음지체","무골"};
@@ -31,7 +35,7 @@ public final class Profile extends PersistentState {
     }
     int slots;
     int passive(){return Arts.at(slots,2);}
-    int dashCost(){return dashCost(skills)-(passive()==9?3:0)-(has(4)?3:0);}
+    int dashCost(){return Math.max(1,dashCost(skills)-(passive()==9?3:0)-(has(4)?3:0)-grade(9));}
     boolean equip(int slot,int book){
         if(slot<0||slot>2||school==0)return false;
         if(book!=0&&(!Arts.unlocked(book,school,sect,books)||(slot==2)!=Arts.passive(book)))return false;
@@ -75,6 +79,9 @@ public final class Profile extends PersistentState {
         if(Integer.bitCount(p.traits)!=2)p.traits=0;
         if(p.traits!=0||Integer.bitCount(p.choices)!=5)p.choices=0;
         if(n.contains("spirit"))p.spirit=Math.clamp(n.getInt("spirit"),0,p.spiritCap());
+        var levels=n.getByteArray("grades");
+        for(int i=1;i<Math.min(levels.length,p.grades.length);i++)
+            if((p.books&(1L<<i))!=0&&levels[i]>0&&levels[i]<5)p.grades[i]=levels[i];
         int saved=n.getInt("arts");
         for(int slot=0;slot<3;slot++){
             int book=Arts.at(saved,slot);
@@ -96,7 +103,7 @@ public final class Profile extends PersistentState {
     private static void expiry(NbtCompound n,String k,long v){if(v>0)n.putLong(k,v);}
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
-        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0)n.putLong("b",books);
+        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0){n.putLong("b",books);n.putByteArray("grades",grades.clone());}
         if(issued)n.putBoolean("issued",true);
         if(spirit!=40)n.putInt("spirit",spirit);
         put(n,"choices",choices);put(n,"traits",traits);put(n,"blessings",blessings);

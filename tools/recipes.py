@@ -1,6 +1,7 @@
 # Distinct patterns with vanilla materials. Do not overlap the vanilla sword recipes.
 MATERIALS={'P':'#planks','S':'stick','I':'iron_ingot','N':'iron_nugget','T':'string',
-           'L':'leather','F':'feather','R':'redstone','A':'paper','C':'copper_ingot','G':'gold_nugget'}
+           'L':'leather','F':'feather','R':'redstone','A':'paper','C':'copper_ingot','G':'gold_nugget',
+           'B':'blaze_powder','W':'snowball','U':'gunpowder','H':'honeycomb','E':'ender_pearl'}
 RECIPES={
     'wooden_sword':['  P',' P ','ST '],
     'iron_wuxia_sword':['  I',' I ','SL '],
@@ -10,7 +11,15 @@ RECIPES={
     'iron_knuckle':['NNN','ILI'],
     'flying_dart':['  N',' N ','F  '],
     'thunder_talisman':[' R ','CAC',' T '],
-    'ward_talisman':[' G ','TAT',' R ']
+    'ward_talisman':[' G ','TAT',' R '],
+    'dagger':[' I','NS'],
+    'shuriken':[' N ','NIN',' N '],
+    'fire_talisman':[' B ','TAT',' R '],
+    'ice_talisman':[' W ','TAT',' R '],
+    'lightning_talisman':[' C ','TAT',' R '],
+    'binding_talisman':[' E ','TAT',' R '],
+    'detonation_talisman':[' U ','TAT',' R '],
+    'healing_talisman':[' H ','TAT',' R ']
 }
 
 def generate(data):

@@ -1,6 +1,11 @@
 package kr.wuxia;
 
 import java.util.Set;
+import java.io.*;
+import java.util.Properties;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.loot.function.SetComponentsLootFunction;
+import java.nio.file.Files;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.loot.LootPool;
 import net.minecraft.loot.condition.RandomChanceLootCondition;
@@ -16,10 +21,51 @@ final class WildLoot {
     private static LootPool.Builder bonus(float chance){
         return LootPool.builder().conditionally(RandomChanceLootCondition.builder(chance));
     }
+    static final String[] PAGES={"martial_manual","basic_qi_manual","step_swiftness_manual","snow_arc_manual",
+        "ember_wheel_manual","lion_roar_manual","jade_rain_manual","spring_breath_manual","iron_skin_manual","whirlwind_manual"};
+    private static final String[] KEYS={"common","rare","epic","legendary","mythic"};
+    private static final int[] WEIGHTS={2000000,200000,20000,2000,200};
+    static int total;
+    private static void load(){
+        var file=FabricLoader.getInstance().getConfigDir().resolve("murim-manuals.properties");
+        var props=new Properties();
+        try{
+            if(Files.exists(file))try(var input=Files.newInputStream(file)){props.load(input);}
+            var weights=WEIGHTS.clone();
+            int sum=0;
+            for(int i=0;i<weights.length;i++){
+                String def=Double.toString(weights[i]/1000000d);
+                props.putIfAbsent(KEYS[i],def);
+                double percent=Double.parseDouble(props.getProperty(KEYS[i]));
+                if(!Double.isFinite(percent)||percent<0||percent>100)throw new IllegalArgumentException(KEYS[i]);
+                weights[i]=(int)Math.round(percent*1000000);
+                sum+=weights[i];
+            }
+            if(sum>100000000)throw new IllegalArgumentException("total > 100%");
+            if(!Files.exists(file))try(var out=Files.newOutputStream(file)){props.store(out,"Percent per chest or Murim enemy. Total <= 100.");}
+            System.arraycopy(weights,0,WEIGHTS,0,weights.length);
+        }catch(IOException|IllegalArgumentException ex){
+            System.err.println("Murim manual rates: using defaults. "+ex);
+        }
+        total=java.util.Arrays.stream(WEIGHTS).sum();
+    }
+    private static LootPool.Builder manuals(){
+        var pool=bonus(total/100000000f);
+        for(int g=0;g<5;g++)if(WEIGHTS[g]>0)for(String key:PAGES)
+            pool.with(ItemEntry.builder(Gear.item(key)).weight(WEIGHTS[g])
+                .apply(SetComponentsLootFunction.builder(Manual.DATA,new Manual(Manual.number(key),g))));
+        return pool;
+    }
     static void register(){
+        load();
         LootTableEvents.MODIFY.register((key,builder,source,registries)->{
             var id=key.getValue();
-            if(!source.isBuiltin()||!id.getNamespace().equals("minecraft")||!id.getPath().startsWith("chests/"))return;
+            if(!source.isBuiltin())return;
+            if(id.getNamespace().equals("wuxia_rpg")&&id.getPath().startsWith("entities/")){
+                if(total>0)builder.pool(manuals());
+                return;
+            }
+            if(!id.getNamespace().equals("minecraft")||!id.getPath().startsWith("chests/"))return;
             String name=id.getPath().substring(7);
             boolean cave=CAVES.contains(name);
             if(!cave&&!WILD.contains(name))return;
@@ -28,10 +74,7 @@ final class WildLoot {
                 .with(ItemEntry.builder(Gear.item("dragon_blood_pill")).weight(2))
                 .with(ItemEntry.builder(Gear.item("immortal_pill")).weight(1))
                 .with(ItemEntry.builder(Gear.item("immortal_elixir")).weight(1)));
-            builder.pool(bonus(cave?.25f:.18f)
-                .with(ItemEntry.builder(Gear.item("basic_qi_manual")).weight(4))
-                .with(ItemEntry.builder(Gear.item("step_swiftness_manual")).weight(3))
-                .with(ItemEntry.builder(Gear.item("martial_manual")).weight(3)));
+            if(total>0)builder.pool(manuals());
             builder.pool(bonus(.4f).with(ItemEntry.builder(Gear.item("copper_coin"))
                 .apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(2,6)))));
         });

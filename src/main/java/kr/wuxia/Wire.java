@@ -49,6 +49,22 @@ public final class Wire {
                       b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()));
         public Id<Hud> getId(){return ID;}
     }
+    public record Ranks(byte[] values) implements CustomPayload {
+        public static final Id<Ranks> ID=new Id<>(Wuxia.id("ranks"));
+        static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->b.writeByteArray(v.values),b->new Ranks(b.readByteArray(Manual.COUNT)));
+        public Id<Ranks> getId(){return ID;}
+    }
+    public record Bounds(net.minecraft.util.math.Box box,float yaw,float arc,int style) implements CustomPayload {
+        public static final Id<Bounds> ID=new Id<>(Wuxia.id("bounds"));
+        static final PacketCodec<RegistryByteBuf,Bounds> CODEC=PacketCodec.of((v,b)->{
+            var q=v.box;
+            b.writeDouble(q.minX);b.writeDouble(q.minY);b.writeDouble(q.minZ);
+            b.writeDouble(q.maxX);b.writeDouble(q.maxY);b.writeDouble(q.maxZ);
+            b.writeFloat(v.yaw);b.writeFloat(v.arc);b.writeInt(v.style);
+        },b->new Bounds(new net.minecraft.util.math.Box(b.readDouble(),b.readDouble(),b.readDouble(),
+            b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readFloat(),b.readInt()));
+        public Id<Bounds> getId(){return ID;}
+    }
     public record Stall(int region,boolean forge) implements CustomPayload {
         public static final Id<Stall> ID=new Id<>(Wuxia.id("stall"));
         static final PacketCodec<RegistryByteBuf,Stall> CODEC=PacketCodec.of((v,b)->{
@@ -69,6 +85,8 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
         PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ranks.ID,Ranks.CODEC);
+        PayloadTypeRegistry.playS2C().register(Bounds.ID,Bounds.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));
     }
     static void send(ServerPlayerEntity p, CustomPayload payload){

@@ -41,6 +41,9 @@ public final class Gear extends Item {
     }
     static Spec weapon(String k,String kind){
         return switch(k){
+            case "dagger" -> new Spec(4,6,1.85,.13,1.65,.03,0,0,11,24,9,false,false);
+            case "shuriken" -> new Spec(4,3,2.5,.12,1.6,.07,0,0,4,10,4,false,false);
+            case "fire_talisman","ice_talisman","lightning_talisman","binding_talisman","detonation_talisman","healing_talisman" -> TalismanType.byKey(k).spec();
             case "thunder_talisman" -> new Spec(5,3,1.7,.1,1.55,0,0,0,10,36,7,false,false);
             case "ward_talisman" -> new Spec(5,3.5,1.6,.08,1.5,0,0,1,14,80,6,false,false);
             case "moonfall_sword" -> new Spec(1,7,1.75,.14,1.7,.04,0,0,13,46,6.5f,false,true);
@@ -81,7 +84,7 @@ public final class Gear extends Item {
         return new Settings().maxCount(w!=null||k.endsWith("_talisman")||k.equals("sect_compass")?1:64).attributeModifiers(b.build());
     }
     Gear(String k,String kind,Spec spec){
-        super(settings(spec,k));key=k;this.kind=kind;this.spec=spec;
+        super(kind.equals("manual")?settings(spec,k).component(Manual.DATA,new Manual(Manual.number(k),0)):settings(spec,k));key=k;this.kind=kind;this.spec=spec;
         technique=spec==null?null:Technique.valueOf(k);
     }
     public static int style(ItemStack stack){
@@ -92,13 +95,16 @@ public final class Gear extends Item {
         if(!(stack.getItem() instanceof Gear g))return 0;
         if(g.key.endsWith("_spear"))return Wire.Motion.SPEAR;
         if(g.key.endsWith("_glaive"))return Wire.Motion.GLAIVE;
-        if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken"))return Wire.Motion.STAR;
+        if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken")||g.key.equals("shuriken"))return Wire.Motion.STAR;
         return style(stack);
     }
 
     public static float grip(ItemStack stack){
         if(!(stack.getItem() instanceof Gear g)||g.technique==null)return 0;
         return switch(g.technique){
+            case dagger->-.39f;
+            case shuriken->.42f;
+            case fire_talisman,ice_talisman,lightning_talisman,binding_talisman,detonation_talisman,healing_talisman->(TalismanType.byKey(g.key).ordinal()-2.5f)*.13f;
             case wooden_sword,traveler_staff,flying_dart,iron_knuckle->0;
             case plum_blossom_sword,lotus_dart,vajra_knuckle,blood_demon_saber->.32f;
             case xuanming_sword,heaven_net_needle,ice_soul_knuckle,black_moon_saber->-.31f;
@@ -162,6 +168,8 @@ public final class Gear extends Item {
                     for(var value:ALL.values()){
                         if(kind.equals(value instanceof Gear g?g.kind:"robe"))entries.add(value);
                     }
+                for(int grade=1;grade<=4;grade++)
+                    for(var value:ALL.values())if(value instanceof Gear g&&g.kind.equals("manual"))entries.add(Manual.stack(g.key,grade));
                 entries.add(Relics.altar);entries.add(Relics.seal);entries.add(Relics.furnace);
             }).build();
         Registry.register(Registries.ITEM_GROUP,id("armory"),group);
@@ -169,6 +177,14 @@ public final class Gear extends Item {
     @Override public void appendTooltip(ItemStack stack,TooltipContext c,List<Text> lines,TooltipType type){
         if(spec!=null)lines.add(Text.literal("§6치명타 "+Math.round(100*spec.chance)+"% × "+spec.mult+
             (spec.cost>0?(spec.type==5?"  §d영력 ":"  §b내공 ")+spec.cost+" · "+(spec.cool/20f)+"초":"  §e3연타 충격")));
+        if(kind.equals("manual")){
+            var manual=stack.getOrDefault(Manual.DATA,new Manual(Manual.number(key),0));
+            lines.add(Text.literal(Manual.NAMES[manual.grade()]+" §7· 우클릭 학습 · 높은 등급으로 승급"));
+            int n=manual.art();
+            String tip=n==5||n==6?"지속 시간 증가":n==9?"축지 비용 추가 감소":Arts.passive(n)?"장착 무공 위력 +"+(manual.grade()*2)+"%":
+                (n==15?"저항 지속 시간":n==14?"회복량":"위력")+" +"+Manual.bonus(manual.grade())+"%";
+            lines.add(Text.literal("§e"+tip));
+        }
         if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
@@ -243,24 +259,7 @@ public final class Gear extends Item {
         if(key.equals("sect_compass")){if(d.school>0)Hint.request(p,d.school==5?9:d.school+(p.isSneaking()?4:0));return;}
         if(d.school==0){msg(p,"§e먼저 /wuxia guide 로 계열을 선택하세요.");return;}
         if(kind.equals("manual")){
-            int n=switch(key){
-                case "plum_sword_art_manual"->1;case "black_moon_slash_manual"->2;
-                case "vajra_fist_manual"->3;case "heaven_mountain_dart_manual"->4;
-                case "tread_snow_no_trace_manual"->5;case "sword_flight_manual"->6;
-                case "blood_flame_palm_manual"->7;case "basic_qi_manual"->8;
-                case "step_swiftness_manual"->9;case "martial_manual"->Arts.foundation(d.school);case "tao_manual"->34;
-                default->Arts.bookId(key);
-            };
-            if(n==0)return;
-            if(n==34&&d.school!=5)return;
-            if(n>=16&&n<=33&&Arts.sect(n)!=d.sect){msg(p,"§e"+SECTS[Arts.sect(n)]+" 전용 비급입니다.");return;}
-            if((n<=4 && d.school!=n)||(n>=10 && n!=34 && !Arts.matches(n,d.school))){msg(p,"§c다른 계열의 비급입니다.");return;}
-            long bit=1L<<n;
-            if((d.books&bit)!=0){d.gain(4);msg(p,"§b숙련 +4");}
-            else {
-                d.books|=bit;
-                msg(p,n>=8&&n!=34?"§6✦ 비급 습득 · K에서 장착하세요.":"§6✦ 무공을 익혔습니다.");
-            }
+            if(!Manual.learn(p,this,stack))return;
         }else switch(key){
             case "encounter_scroll"->{
                 if(!Combat.ready(p,s,d.scrollEnd,0)||!Hint.request(p,0))return;
@@ -321,9 +320,14 @@ public final class Gear extends Item {
                 s.lastCombo=clock(p);
                 if(++s.combo==3){s.combo=0;if(s.data.passive()==29)s.data.energy(s.data.qi+4);target.takeKnockback(.8,p.getX()-target.getX(),p.getZ()-target.getZ());Wire.cue(p,form(stack));}
             }
+            Practice.report(p,"@"+key,technique.fx,target,target instanceof Actors.Friend?s.melee:s.before-Practice.health(target),false);
             Combat.success(p,target,s.melee,s.critical,spec);
         }
         return true;
+    }
+    public static void beginMelee(Object attacker,Entity target){
+        if(attacker instanceof ServerPlayerEntity p&&target instanceof LivingEntity e&&p.getMainHandStack().getItem() instanceof Gear g&&g.spec!=null)
+            get(p).before=Practice.health(e);
     }
     public static float melee(Object attacker,float damage){
         if(attacker instanceof ServerPlayerEntity p && p.getMainHandStack().getItem() instanceof Gear g && g.spec!=null){

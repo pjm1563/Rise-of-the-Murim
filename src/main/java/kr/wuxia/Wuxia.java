@@ -37,6 +37,9 @@ public final class Wuxia implements ModInitializer {
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
         int trader=-1;
+        boolean debug;
+        float before;
+        TalismanType.Cast seal;
         int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastSpirit=-1,lastSlots=-1,lastChoices=-1,lastTraits=-1,lastBlessings=-1;
         long lastBooks=-1;
         long lastMove=-1,lastAttack=-1;
@@ -60,6 +63,7 @@ public final class Wuxia implements ModInitializer {
         }
         void step(ServerPlayerEntity p,long now){
             for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
+            if(seal!=null&&!seal.tick(p))seal=null;
             if(p.isOnGround())extra=0;
             if(dash>0)Combat.trail(p,this);
             if(checkedXp!=data.xp){
@@ -94,6 +98,7 @@ public final class Wuxia implements ModInitializer {
     static void attach(ServerPlayerEntity p,boolean join){
         ONLINE.remove(p.getUuid());
         var s=get(p);s.sync(p,clock(p),true);
+        Wire.send(p,new Wire.Ranks(s.data.grades.clone()));
         Wire.send(p,new Wire.Marker("",0,true));
         s.data.spots.forEach((k,v)->{if(v.dim().equals(dim(p))&&!k.equals("back"))Wire.send(p,new Wire.Marker(k,v.pos(),false));});
         if(join&&!s.data.issued){
@@ -171,8 +176,8 @@ public final class Wuxia implements ModInitializer {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); MurimEffectManager.register(); Gear.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); Wire.register();
-        CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->Social.register(dispatcher));
+        ModSounds.init(); Manual.register(); MurimEffectManager.register(); Gear.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); Wire.register();
+        CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{Social.register(dispatcher);Practice.register(dispatcher);});
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
             var id=handler.player.getUuid();ONLINE.remove(id);Social.leave(id);Hint.cancel(id);
@@ -197,7 +202,7 @@ public final class Wuxia implements ModInitializer {
             long now=server.getOverworld().getTime();
             var list=server.getPlayerManager().getPlayerList();
             for(int i=0;i<list.size();i++){
-                var p=list.get(i);if(p.isAlive())get(p).step(p,now);
+                var p=list.get(i);if(p.isAlive()&&!p.isSpectator())get(p).step(p,now);
             }
             if(now%3==0)Hint.pump(server);
             if(now%20==0)Social.expire(now);

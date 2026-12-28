@@ -43,7 +43,7 @@ public final class AssetCheck implements ClientModInitializer {
             d.fill(0,0,width,height,0xff11202b);
             if(page>=sheets.length)return;
             ItemStack[] pieces=sheets[page];
-            int cols=page==0?11:7,rows=page==0?12:7;
+            int cols=page==0?12:7,rows=page==0?12:7;
             float s=Math.min((width-6f)/cols,(height-6f)/rows);
             for(int i=0;i<pieces.length;i++){
                 var m=d.getMatrices();
@@ -114,7 +114,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=131)throw new AssertionError("models "+count);
+            if(count!=140)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });
