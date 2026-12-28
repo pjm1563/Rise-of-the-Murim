@@ -116,9 +116,21 @@ public final class WuxiaClient implements ClientModInitializer {
             var c=MinecraftClient.getInstance();
             if(c.player==null||snapshot==null||c.options.hudHidden||c.currentScreen!=null)return;
             if(c.player.isSpectator())return;
-            hud(draw,c,!Options.hideMap&&Options.left?draw.getScaledWindowWidth()-164:8);
-            int r=Options.radius;
-            if(!Options.hideMap)atlas.draw(draw,c,Options.left?r+10:draw.getScaledWindowWidth()-r-10,r+11,r,4);
+            int space=0;
+            for(var effect:c.player.getStatusEffects()){
+                if(effect.shouldShowIcon())space=Math.max(space,effect.getEffectType().value().isBeneficial()?20:46);
+            }
+            if(space>0&&c.isDemo())space+=15;
+            boolean right=!Options.hideMap&&Options.left;
+            draw.getMatrices().push();
+            if(right)draw.getMatrices().translate(0,space,0);
+            hud(draw,c,right?draw.getScaledWindowWidth()-164:8);
+            draw.getMatrices().pop();
+            if(!Options.hideMap){
+                int top=11+(Options.left?0:space);
+                int r=Math.min(Options.radius,Math.max(16,(draw.getScaledWindowHeight()-top-44)/2));
+                atlas.draw(draw,c,Options.left?r+10:draw.getScaledWindowWidth()-r-10,r+top,r,4);
+            }
         });
         Actors.FRIENDS.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Friend>(c,k)));
         Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Enemy>(c,k)));
