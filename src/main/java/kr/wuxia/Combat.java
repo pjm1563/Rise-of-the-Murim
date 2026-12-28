@@ -85,7 +85,7 @@ final class Combat {
         return (float)((base+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
     }
     static int conditionBonus(Profile d,LivingEntity target){
-        return (d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
+        return d.passive()==37&&target.isOnFire()?3:(d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
                (d.passive()==31&&target.hasStatusEffect(StatusEffects.POISON))?2:0;
     }
     static boolean hit(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float base,String name,kr.wuxia.effect.MurimEffectType fx){

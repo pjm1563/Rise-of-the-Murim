@@ -75,7 +75,7 @@ class TrainingScreen extends Screen {
     }
     void arts(){
         int branch=seen.school()==5?0:seen.school()+9;
-        int secret=seen.sect()==0?0:14+seen.sect()*2;
+        int secret=seen.sect()==0?0:Arts.secret(seen.sect());
         if(branch!=0)node(branch,12,87);
         if(seen.school()==4)node(35,12,109);
         if(secret!=0){node(secret,91,87);node(secret+1,91,111);}
@@ -84,7 +84,7 @@ class TrainingScreen extends Screen {
             int slot=i,id=Arts.at(seen.slots(),i);
             String key=i==2?"심법":(i==0?first:second).getBoundKeyLocalizedText().getString();
             var b=button(170,126+21*i,126,18,key+"  "+(id==0?"비어 있음":Arts.get(id).name()),
-                ()->send(32+36*slot+(id==selection?0:selection)));
+                ()->send(selection>=36&&id!=selection?236+6*slot+selection-36:32+36*slot+(id==selection?0:selection)));
             b.selected=id==selection;
             b.active=ready(selection)&&Arts.passive(selection)==(i==2);
         }
@@ -101,9 +101,12 @@ class TrainingScreen extends Screen {
         }
         button(162,172,133,18,"주무기 순환",()->send(10));
         if(seen.sect()==0&&client.player.isCreative()){
-            for(int i=0;i<(seen.school()==5?1:2);i++){
-                int sect=seen.school()==5?9:seen.school()+4*i;
-                button(12,141+i*22,122,19,Wuxia.SECTS[sect]+" 입문",()->send(19+sect));
+            int i=0;
+            for(int n=1;n<Wuxia.SECTS.length;n++){
+                if(Wuxia.lineage(n)!=seen.school())continue;
+                int sect=n;
+                button(12+i%2*73,140+i/2*21,71,19,Wuxia.SECTS[sect],()->send(19+sect));
+                i++;
             }
         }
     }
@@ -205,7 +208,7 @@ class TrainingScreen extends Screen {
             line(d,"나침반으로 사부 탐색",15,145,GOLD);
             if(seen.school()!=5)line(d,"잠행 시 다른 문파",15,159,MUTED);
         }else if(seen.sect()!=0){
-            int id=14+2*seen.sect();
+            int id=Arts.secret(seen.sect());
             line(d,Arts.get(id).name(),15,147,JADE);line(d,Arts.get(id+1).name(),15,162,VIOLET);
         }else line(d,"입문은 한 번만 가능",15,186,GOLD);
         for(int i=0;i<5;i++){

@@ -183,3 +183,7 @@ from alchemy import generate as generate_alchemy
 generate_alchemy(R,asset,data,png)
 from regions import generate as generate_regions
 generate_regions()
+from wonders import generate as generate_wonders
+generate_wonders()
+from arsenal import generate as generate_arsenal
+generate_arsenal()

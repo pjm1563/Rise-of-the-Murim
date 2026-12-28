@@ -41,9 +41,19 @@ public final class Gear extends Item {
     }
     static Spec weapon(String k,String kind){
         return switch(k){
+            case "black_iron_greatsword" -> new Spec(1,11,.88,.08,1.85,0,6,2,20,78,15,false,false);
+            case "sundering_sword" -> new Spec(1,10,1.05,.11,1.8,0,4,1,18,63,12,false,false);
+            case "glacier_dragon_sword" -> new Spec(1,8,1.72,.16,1.75,.04,0,0,14,46,9,false,true);
+            case "brahma_bell" -> new Spec(4,4,1.5,.08,1.6,0,0,1,14,52,7,false,false);
+            case "venom_dagger" -> new Spec(4,6,1.95,.17,1.65,.04,0,0,9,30,7,false,false);
+            case "shadow_dart" -> new Spec(4,4,2.2,.17,1.7,.06,0,0,9,22,6,false,false);
+            case "soul_launcher" -> new Spec(4,3,2.35,.12,1.65,.04,0,0,11,27,5,false,false);
+            case "crescent_saber" -> new Spec(2,8,1.52,.13,1.85,.03,2,0,14,54,10,false,false);
+            case "flowing_sword" -> new Spec(1,7,1.94,.13,1.65,.07,0,0,12,43,8,false,false);
+            case "twin_swords" -> new Spec(1,6,2.22,.21,1.75,.06,0,0,12,30,7,false,false);
             case "dagger" -> new Spec(4,6,1.85,.13,1.65,.03,0,0,11,24,9,false,false);
             case "shuriken" -> new Spec(4,3,2.5,.12,1.6,.07,0,0,4,10,4,false,false);
-            case "fire_talisman","ice_talisman","lightning_talisman","binding_talisman","detonation_talisman","healing_talisman" -> TalismanType.byKey(k).spec();
+            case "formation_talisman","thunderstrike_talisman","fire_talisman","ice_talisman","lightning_talisman","binding_talisman","detonation_talisman","healing_talisman" -> TalismanType.byKey(k).spec();
             case "thunder_talisman" -> new Spec(5,3,1.7,.1,1.55,0,0,0,10,36,7,false,false);
             case "ward_talisman" -> new Spec(5,3.5,1.6,.08,1.5,0,0,1,14,80,6,false,false);
             case "moonfall_sword" -> new Spec(1,7,1.75,.14,1.7,.04,0,0,13,46,6.5f,false,true);
@@ -104,7 +114,7 @@ public final class Gear extends Item {
         return switch(g.technique){
             case dagger->-.39f;
             case shuriken->.42f;
-            case fire_talisman,ice_talisman,lightning_talisman,binding_talisman,detonation_talisman,healing_talisman->(TalismanType.byKey(g.key).ordinal()-2.5f)*.13f;
+            case formation_talisman,thunderstrike_talisman,fire_talisman,ice_talisman,lightning_talisman,binding_talisman,detonation_talisman,healing_talisman->(TalismanType.byKey(g.key).ordinal()-2.5f)*.13f;
             case wooden_sword,traveler_staff,flying_dart,iron_knuckle->0;
             case plum_blossom_sword,lotus_dart,vajra_knuckle,blood_demon_saber->.32f;
             case xuanming_sword,heaven_net_needle,ice_soul_knuckle,black_moon_saber->-.31f;
@@ -194,6 +204,9 @@ public final class Gear extends Item {
             lines.add(Text.literal("§aY 또는 허공 우클릭 · 투척   §6대상·블록 우클릭 · 부착"));
         if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
     }
+    @Override public boolean hasGlint(ItemStack stack){
+        return key.equals("black_water_fang")||key.equals("poison_skill_slab")||key.equals("tang_medal")||super.hasGlint(stack);
+    }
     @Override public TypedActionResult<ItemStack> use(World w,PlayerEntity user,Hand hand){
         var stack=user.getStackInHand(hand);
         if(hand!=Hand.MAIN_HAND||kind.equals("material")||kind.equals("charm"))return TypedActionResult.pass(stack);
@@ -268,6 +281,11 @@ public final class Gear extends Item {
         if(kind.equals("manual")){
             if(!Manual.learn(p,this,stack))return;
         }else switch(key){
+            case "poison_skill_slab"->{
+                if(d.school!=4){msg(p,"§e암기 계열 전용 석판입니다.");return;}
+                give(p,"jade_rain_manual");
+            }
+            case "tang_medal"->{d.contribution+=5;msg(p,"§6사천당가 공훈 · 공헌도 +5");}
             case "encounter_scroll"->{
                 if(!Combat.ready(p,s,d.scrollEnd,0)||!Hint.request(p,0))return;
                 d.scrollEnd=now+200;

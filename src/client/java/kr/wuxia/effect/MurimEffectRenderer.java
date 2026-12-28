@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import kr.wuxia.Wuxia;
+import kr.wuxia.Gear;
+import static kr.wuxia.effect.MurimEffectType.*;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -93,13 +95,64 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         if(fade<=0)return;
         float spin=form.spin*t;
         m.push();
+        if(type==SKILL_SONIC){
+            aim(m,e);
+            for(int i=0;i<4;i++){
+                float a=t*1.35f-i*.115f;
+                if(a<0||a>1)continue;
+                m.push();m.translate(0,0,a*e.scale());
+                float radius=.18f+a*e.scale()*.65f;
+                tile(m,out,5,color,radius,radius);
+                tile(m,out,6,color,radius*.92f,radius*.92f);
+                m.pop();
+            }
+            m.pop();return;
+        }
+        if(!e.seal().isEmpty()&&form!=Form.MARK){
+            aim(m,e);
+            boolean fan=type==SKILL_BARRAGE;
+            boolean paper=type==TALISMAN_FLIGHT;
+            boolean array=paper&&(e.seal().isOf(Gear.item("formation_talisman"))||e.seal().isOf(Gear.item("thunderstrike_talisman")));
+            int n=fan?4:array?2:0;
+            float time=e.getWorld().getTime()%360+delta;
+            for(int i=-n;i<=n;i++){
+                m.push();
+                boolean scroll=paper||fan&&i%3==1;
+                float lateral=i*(fan?.29f:.4f);
+                m.translate(lateral,fan?.5*Math.sin(i*2.15+e.getYaw()):.52*lateral*lateral,-.38f*lateral*lateral+t*.88f);
+                if(scroll){
+                    m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(time*17+40*i));
+                    m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(time*9+i*25));
+                    tile(m,out,1,color,.34f,.34f);
+                }else{
+                    m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+                    tile(m,out,2,color,.11f,.64f);
+                    if(type==THROW_SHURIKEN)m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(time*66));
+                }
+                float scale=scroll?.57f:fan?.42f:.62f;
+                m.scale(scale,scale,scale);
+                var mesh=scroll&&fan?Gear.item("binding_talisman").getDefaultStack():e.seal();
+                net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(mesh,
+                    net.minecraft.client.render.model.json.ModelTransformationMode.NONE,LIGHT,OverlayTexture.DEFAULT_UV,m,out,e.getWorld(),e.getId());
+                m.pop();
+            }
+            m.pop();return;
+        }
         m.scale(size,size,size);
         switch(form){
             case ARC,SWEEP->{
                 aim(m,e);
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-62));
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin-45));
+                if(type==SLASH_HEAVY||type==SLASH_SUNDER)tile(m,out,0,(color&0xff000000)|0x443936,.67f,.61f);
+                if(type==SLASH_CRESCENT)m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(78));
+                if(type==SLASH_SILK||type==SLASH_RIVER)for(int i=1;i<=5;i++){
+                    m.push();m.translate(-.067*i,.023*i,.09*Math.sin(i*1.1+spin*.05));
+                    m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-12*i));
+                    tile(m,out,0,(color&0xffffff)|0x50000000,.59f,.43f);m.pop();
+                }
                 tile(m,out,0,color,.61f,.55f);
+                if(type==SLASH_CRESCENT)tile(m,out,0,(color&0xff000000)|0xffeeee,.58f,.52f);
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(49));
                 tile(m,out,0,color,.53f,.38f);
             }
@@ -120,6 +173,8 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
                     tile(m,out,6,color,.32f,.32f);
                     int marks=switch(type){
+                        case TALISMAN_FORMATION->9;
+                        case TALISMAN_STRIKE->5;
                         case TALISMAN_FIRE->3;
                         case TALISMAN_ICE->6;
                         case TALISMAN_THUNDER->5;
@@ -154,7 +209,10 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 }
             }
             case MARK->{
-                aim(m,e);
+                if(type==SKILL_RELIC){
+                    m.translate(0,.1*Math.sin(t*6.283),0);
+                    m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t*360));
+                }else aim(m,e);
                 if(!e.seal().isEmpty()){
                     m.push();
                     float paper=.68f/size;

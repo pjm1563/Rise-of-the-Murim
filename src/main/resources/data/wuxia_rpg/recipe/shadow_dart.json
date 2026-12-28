@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"I":{"item":"minecraft:iron_ingot"},"L":{"item":"minecraft:leather"},"N":{"item":"minecraft:iron_nugget"}},"pattern":[" I ","INI"," L "],"result":{"id":"wuxia_rpg:shadow_dart","count":1}}

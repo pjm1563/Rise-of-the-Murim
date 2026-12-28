@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:stick"},"W":{"item":"wuxia_rpg:white_jade"}},"pattern":["I I","IWI","S S"],"result":{"id":"wuxia_rpg:twin_swords","count":1}}

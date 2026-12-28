@@ -79,7 +79,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
             count++;
         }
-        ctx.assertTrue(count==38,"all sites");
+        ctx.assertTrue(count==46,"all sites");
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -227,7 +227,7 @@ public class Checks implements FabricGameTest {
             System.out.println("DAMAGE_OK "+g.key+" "+delta);
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
-        ctx.assertTrue(tested==35,"all weapons");
+        ctx.assertTrue(tested==45,"all weapons");
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
@@ -254,8 +254,9 @@ public class Checks implements FabricGameTest {
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Sect"));
         p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
         var s=Wuxia.get(p);var d=s.data;
-        for(int sect=1;sect<=9;sect++){
-            int school=Wuxia.lineage(sect),book=14+2*sect;
+        for(int sect=1;sect<=12;sect++){
+            int school=Wuxia.lineage(sect),book=Arts.secret(sect);
+            p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
             d.school=school;d.sect=0;d.books=(1L<<Arts.foundation(school))|(3L<<book);d.slots=0;
             ctx.assertTrue(!d.equip(0,book)&&d.join(sect)&&d.equip(0,book)&&d.equip(2,book+1),"sect "+sect);
             p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item(Wuxia.START[school]).getDefaultStack());
@@ -679,7 +680,7 @@ public class Checks implements FabricGameTest {
                 }
             }
         }
-        ctx.assertTrue(kits.size()==13&&weapons==41&&pills==21&&pages.size()==180,"contents "+weapons+" "+pills+" "+pages.size());
+        ctx.assertTrue(kits.size()==13&&weapons==53&&pills==21&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
         var commands=w.getServer().getCommandManager();
         commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
@@ -825,7 +826,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==147,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==168,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

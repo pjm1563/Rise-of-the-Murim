@@ -15,11 +15,11 @@ import net.minecraft.text.Text;
 import static kr.wuxia.Wuxia.*;
 
 public record Manual(int art,int grade) {
-    public static final int COUNT=36;
+    public static final int COUNT=42;
     public static final String[] NAMES={"§f일반","§b희귀","§d에픽","§6전설","§c신화"};
     private static final int[] BONUS={0,10,25,45,75};
     private static final Codec<Manual> CODEC=RecordCodecBuilder.create(i->i.group(
-        Codec.intRange(0,35).fieldOf("art").forGetter(Manual::art),
+        Codec.intRange(0,COUNT-1).fieldOf("art").forGetter(Manual::art),
         Codec.intRange(0,4).fieldOf("grade").forGetter(Manual::grade)).apply(i,Manual::new));
     public static final ComponentType<Manual> DATA=ComponentType.<Manual>builder().codec(CODEC)
         .packetCodec(PacketCodec.tuple(PacketCodecs.VAR_INT,Manual::art,PacketCodecs.VAR_INT,Manual::grade,Manual::new)).build();
@@ -70,7 +70,7 @@ public record Manual(int art,int grade) {
         var m=stack.getOrDefault(DATA,new Manual(expected,0));
         if(m.art!=expected||!stack.isOf(book)||stack.isEmpty()||d.school==0)return false;
         int n=expected==0?Arts.foundation(d.school):expected;
-        if(n>=16&&n<=33&&Arts.sect(n)!=d.sect){msg(p,"§e"+SECTS[Arts.sect(n)]+" 전용 비급입니다.");return false;}
+        if(Arts.sect(n)!=0&&Arts.sect(n)!=d.sect){msg(p,"§e"+SECTS[Arts.sect(n)]+" 전용 비급입니다.");return false;}
         if((n<=4&&n!=d.school)||(n==34&&d.school!=5)||(n>=10&&n!=34&&!Arts.matches(n,d.school))){
             msg(p,"§c다른 계열의 비급입니다.");return false;
         }

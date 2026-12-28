@@ -19,8 +19,8 @@ import net.minecraft.world.World;
 
 public final class Wuxia implements ModInitializer {
     public static Identifier id(String name){return Identifier.of("wuxia_rpg",name);}
-    public static final String[] SECTS={"무소속","화산파","마교","소림사","당가","북해빙궁","풍운도문","개방","오독교","무당파"};
-    public static int lineage(int sect){return sect==9?5:sect==0?0:1+(sect-1)%4;}
+    public static final String[] SECTS={"무소속","화산파","마교","소림사","사천당가","북해빙궁","풍운도문","개방","오독교","무당파","벽력당","모용세가","천음사"};
+    public static int lineage(int sect){return sect==12?4:sect>=10?1:sect==9?5:sect==0?0:1+(sect-1)%4;}
     static final String[] START={"","wooden_sword","broad_saber","iron_knuckle","flying_dart","thunder_talisman"};
     static final String[] MANUAL={"","plum_sword_art_manual","black_moon_slash_manual","vajra_fist_manual","heaven_mountain_dart_manual","tao_manual"};
     static final Map<UUID,Session> ONLINE=new HashMap<>();
@@ -35,6 +35,8 @@ public final class Wuxia implements ModInitializer {
         final Profile data;
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
+        long torrentEnd,counterEnd,trainingEnd,lastHeavy;
+        int heavyBeat;
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
         int trader=-1;
         boolean debug;
@@ -63,6 +65,7 @@ public final class Wuxia implements ModInitializer {
         }
         void step(ServerPlayerEntity p,long now){
             Elixir.step(p);
+            if(now%20==0)Wonders.nearby(p,this);
             for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
             if(seal!=null&&!seal.tick(p))seal=null;
             if(p.isOnGround())extra=0;
@@ -82,7 +85,7 @@ public final class Wuxia implements ModInitializer {
             int phase=p.age+p.getId();
             if(phase%20==0 && data.school!=0){
                 data.spirit(data.spirit+1+(data.has(6)?1:0)+(data.passive()==33?2:0)+(meditating?4:0));
-                data.energy(data.qi+1+(data.has(5)?1:0)+((data.blessings&4)!=0?1:0)+(data.passive()==8?1:0)+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
+                data.energy(data.qi+1+(data.has(5)?1:0)+((data.blessings&4)!=0?1:0)+(data.passive()==41?2:data.passive()==8?1:0)+Profile.tier(data.skills,1)+(meditating?6:0)+(data.sect==2?1:0));
                 if((data.books&32)!=0&&p.isTouchingWater()&&p.isSprinting()&&!p.isSubmergedInWater()){
                     p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DOLPHINS_GRACE,30,0,false,false));
                 }
@@ -140,7 +143,7 @@ public final class Wuxia implements ModInitializer {
         else if(action==15)Combat.cast(p,Combat.PALM);
         else if(action==16||action==17)Arts.cast(p,s,action-16);
         else if(action==18&&!p.isUsingItem()&&!p.isSleeping()&&p.getMainHandStack().getItem() instanceof Gear g&&g.spec!=null)Combat.cast(p,g.spec);
-        else if(action>=20&&action<=28&&p.isCreative())enter(p,action-19,p.getBlockPos());
+        else if(action>=20&&action<=31&&p.isCreative())enter(p,action-19,p.getBlockPos());
         else if(action>=32&&action<140){
             if(!s.data.equip((action-32)/36,(action-32)%36))return;
             s.sound.play(p,p.getPos(),ModSounds.JADE,1.15f);
@@ -149,7 +152,11 @@ public final class Wuxia implements ModInitializer {
             if(!s.data.pick((1<<(pair/8))|(1<<(pair%8))))return;
             Gear.restore(p,s.data);
             MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,2);
+        }else if(action>=236&&action<254){
+            if(!s.data.equip((action-236)/6,36+(action-236)%6))return;
+            s.dirty=true;
         }else if(action==204)Gear.drawTraits(p);
+        else if(action>=228&&action<236)Hint.request(p,Wonders.FIRST+action-228);
         else if(action>=220&&action<227)Market.purchase(p,action-220);
         else if(action>=210&&action<210+Market.routes())Hint.tradingRoute(p,action-210);
         else if(action>=206&&action<=208)Hint.request(p,16+action-206);
@@ -158,19 +165,20 @@ public final class Wuxia implements ModInitializer {
     }
     static boolean enter(ServerPlayerEntity p,int school,BlockPos pos){
         var s=get(p);
-        if(school>0&&school<=9&&s.data.sect==0&&lineage(school)==s.data.school&&!s.data.hasSpace(Hint.POINTS[school])){
+        if(school>0&&school<=12&&s.data.sect==0&&lineage(school)==s.data.school&&!s.data.hasSpace(Hint.POINTS[school>=10?Wonders.FIRST+school-9:school])){
             msg(p,"§e지도 공간이 부족합니다. /delhome 으로 거점을 삭제하세요.");return false;
         }
-        if(school<=0||school>9||!s.data.join(school)){
+        if(school<=0||school>12||!s.data.join(school)){
             msg(p,s.data.sect!=0?"§e이미 문파에 입문했습니다.":"§c선택한 무공 계열과 일치해야 합니다.");return false;
         }
         ItemStack robe=new ItemStack(Gear.item("sect_robe"));
-        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school==9?0:lineage(school)));
+        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school==9?0:school==10?2:school==12?3:lineage(school)));
         robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,Text.literal(SECTS[school]+" 제식 도포"));
         p.getInventory().offerOrDrop(robe);
-        if(!p.isCreative()||!pos.equals(p.getBlockPos()))mark(p,Hint.POINTS[school],pos);
+        if(!p.isCreative()||!pos.equals(p.getBlockPos()))mark(p,Hint.POINTS[school>=10?Wonders.FIRST+school-9:school],pos);
         if(school==9)give(p,"ward_talisman");
-        give(p,Arts.get(14+2*school).item());give(p,Arts.get(15+2*school).item());
+        if(school>=10)give(p,switch(school){case 10->"sundering_sword";case 11->"glacier_dragon_sword";default->"brahma_bell";});
+        give(p,Arts.get(Arts.secret(school)).item());give(p,Arts.get(Arts.secret(school)+1).item());
         s.dirty=true;
         msg(p,"§6✦ "+SECTS[school]+" 입문을 축하합니다!");
         MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,1.6);
@@ -191,11 +199,14 @@ public final class Wuxia implements ModInitializer {
             if(entity instanceof ServerPlayerEntity p){
                 if(src.getAttacker() instanceof ServerPlayerEntity a && Social.allies(a,p))return false;
                 get(p).meditating=false;
+                if(Arts.counter(p,src.getAttacker()))return false;
                 if(Combat.guard(p,src,amount))return false;
             }
             return true;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity,src)->{
+            if(entity instanceof Actors.Enemy serpent&&serpent.is("black_water_serpent"))
+                kr.wuxia.effect.MurimEffectManager.spawn(kr.wuxia.effect.MurimEffectType.SKILL_MIASMA,entity.getWorld(),entity.getPos(),0,0,3.2);
             if(entity instanceof Actors.Enemy mob && src.getAttacker() instanceof ServerPlayerEntity p)
                 Social.reward(p,mob.boss());
         });

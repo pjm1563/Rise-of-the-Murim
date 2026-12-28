@@ -68,7 +68,7 @@ def compact_pretty(m):
 def catalog():
     rows=dict(line.split('\t') for line in (BASE/'catalog.tsv').read_text('utf8').splitlines())
     rows.update({k:'block' for k in BLOCKS})
-    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==150,'Missing registration')
+    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==171,'Missing registration')
     return rows
 
 def models():

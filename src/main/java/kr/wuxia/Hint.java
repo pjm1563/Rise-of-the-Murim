@@ -15,7 +15,8 @@ import static kr.wuxia.Wuxia.*;
 final class Hint {
     static final String[] POINTS={"ancient_tomb","huashan_sect","demonic_citadel","shaolin_temple","tang_manor",
         "ice_cavern","cloud_pavilion","bamboo_grotto","demon_palace","wudang_peak","imperial_guard","north_palace","south_port","ancient_immortal_ruins","celestial_isle","abyssal_demonic_realm","spirit_mountain","cliff_edge","training_cave",
-        "plum_market","pine_village","red_dune_village","bamboo_village","moon_harbor","huashan_village","demon_village","ice_palace_village","central_village"};
+        "plum_market","pine_village","red_dune_village","bamboo_village","moon_harbor","huashan_village","demon_village","ice_palace_village","central_village","millennial_cavern","golden_vault","north_sanctuary","cloud_range",
+        "venom_grove","wudang_summit","orchard_hamlet","jianghu_fortress"};
     static void tradingRoute(ServerPlayerEntity p,int index){
         request(p,Market.FIRST_SITE+index);
     }
@@ -33,14 +34,14 @@ final class Hint {
         Search(int index,boolean scroll,BlockPos origin,ServerWorld world){
             this.index=index;this.scroll=scroll;this.origin=origin;
             int district=index-Market.FIRST_SITE-Market.TOWNS.length;
-            region=district<0?null:Region.ALL[district];
+            region=district<0||district>=Region.ALL.length?null:Region.ALL[district];
             var key=id(POINTS[index]);
             tag=TagKey.of(RegistryKeys.STRUCTURE,key);
             var set=world.getRegistryManager().get(RegistryKeys.STRUCTURE_SET).get(key);
             spread=set!=null&&set.placement() instanceof RandomSpreadStructurePlacement s?s:null;
             spacing=spread==null?0:spread.getSpacing()*16;
         }
-        boolean more(){return spacing>0&&tested<(region==null?81:9409);}
+        boolean more(){return spacing>0&&tested<(region==null?(index>=Wonders.FIRST?441:81):9409);}
         private boolean possible(ServerWorld world,BlockPos origin){
             if(spread==null)return true;
             var chunk=spread.getStartChunk(world.getSeed(),origin.getX()>>4,origin.getZ()>>4);
@@ -96,7 +97,7 @@ final class Hint {
         int dx=pos.getX()-p.getBlockX(),dz=pos.getZ()-p.getBlockZ();
         if(dx==0&&dz==0){msg(p,"§b✦ 바로 이곳에서 기운이 느껴집니다.");return;}
         String dir=(dz==0?"":dz<0?"북":"남")+(dx==0?"":dx<0?"서":"동");
-        msg(p,"§b✦ "+(n>=Market.FIRST_SITE?Market.name(n-Market.FIRST_SITE):n>=1&&n<=9?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
+        msg(p,"§b✦ "+(n>=Wonders.FIRST?Wonders.NAMES[n-Wonders.FIRST]:n>=Market.FIRST_SITE?Market.name(n-Market.FIRST_SITE):n>=1&&n<=9?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
     }
     static void pump(MinecraftServer server){
         if(queue.isEmpty())return;

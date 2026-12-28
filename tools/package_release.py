@@ -6,7 +6,7 @@ from export_models import models
 root=Path(__file__).resolve().parents[1]
 release=root/'release'
 release.mkdir(exist_ok=True)
-tag='1.21.1-0.8.0'
+tag='1.21.1-0.9.0'
 jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
 asset='assets/wuxia_rpg/'
 data='data/wuxia_rpg/'
@@ -19,7 +19,7 @@ with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
-    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.8.0' and meta['entrypoints']=={
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.9.0' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
     for entry in meta['mixins']:
@@ -29,19 +29,19 @@ with zipfile.ZipFile(jar) as z:
             key=cfg['package'].replace('.','/')+'/'+mixin
             verify(key+'.class' in names,key)
             if mixin!='MotionPlayerMixin':verify(key in mappings and mappings[key],key+' missing production mappings')
-    verify(len(rows)==147,'catalog')
+    verify(len(rows)==168,'catalog')
     for key in rows:verify(asset+'models/item/'+key+'.json' in names,key)
     verified=list(models())
-    verify(len(verified)==150,'expected 150 complete item models')
+    verify(len(verified)==171,'expected 171 complete item models')
     for file in (root/'src/main/resources/assets/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.png','.json'):
             key=file.relative_to(root/'src/main/resources').as_posix()
             verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',7),('textures/entity/',13),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',7),('textures/entity/',14),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('recipe/',32),('advancement/recipes/',32),('loot_table/entities/',6),('structure/',38),('worldgen/biome/',4),('worldgen/template_pool/',38),
-                         ('worldgen/structure/',38),('worldgen/structure_set/',38)]:
+    for prefix,count in [('recipe/',44),('advancement/recipes/',44),('loot_table/entities/',7),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
+                         ('worldgen/structure/',46),('worldgen/structure_set/',46)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
     for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:
         verify('kr/wuxia/effect/'+cls+'.class' in names,cls)

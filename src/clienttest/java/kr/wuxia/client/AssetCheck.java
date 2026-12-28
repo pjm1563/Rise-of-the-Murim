@@ -30,26 +30,28 @@ public final class AssetCheck implements ClientModInitializer {
         }
         Display(){
             super(Text.literal("Wuxia"));
-            sheets=new ItemStack[5][];
+            sheets=new ItemStack[6][];
             sheets[0]=Registries.ITEM.stream().filter(i->Registries.ITEM.getId(i).getNamespace().equals("wuxia_rpg"))
                 .map(ItemStack::new).sorted(Comparator.comparingInt(Display::category)).toArray(ItemStack[]::new);
             for(int k=1;k<=4;k++){
                 int cat=k-1;
                 sheets[k]=Arrays.stream(sheets[0]).filter(s->category(s)==cat).toArray(ItemStack[]::new);
-                if(sheets[k].length>49)throw new AssertionError("too many items");
+                if(sheets[k].length>64)throw new AssertionError("too many items");
             }
+            sheets[5]=java.util.stream.Stream.of("black_iron_greatsword","shadow_dart","soul_launcher","formation_talisman","crescent_saber","flowing_sword")
+                .map(k->Gear.item(k).getDefaultStack()).toArray(ItemStack[]::new);
         }
         @Override public void render(DrawContext d,int mouseX,int mouseY,float delta){
             d.fill(0,0,width,height,0xff11202b);
             if(page>=sheets.length)return;
             ItemStack[] pieces=sheets[page];
-            int cols=page==0?13:7,rows=page==0?12:7;
+            int cols=page==0?15:page==5?3:8,rows=page==0?12:page==5?2:8;
             float s=Math.min((width-6f)/cols,(height-6f)/rows);
             for(int i=0;i<pieces.length;i++){
                 var m=d.getMatrices();
                 m.push();m.translate((width-cols*s)/2+s*(i%cols),(height-rows*s)/2+s*(i/cols),0);
                 m.scale(s/20,s/20,1);
-                d.fill(0,0,19,19,0xff253646);
+                if(page!=5)d.fill(0,0,19,19,0xff253646);
                 d.drawItem(pieces[i],2,2);m.pop();
             }
             if(++frames==6){
@@ -114,7 +116,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=150)throw new AssertionError("models "+count);
+            if(count!=171)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });

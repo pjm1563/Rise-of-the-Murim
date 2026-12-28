@@ -55,8 +55,8 @@ public enum Elixir {
     static boolean blood(ServerPlayerEntity p){return p.hasStatusEffect(BLOOD.effect);}
     static float amplify(ServerPlayerEntity p,MurimEffectType type,float damage){
         boolean elemental=switch(type){
-            case SLASH_DRAGON,SLASH_SUN,SKILL_PALM,SKILL_EMBER,TALISMAN_FIRE->p.hasStatusEffect(SOLAR.effect);
-            case SLASH_FROST,SLASH_MOON,SLASH_ICE_FIST,SKILL_GLACIER,SKILL_SNOW,TALISMAN_ICE->p.hasStatusEffect(FROST.effect);
+            case SKILL_FLASH,SLASH_SUNDER,SLASH_DRAGON,SLASH_SUN,SKILL_PALM,SKILL_EMBER,TALISMAN_FIRE->p.hasStatusEffect(SOLAR.effect);
+            case SLASH_GLACIAL,SLASH_RIVER,SLASH_FROST,SLASH_MOON,SLASH_ICE_FIST,SKILL_GLACIER,SKILL_SNOW,TALISMAN_ICE->p.hasStatusEffect(FROST.effect);
             default->false;
         };
         return damage*(elemental?1.3f:1f)*(blood(p)?1.35f:1f);

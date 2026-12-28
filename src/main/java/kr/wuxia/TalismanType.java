@@ -24,7 +24,9 @@ public enum TalismanType {
     LIGHTNING(TALISMAN_THUNDER,3,16,1,13,15,60),
     BINDING(TALISMAN_BIND,2.5,4,4,3,14,68),
     DETONATION(TALISMAN_DETONATE,4,15,3,5,18,78),
-    HEALING(TALISMAN_HEAL,4,4,1,8,16,90);
+    HEALING(TALISMAN_HEAL,4,4,1,8,16,90),
+    FORMATION(TALISMAN_FORMATION,4.5,6,3,4,17,80),
+    THUNDERSTRIKE(TALISMAN_STRIKE,3.5,10,2,8,18,80);
 
     final MurimEffectType fx;
     final double radius;
@@ -125,7 +127,7 @@ public enum TalismanType {
             double r=type.radius;
             Vec3d base=target==null?center:center.add(0,-target.getHeight()*.5,0);
             MurimEffectManager.spawn(type.fx,w,base,yaw,0,r*2);
-            if(type==LIGHTNING)MurimEffectManager.spawn(TALISMAN_THUNDER_BOLT,w,center.add(0,1.6,0),yaw,90,2.4);
+            if(type==LIGHTNING||type==THUNDERSTRIKE)MurimEffectManager.spawn(TALISMAN_THUNDER_BOLT,w,center.add(0,1.6,0),yaw,90,2.4);
             if(type==DETONATION)MurimEffectManager.spawn(SLASH_CRITICAL,w,center,yaw,0,2.15);
             Practice.area(p,center,r,r,180);
             int hits=0;
@@ -140,8 +142,8 @@ public enum TalismanType {
                     switch(type){
                         case FIRE->e.setOnFireFor(4);
                         case ICE->{e.setFrozenTicks(Math.max(120,e.getFrozenTicks()));slow(e,60,8);}
-                        case LIGHTNING->{slow(e,32,5);weak(e,80);}
-                        case BINDING->{slow(e,36,8);weak(e,50);}
+                        case LIGHTNING,THUNDERSTRIKE->{slow(e,32,5);weak(e,80);}
+                        case BINDING,FORMATION->{slow(e,36,8);weak(e,50);}
                         default->{}
                     }
                 }

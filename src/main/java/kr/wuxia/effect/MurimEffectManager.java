@@ -28,7 +28,7 @@ public final class MurimEffectManager {
             ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Double.isFinite(scale)||scale<=0)return false;
         var entity=new MurimEffectEntity(ENTITY,world);
         entity.configure(type,Math.clamp((float)scale,.025f,24f));
-        if(type==MurimEffectType.TALISMAN_ATTACH&&!item.isEmpty())entity.pin(item,anchor,life);
+        if(!item.isEmpty())entity.pin(item,anchor,life);
         entity.refreshPositionAndAngles(pos.x,pos.y,pos.z,yaw,pitch);
         return world.spawnEntity(entity);
     }

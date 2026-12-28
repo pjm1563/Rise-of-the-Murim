@@ -133,21 +133,32 @@ public final class WuxiaClient implements ClientModInitializer {
             }
         });
         Actors.FRIENDS.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Friend>(c,k)));
-        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Enemy>(c,k)));
+        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->k.equals("black_water_serpent")?new SerpentRenderer(c):new Human<Actors.Enemy>(c,k)));
         Clothes.register();
     }
     static class Human<T extends net.minecraft.entity.mob.MobEntity> extends MobEntityRenderer<T,BipedEntityModel<T>> {
         final Identifier skin;
         Human(net.minecraft.client.render.entity.EntityRendererFactory.Context c,String key){
-            super(c,new BipedEntityModel<>(c.getPart(EntityModelLayers.ZOMBIE)),.45f);
+            super(c,new BipedEntityModel<T>(c.getPart(EntityModelLayers.ZOMBIE)){
+                @Override public void setAngles(T e,float limb,float speed,float age,float head,float pitch){
+                    super.setAngles(e,limb,speed,age,head,pitch);
+                    if(e.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))){
+                        float beat=(float)Math.sin((e.getWorld().getTime()%100+age-e.age)*Math.PI/50);
+                        rightArm.pitch=-1.24f-beat*.6f;rightArm.yaw=-.25f+beat*.72f;
+                        leftArm.pitch=-.82f+beat*.45f;leftArm.roll=-.84f;
+                        body.yaw=beat*.23f;
+                    }
+                }
+            },.45f);
+            addFeature(new net.minecraft.client.render.entity.feature.HeldItemFeatureRenderer<>(this,c.getHeldItemRenderer()));
             skin=Wuxia.id("textures/entity/"+key+".png");
         }
-        @Override public Identifier getTexture(T entity){return skin;}
+        @Override public Identifier getTexture(T entity){return entity.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))?Wuxia.id("textures/entity/ice_disciple.png"):skin;}
     }
     static final class Choose extends Screen {
         Choose(){super(Text.literal("첫 무공을 선택하세요"));}
         @Override protected void init(){
-            String[] names={"검법  ·  화산파 / 북해빙궁","도법  ·  마교 / 풍운도문","권법  ·  소림사 / 개방","암기  ·  당가 / 오독교","부적술  ·  무당파"};
+            String[] names={"검법 · 화산 / 북해 / 벽력 / 모용","도법  ·  마교 / 풍운도문","권법  ·  소림사 / 개방","암기 · 당가 / 오독교 / 천음사","부적술  ·  무당파"};
             for(int i=0;i<5;i++){
                 int n=i+1;
                 addDrawableChild(new Ink.Button(width/2-94,height/2-58+24*i,188,20,names[i],()->{send(n==5?19:n);close();}));
