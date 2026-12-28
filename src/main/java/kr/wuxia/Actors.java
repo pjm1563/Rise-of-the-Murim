@@ -61,6 +61,7 @@ public final class Actors {
         @Override public boolean canHit(){return school<210&&super.canHit();}
         @Override public void tick(){
             super.tick();
+            if(school>=210&&!isInvisible())setInvisible(true);
             if(school>=210&&school<218&&age%24==0&&getWorld() instanceof ServerWorld w&&w.getClosestPlayer(this,48)!=null){
                 var pos=getPos().add(0,.65,0);
                 if(school==211)MurimEffectManager.spawn(SKILL_RELIC,w,pos,0,0,1.8,Gear.item("sword_flight_manual").getDefaultStack(),-1,24);
@@ -77,7 +78,7 @@ public final class Actors {
             return false;
         }
         @Override public void writeCustomDataToNbt(NbtCompound n){super.writeCustomDataToNbt(n);n.putInt("School",school);}
-        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");}
+        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");if(school>=210){setInvisible(true);setNoGravity(true);noClip=true;}}
         @Override protected ActionResult interactMob(PlayerEntity user,Hand hand){
             if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
                 if(school>=200)return ActionResult.PASS;

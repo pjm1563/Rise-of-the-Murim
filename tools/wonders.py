@@ -91,6 +91,11 @@ class Site:
             for side in (-1,1):
                 for step in range(4):b(23+side*(2+step%2),2+step,23,'oxidized_copper')
                 b(23+side*2,5,24,'gilded_blackstone')
+            for side in (-1,1):
+                b(23+side*2,5,25,'oxidized_copper')
+                b(23+side*2,5,26,'polished_blackstone_wall')
+                b(23+side*2,6,24,'lightning_rod')
+                b(23+side*2,5,23,'shroomlight')
             for x in (18,23,28):
                 box(x-1,1,28,x+1,1,29,'cyan_carpet');b(x,1,27,'lectern')
             self.relic(23,1,31)
@@ -150,8 +155,11 @@ class Site:
                             xx=x+(d if a[0]==c[0] else 0);zz=z+(d if a[1]==c[1] else 0)
                             b(xx,y,zz,'spruce_planks');box(xx,y+1,zz,xx,y+3,zz,'air')
                             if d:b(xx,y+1,zz,'dark_oak_fence')
+                box(7,1,45,9,28,46,'air')
+                box(8,25,42,8,25,44,'spruce_planks')
+                box(8,26,42,8,28,45,'air')
                 for n in range(25):
-                    b(8,n+1,43,'ladder');b(8,n+1,44,'stone_bricks')
+                    b(8,n+1,44,'stone_bricks');b(8,n+1,45,'ladder@south')
                 self.relic(8,34,10)
                 self.mob(38,39,8,'sect_master_npc',12,'천음사 방장')
             else:
@@ -166,6 +174,7 @@ class Site:
                     for z in range(14,32,2):self.tree(x,22,z,4+(x*z)%8)
                 self.mob(23,22,13,'sect_master_npc',9,'무당파 장문인')
                 self.relic(23,22,16)
+                box(22,1,42,24,25,45,'air')
                 for y in range(1,23):
                     b(23,y,41,'stone_bricks');b(23,y,42,'ladder@south')
         elif i==4:
@@ -177,11 +186,13 @@ class Site:
                     if z%4==0:box(x-2,1,z+2,x+2,1,z+2,'dark_oak_log');b(x,2,z+2,'shroomlight')
             for x in range(15,32):
                 for z in range(15,32):
-                    if hypot(x-23,z-23)<7:b(x,0,z,'water');b(x,1,z,'lily_pad' if (x*3+z)%17==0 else 'air')
+                    if hypot(x-23,z-23)<7:
+                        b(x,0,z,'dark_prismarine');b(x,1,z,'water')
+                        if (x*3+z)%17==0:b(x,2,z,'lily_pad')
             box(14,0,14,32,0,14,'dark_oak_log')
             for n in range(4):
                 for x,z in [(14+n,26+n),(28+n,14+n)]:b(x,1,z,'shroomlight');b(x,2,z,'brown_mushroom')
-            self.mob(23,1,23,'black_water_serpent')
+            self.mob(23,2,23,'black_water_serpent')
             self.relic(23,1,32)
         elif i==6:
             box(0,0,0,46,0,46,'grass_block');box(1,1,1,45,9,45,'air')

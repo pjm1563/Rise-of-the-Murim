@@ -41,11 +41,17 @@ final class Hint {
             spread=set!=null&&set.placement() instanceof RandomSpreadStructurePlacement s?s:null;
             spacing=spread==null?0:spread.getSpacing()*16;
         }
-        boolean more(){return spacing>0&&tested<(region==null?(index>=Wonders.FIRST?441:81):9409);}
+        boolean more(){return spacing>0&&tested<(region==null?(index>=Wonders.FIRST?1681:81):9409);}
         private boolean possible(ServerWorld world,BlockPos origin){
             if(spread==null)return true;
             var chunk=spread.getStartChunk(world.getSeed(),origin.getX()>>4,origin.getZ()>>4);
             int x=chunk.getCenterX(),z=chunk.getCenterZ();
+            if(index>=Wonders.FIRST){
+                var biomes=TagKey.of(RegistryKeys.BIOME,id(POINTS[index]));
+                for(int dx=-24;dx<=24;dx+=24)for(int dz=-24;dz<=24;dz+=24)
+                    if(world.getGeneratorStoredBiome((x+dx)>>2,index==Wonders.FIRST?6:24,(z+dz)>>2).isIn(biomes))return true;
+                return false;
+            }
             if(world.getGeneratorStoredBiome(x>>2,24,z>>2).matchesKey(region.key))return true;
             for(int dx=-17;dx<=17;dx+=34)for(int dz=-17;dz<=17;dz+=34){
                 if(world.getGeneratorStoredBiome((x+dx)>>2,24,(z+dz)>>2).matchesKey(region.key))return true;
@@ -53,7 +59,7 @@ final class Hint {
             return false;
         }
         BlockPos scan(ServerWorld world){
-            if(region==null)return world.locateStructure(tag,next(),0,false);
+            if(region==null&&index<Wonders.FIRST)return world.locateStructure(tag,next(),0,false);
             long start=System.nanoTime();
             for(int i=0;i<64&&more();i++){
                 var candidate=next();
