@@ -79,7 +79,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
             count++;
         }
-        ctx.assertTrue(count==29,"all sites");
+        ctx.assertTrue(count==34,"all sites");
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -312,6 +312,90 @@ public class Checks implements FabricGameTest {
         var regs=ctx.getWorld().getRegistryManager();
         ctx.assertTrue(Profile.read(d.writeNbt(new NbtCompound(),regs),regs).spots.size()==65,"return roundtrip");
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void trade(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Buyer"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var inv=p.getInventory();
+        int total=0;
+        for(int region=0;region<Market.TOWNS.length;region++)for(boolean forge:new boolean[]{false,true}){
+            var npc=Actors.FRIENDS.get(forge?"blacksmith_npc":"wuxia_merchant_npc").create(w);
+            npc.school=101+region;npc.setPosition(p.getPos().add(0,0,2));w.spawnEntity(npc);
+            Market.open(p,npc,forge);
+            var offers=Market.offers(region,forge);
+            ctx.assertTrue(!Market.purchase(p,7)&&!Market.purchase(p,-1),"bad index");
+            for(int i=0;i<offers.size();i++){
+                var row=offers.get(i);
+                var currency=Gear.item(row.currency());
+                inv.clear();
+                ctx.assertTrue(!Market.purchase(p,i),"insufficient funds");
+                inv.setStack(1,new net.minecraft.item.ItemStack(currency,row.price()+1));
+                npc.setPosition(p.getPos().add(0,0,8));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()+1,"out of reach");
+                npc.setPosition(p.getPos().add(0,0,2));
+                ctx.assertTrue(Market.purchase(p,i)&&inv.count(currency)==1&&inv.count(Gear.item(row.item()))==1,row.item());
+                total++;
+            }
+            npc.discard();
+        }
+        ctx.assertTrue(total==70,"regional price lists");
+        System.out.println("TRADE_OK "+total);
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void wildChests(TestContext ctx){
+        var w=ctx.getWorld();
+        var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+            .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,net.minecraft.util.math.Vec3d.ZERO)
+            .build(net.minecraft.loot.context.LootContextTypes.CHEST);
+        var names=new java.util.TreeSet<>(WildLoot.CAVES);
+        names.addAll(WildLoot.WILD);names.add("village/village_plains_house");
+        for(String name:names){
+            var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,net.minecraft.util.Identifier.ofVanilla("chests/"+name));
+            var loot=w.getServer().getReloadableRegistries().getLootTable(key);
+            int pills=0,manuals=0,coins=0,vanilla=0;
+            for(int seed=1;seed<=400;seed++){
+                for(var stack:loot.generateLoot(params,(long)seed)){
+                    var id=Registries.ITEM.getId(stack.getItem());
+                    if(!id.getNamespace().equals("wuxia_rpg")){vanilla++;continue;}
+                    switch(id.getPath()){
+                        case "clear_mind_pill","immortal_elixir","dragon_blood_pill","immortal_pill"->pills++;
+                        case "basic_qi_manual","martial_manual","step_swiftness_manual"->manuals++;
+                        case "copper_coin"->{coins++;ctx.assertTrue(stack.getCount()>=2&&stack.getCount()<=6,"coins");}
+                        default->ctx.assertTrue(false,"unexpected loot "+id);
+                    }
+                }
+            }
+            System.out.println("CHEST_OK "+name+" "+pills+" "+manuals+" "+coins+" "+vanilla);
+            boolean cave=WildLoot.CAVES.contains(name);
+            ctx.assertTrue(vanilla>0,"vanilla items "+name);
+            if(name.startsWith("village/"))ctx.assertTrue(pills+manuals+coins==0,"unmodified control");
+            else ctx.assertTrue(Math.abs(pills-(cave?72:48))<35&&Math.abs(manuals-(cave?100:72))<40&&Math.abs(coins-160)<50,name);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void crafting(TestContext ctx){
+        var w=ctx.getWorld();
+        String[] names={"wooden_sword","iron_wuxia_sword","broad_saber","traveler_staff","white_flower_spear",
+            "iron_knuckle","flying_dart","thunder_talisman","ward_talisman"};
+        String[] grids={"  P P ST ","  I I SL "," II IIS  ","  S S ST ","  I STS  ","NNNILI   ","  N N F  "," R CAC T "," G TAT R "};
+        var ids="PSINTLFRACG";
+        var materials="oak_planks stick iron_ingot iron_nugget string leather feather redstone paper copper_ingot gold_nugget".split(" ");
+        for(int i=0;i<names.length;i++){
+            var stacks=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+            for(char letter:grids[i].toCharArray()){
+                stacks.add(letter==' '?net.minecraft.item.ItemStack.EMPTY:Registries.ITEM.get(
+                    net.minecraft.util.Identifier.ofVanilla(materials[ids.indexOf(letter)])).getDefaultStack());
+            }
+            var input=net.minecraft.recipe.input.CraftingRecipeInput.create(3,3,stacks);
+            var result=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,input,w).orElseThrow();
+            ctx.assertTrue(result.id().equals(Wuxia.id(names[i]))&&result.value().craft(input,w.getRegistryManager()).isOf(Gear.item(names[i])),names[i]);
+            System.out.println("CRAFT_OK "+names[i]);
+        }
+        ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void registries(TestContext ctx){

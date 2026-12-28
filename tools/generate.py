@@ -168,6 +168,8 @@ for k,tip in {'constitution_ticket':'우클릭 · 5장으로 체질 5개 중 둘
               'thunder_talisman':'뇌전 두 갈래 · 약화','ward_talisman':'근접 결계 · 밀치기와 저항'}.items():
     ko['tip.wuxia_rpg.'+k]=tip
 asset('lang/ko_kr',ko);asset('lang/en_us',en)
+from recipes import generate as generate_recipes
+generate_recipes(data)
 from sites_data import generate
 generate(D,data,put)
 from armory import generate as generate_armory

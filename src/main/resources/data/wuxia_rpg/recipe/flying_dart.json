@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"F":{"item":"minecraft:feather"},"N":{"item":"minecraft:iron_nugget"}},"pattern":["  N"," N ","F  "],"result":{"id":"wuxia_rpg:flying_dart","count":1}}
