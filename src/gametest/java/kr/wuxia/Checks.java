@@ -490,6 +490,8 @@ public class Checks implements FabricGameTest {
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Reader"));
         var d=Wuxia.get(p).data;d.school=1;d.books=2;
         int[] percent={100,110,125,145,175};
+        ctx.assertTrue(Profile.dashCost(0,0,0,4)==Profile.dashCost(0)&&
+            Profile.dashCost(0,9<<12,0,4)==Profile.dashCost(0)-7,"equipped dash grade");
         for(int i=0;i<5;i++){
             var stack=Manual.stack("snow_arc_manual",i);
             var data=stack.encode(w.getRegistryManager());
@@ -522,7 +524,11 @@ public class Checks implements FabricGameTest {
             }
         }
         ctx.assertTrue(kits.size()==13&&weapons==41&&pills==11&&pages.size()==180,"contents "+weapons+" "+pills+" "+pages.size());
-        ctx.assertTrue(Practice.grant(p)==1,"grant");
+        var commands=w.getServer().getCommandManager();
+        commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
+        ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
+        commands.executeWithPrefix(p.getCommandSource().withLevel(2),"murim testall");
+        ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==13,"operator grant");
         int filled=(int)p.getInventory().main.stream().filter(st->!st.isEmpty()).count();
         ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+13,"full inventory");
         System.out.println("MANUAL_OK "+pages.size()+" KITS "+kits.size());

@@ -25,6 +25,8 @@ def check(root):
         palette=dict(re.findall(r'^    (\w+)\("[^"]+",[\d.,]+,([A-Z_]+),Effect\.',techniques.read_text(encoding='utf8'),re.M))
         arts='SNOW EMBER ROAR RAIN SPRING IRON BLOSSOMS SCYTHE CHIME BARRAGE GLACIER TORNADO DRAGON FOG ARRAY PALM'.split()
         expected={(i,palette[a[i][0]] if i<33 or 49<=i<57 else 'THROW_SHURIKEN' if i==57 else 'SKILL_SNOW' if i>=58 else 'SKILL_'+arts[i-33]) for i in range(63)}
+        bounds=set(map(int,re.findall(r'BOUNDS (\d+)',actor)))
+        assert {49,53,58}<=bounds,bounds
         hp={int(i):list(map(float,(melee,skill,life,shield))) for i,melee,skill,life,shield in
             re.findall(r'HP_CHECK (\d+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)',actor)}
         assert hp.keys()==set(range(49,63)),hp

@@ -320,7 +320,7 @@ public final class Gear extends Item {
                 s.lastCombo=clock(p);
                 if(++s.combo==3){s.combo=0;if(s.data.passive()==29)s.data.energy(s.data.qi+4);target.takeKnockback(.8,p.getX()-target.getX(),p.getZ()-target.getZ());Wire.cue(p,form(stack));}
             }
-            Practice.report(p,"@"+key,technique.fx,target,target instanceof Actors.Friend?s.melee:s.before-Practice.health(target),false);
+            Practice.report(p,"@"+key,spec.type<=2?technique.fx:s.critical?SLASH_CRITICAL:SLASH_SPARK,target,target instanceof Actors.Friend?s.melee:s.before-Practice.health(target),false);
             Combat.success(p,target,s.melee,s.critical,spec);
         }
         return true;

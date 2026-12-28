@@ -11,6 +11,7 @@ import net.minecraft.util.math.Box;
 final class HitboxView {
     private record Trace(Wire.Bounds shape,long expires){}
     private static final ArrayDeque<Trace> samples=new ArrayDeque<>();
+    static boolean active(){return !samples.isEmpty();}
     static void clear(){samples.clear();}
     static void register(){
         ClientPlayNetworking.registerGlobalReceiver(Wire.Bounds.ID,(v,c)->{

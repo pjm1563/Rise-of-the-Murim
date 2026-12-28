@@ -35,7 +35,10 @@ public final class Profile extends PersistentState {
     }
     int slots;
     int passive(){return Arts.at(slots,2);}
-    int dashCost(){return Math.max(1,dashCost(skills)-(passive()==9?3:0)-(has(4)?3:0)-grade(9));}
+    public static int dashCost(int skills,int slots,int traits,int grade){
+        return Math.max(1,dashCost(skills)-(Arts.at(slots,2)==9?3+grade:0)-((traits&16)!=0?3:0));
+    }
+    int dashCost(){return dashCost(skills,slots,traits,grade(9));}
     boolean equip(int slot,int book){
         if(slot<0||slot>2||school==0)return false;
         if(book!=0&&(!Arts.unlocked(book,school,sect,books)||(slot==2)!=Arts.passive(book)))return false;

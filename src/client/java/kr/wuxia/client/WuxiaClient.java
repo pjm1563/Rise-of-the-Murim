@@ -32,7 +32,7 @@ public final class WuxiaClient implements ClientModInitializer {
     static String time(int ticks){int t=(ticks+1)/2;return t==0?"준비":t/10+"."+t%10+"초";}
     static void refresh(){
         var v=snapshot;if(v==null)return;
-        int dashCost=Profile.dashCost(v.skills())-(Arts.at(v.slots(),2)==9?3:0)-((v.traits()&16)!=0?3:0);
+        int dashCost=Profile.dashCost(v.skills(),v.slots(),v.traits(),grades[9]);
         label=weapon.getBoundKeyLocalizedText().getString()+" "+v.cost()+(Options.hideTimers?"":" "+time(cooldown))+
             "   "+dash.getBoundKeyLocalizedText().getString()+" "+dashCost+(Options.hideTimers?"":" "+time(move));
     }
@@ -60,7 +60,7 @@ public final class WuxiaClient implements ClientModInitializer {
     @Override public void onInitializeClient(){
         HitboxView.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
-            if(v.values().length==Manual.COUNT)grades=v.values();
+            if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });
         EntityRendererRegistry.register(kr.wuxia.effect.MurimEffectManager.ENTITY,kr.wuxia.effect.MurimEffectRenderer::new);
         Options.load();settings=key("settings",GLFW.GLFW_KEY_O);

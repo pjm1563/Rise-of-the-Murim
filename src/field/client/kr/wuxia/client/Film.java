@@ -57,7 +57,7 @@ public final class Film implements ClientModInitializer {
     private static String shot="";
     private static final java.util.Set<String> rendered=new java.util.HashSet<>();
     public static void report(String text){
-        if(index>=49&&text.contains(" | "))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
+        if(index>=49&&text.contains("|"))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
     }
     public static void effect(String type){
         if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
@@ -113,6 +113,7 @@ public final class Film implements ClientModInitializer {
             }
             if(camera||index<0||index>=100)return;
             tick++;
+            if(HitboxView.active()&&rendered.add("bounds "+index))System.out.println("BOUNDS "+index);
             boolean arm=index<33||index>=49&&index<57;
             if(tick==4&&(index==49||index==53||index==58))c.getNetworkHandler().sendChatCommand("murim hitbox on");
             if(tick==4&&(index==50||index==54||index==59))c.getNetworkHandler().sendChatCommand("murim hitbox off");
