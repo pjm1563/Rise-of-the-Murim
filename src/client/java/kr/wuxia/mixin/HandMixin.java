@@ -14,6 +14,39 @@ import static kr.wuxia.Wire.Motion.*;
 
 @Mixin(HeldItemRenderer.class)
 abstract class HandMixin {
+    @Inject(method="renderFirstPersonItem",at=@At("HEAD"),cancellable=true)
+    private void wuxia$heavy(AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,float swing,ItemStack stack,
+                             float equip,MatrixStack m,VertexConsumerProvider out,int light,CallbackInfo ci){
+        if(hand!=Hand.MAIN_HAND||kr.wuxia.Gear.form(stack)!=HEAVY||!p.getMainHandStack().isOf(stack.getItem())||
+            !p.getOffHandStack().isEmpty()||p.isInvisible())return;
+        var track=((MotionTrack.Owner)p).wuxia$track();
+        int kind=track.sample(p,delta,swing);
+        if(kind==0||kind==READ||kind==DRINK)return;
+        var client=net.minecraft.client.MinecraftClient.getInstance();
+        if(!(client.getEntityRenderDispatcher().getRenderer(p) instanceof net.minecraft.client.render.entity.PlayerEntityRenderer renderer))return;
+        int sign=p.getMainArm()==Arm.RIGHT?1:-1;
+        boolean guard=kind==MotionTrack.GUARD||kind==PARRY;
+        float yaw=sign*track.twist;
+        float lift=-(track.pitch+1.02f);
+        var hilt=new org.joml.Vector3f(sign*.14f+.47f*yaw,-.28f+lift*.13f,-.64f-track.reach*.38f);
+        var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.33f-yaw*1.57f)
+            .rotateX(-.73f+lift*.93f).rotateY(sign*.54f);
+        for(int arm:new int[]{sign,-sign}){
+            var grip=new org.joml.Vector3f(0,arm==sign?.02f:-.205f,0).rotate(rotation).add(hilt);
+            var direction=new org.joml.Vector3f(grip).sub(arm*.52f,-.58f,.05f);
+            m.push();m.translate(grip.x,grip.y,grip.z);
+            m.multiply(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0,1,0),new org.joml.Vector3f(direction).normalize()));
+            m.scale(1,direction.length()+.12f,1);
+            m.translate(arm*.375f,-.727f,0);
+            if(arm==1)renderer.renderRightArm(m,out,light,p);else renderer.renderLeftArm(m,out,light,p);
+            m.pop();
+        }
+        m.push();m.translate(hilt.x,hilt.y,hilt.z);m.multiply(rotation);
+        client.getItemRenderer().renderItem(stack,net.minecraft.client.render.model.json.ModelTransformationMode.NONE,light,
+            net.minecraft.client.render.OverlayTexture.DEFAULT_UV,m,out,p.getWorld(),p.getId());
+        m.pop();
+        ci.cancel();
+    }
     @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true,ordinal=3)
     private float wuxia$steady(float equip,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
                                float swing,ItemStack stack,float original,MatrixStack matrices,VertexConsumerProvider vertices,int light){
@@ -36,10 +69,10 @@ abstract class HandMixin {
         if(kind==0 || (kind!=READ && kind!=DRINK && stack.getItem()!=p.getMainHandStack().getItem()))return;
         int side=p.getMainArm()==Arm.RIGHT?1:-1;
         boolean blocking=kind==MotionTrack.GUARD||kind==PARRY;
-        float x=blocking?-.37f*a.weight:-.21f*a.yaw;
+        float x=kind==SIGIL?.45f*a.yaw:blocking?-.37f*a.weight:-.21f*a.yaw;
         float y=blocking?.23f*a.weight:(kind==DRINK||kind==READ?.32f*a.weight:-.1f*a.pitch);
         matrices.translate(side*x,y,-a.reach*.65f);
-        float rx=(kind==DRINK?.62f:-.43f)*a.pitch,ry=-side*.55f*a.yaw,rz=side*(blocking?.94f*a.weight:.73f*a.roll);
+        float rx=(kind==DRINK?.62f:-.43f)*a.pitch,ry=-side*(kind==SIGIL?1.08f:.55f)*a.yaw,rz=side*(blocking?.94f*a.weight:.73f*a.roll);
         matrices.peek().getPositionMatrix().rotateXYZ(rx,ry,rz);
         matrices.peek().getNormalMatrix().rotateXYZ(rx,ry,rz);
     }

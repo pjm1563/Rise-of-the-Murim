@@ -10,7 +10,7 @@ public final class Wire {
     private Wire(){}
     public record Motion(int actor,int kind,int prop) implements CustomPayload {
         public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12,
-            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31,PRESS=32;
+            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31,PRESS=32,HEAVY=33,BACKSWING=34,DOWNCUT=35,UPCUT=36,SILK=37,TWIN=38,BELL=39,LAUNCHER=40;
         public static final Id<Motion> ID=new Id<>(Wuxia.id("motion"));
         public static final PacketCodec<RegistryByteBuf,Motion> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.actor);b.writeByte(v.kind);

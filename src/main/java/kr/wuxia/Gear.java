@@ -103,6 +103,12 @@ public final class Gear extends Item {
     }
     public static int form(ItemStack stack){
         if(!(stack.getItem() instanceof Gear g))return 0;
+        if(g.key.equals("black_iron_greatsword")||g.key.equals("sundering_sword"))return Wire.Motion.HEAVY;
+        if(g.key.equals("crescent_saber"))return Wire.Motion.UPCUT;
+        if(g.key.equals("flowing_sword"))return Wire.Motion.SILK;
+        if(g.key.equals("twin_swords"))return Wire.Motion.TWIN;
+        if(g.key.equals("brahma_bell"))return Wire.Motion.BELL;
+        if(g.key.equals("soul_launcher"))return Wire.Motion.LAUNCHER;
         if(g.key.endsWith("_spear"))return Wire.Motion.SPEAR;
         if(g.key.endsWith("_glaive"))return Wire.Motion.GLAIVE;
         if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken")||g.key.equals("shuriken"))return Wire.Motion.STAR;
@@ -340,6 +346,12 @@ public final class Gear extends Item {
         if(attacker instanceof ServerPlayerEntity p && spec!=null){
             if(spec.type()<=2)MurimEffectManager.spawn(technique.fx,p.getWorld(),p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.5)),p.getYaw(),p.getPitch(),1.35);
             var s=get(p);
+            if(form(stack)==Wire.Motion.HEAVY){
+                if(clock(p)-s.lastHeavy>42)s.heavyBeat=0;
+                s.lastHeavy=clock(p);
+                Wire.cue(p,Wire.Motion.HEAVY+s.heavyBeat);
+                s.heavyBeat=(s.heavyBeat+1)%3;
+            }
             if(spec.type==3){
                 if(clock(p)-s.lastCombo>40)s.combo=0;
                 s.lastCombo=clock(p);

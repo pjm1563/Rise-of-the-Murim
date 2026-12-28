@@ -155,7 +155,7 @@ public final class Arts {
             a.cue==ROAR?.65f:a.cue==RAIN?1.45f:1f);
     }
     static boolean counter(ServerPlayerEntity p,net.minecraft.entity.Entity attacker){
-        var s=get(p);
+        var s=Wuxia.get(p);
         if(s.counterEnd<=clock(p)||!(attacker instanceof HostileEntity e)||p.squaredDistanceTo(e)>25||
                 !p.canSee(e)||!(p.getMainHandStack().getItem() instanceof Gear g)||g.spec==null||g.spec.type()!=1)return false;
         s.counterEnd=0;

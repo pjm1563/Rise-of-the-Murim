@@ -35,7 +35,7 @@ public final class Wuxia implements ModInitializer {
         final Profile data;
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
-        long torrentEnd,counterEnd,trainingEnd,lastHeavy;
+        long counterEnd,trainingEnd,lastHeavy;
         int heavyBeat;
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
         int trader=-1;
