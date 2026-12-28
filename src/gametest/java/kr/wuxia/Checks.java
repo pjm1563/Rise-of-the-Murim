@@ -485,6 +485,65 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void directSeal(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Sealer"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var hand=net.minecraft.util.Hand.MAIN_HAND;
+        var s=Wuxia.get(p);var d=s.data;
+        var g=(Gear)Gear.item("binding_talisman");
+        p.setStackInHand(hand,g.getDefaultStack());
+        d.school=5;d.spirit(40);
+        var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+        mob.setAiDisabled(true);mob.setPosition(p.getPos().add(0,0,2.6));w.spawnEntity(mob);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"locked school");
+        d.books=1L<<34;
+        p.setSneaking(true);
+        ctx.assertTrue(TalismanType.onBody(p,hand,mob)==net.minecraft.util.ActionResult.PASS,"guard");
+        p.setSneaking(false);
+        TalismanType.onBody(p,net.minecraft.util.Hand.OFF_HAND,mob);
+        ctx.assertTrue(s.seal==null,"offhand");
+        mob.setPosition(p.getPos().add(0,0,7));
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"out of reach");
+        mob.setPosition(p.getPos().add(0,0,2.6));
+        var pos=p.getBlockPos().add(0,1,1);
+        w.setBlockState(pos,net.minecraft.block.Blocks.STONE.getDefaultState());
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"target behind wall");
+        var ray=w.raycast(new net.minecraft.world.RaycastContext(p.getEyePos(),pos.toCenterPos(),
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.NONE,p));
+        var forged=new net.minecraft.util.hit.BlockHitResult(ray.getPos(),ray.getSide().getOpposite(),pos,false);
+        TalismanType.onBlock(p,hand,forged);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"wrong face");
+        TalismanType.onBlock(p,hand,ray);
+        ctx.assertTrue(s.seal!=null&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"direct wall");
+        var original=s.seal;
+        Combat.cast(p,g.spec);TalismanType.onBlock(p,hand,ray);
+        ctx.assertTrue(s.seal==original&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"shared cooldown");
+        for(int t=0;t<4;t++)s.seal.tick(p);
+        ctx.assertTrue(mob.getHealth()==mob.getMaxHealth(),"closed wall");
+        w.setBlockState(pos,net.minecraft.block.Blocks.AIR.getDefaultState());
+        s.seal=null;d.attackEnd=0;d.spirit(0);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null,"empty spirit");
+        d.spirit(40);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal!=null&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"direct target");
+        var marks=w.getEntitiesByClass(kr.wuxia.effect.MurimEffectEntity.class,mob.getBoundingBox().expand(.8),e->e.seal().isOf(g));
+        ctx.assertTrue(!marks.isEmpty(),"paper model");
+        var mark=marks.getFirst();double old=mark.getX();
+        mob.setPosition(mob.getPos().add(1,0,0));mark.tick();
+        ctx.assertTrue(Math.abs(mark.getX()-old-1)<.01,"paper follows target");
+        for(int t=0;t<4;t++)s.seal.tick(p);
+        ctx.assertTrue(mob.getHealth()<mob.getMaxHealth(),"binding damage");
+        mob.discard();mark.tick();ctx.assertTrue(mark.isRemoved(),"anchor cleanup");
+        s.seal=null;
+        System.out.println("DIRECT_OK wall body tracking cooldown guard");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void gradedManuals(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Reader"));
