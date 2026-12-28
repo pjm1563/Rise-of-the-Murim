@@ -160,7 +160,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                     float paper=.68f/size;
                     m.scale(paper,paper,paper);
                     net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(e.seal(),
-                        net.minecraft.item.ModelTransformationMode.NONE,LIGHT,OverlayTexture.DEFAULT_UV,m,out,e.getWorld(),e.getId());
+                        net.minecraft.client.render.model.json.ModelTransformationMode.NONE,LIGHT,OverlayTexture.DEFAULT_UV,m,out,e.getWorld(),e.getId());
                     m.pop();
                     m.translate(0,0,.04f/size);
                 }
