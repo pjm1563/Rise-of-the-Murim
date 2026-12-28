@@ -9,7 +9,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 public final class Wire {
     private Wire(){}
     public record Motion(int actor,int kind,int prop) implements CustomPayload {
-        public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12;
+        public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12,
+            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31;
         public static final Id<Motion> ID=new Id<>(Wuxia.id("motion"));
         public static final PacketCodec<RegistryByteBuf,Motion> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.actor);b.writeByte(v.kind);
@@ -33,15 +34,43 @@ public final class Wire {
         public static final PacketCodec<RegistryByteBuf,Input> CODEC=PacketCodec.of((v,b)->b.writeByte(v.action),b->new Input(b.readUnsignedByte()));
         public Id<Input> getId(){return ID;}
     }
-    public record Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags) implements CustomPayload {
+    public record Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags,long books,int slots,int spirit,int spiritMax,int blessings,int choices,int traits) implements CustomPayload {
+        public Hud(int qi,int max,int xp,int school,int sect,int attack,int move,int cost,int flags){
+            this(qi,max,xp,school,sect,attack,move,cost,flags,0,0,40,40,0,0,0);
+        }
         public int skills(){return (flags>>1)&63;}
         public static final Id<Hud> ID=new Id<>(Wuxia.id("hud"));
         public static final PacketCodec<RegistryByteBuf,Hud> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.qi);b.writeVarInt(v.max);b.writeVarInt(v.xp);b.writeByte(v.school);b.writeByte(v.sect);
-            b.writeVarInt(v.attack);b.writeVarInt(v.move);b.writeByte(v.cost);b.writeByte(v.flags);
+            b.writeVarInt(v.attack);b.writeVarInt(v.move);b.writeByte(v.cost);b.writeByte(v.flags);b.writeVarLong(v.books);b.writeVarInt(v.slots);
+            b.writeByte(v.spirit);b.writeByte(v.spiritMax);b.writeByte(v.blessings);b.writeByte(v.choices);b.writeByte(v.traits);
         },b->new Hud(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),
-                      b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte()));
+                      b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),b.readVarLong(),b.readVarInt(),
+                      b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()));
         public Id<Hud> getId(){return ID;}
+    }
+    public record Ranks(byte[] values) implements CustomPayload {
+        public static final Id<Ranks> ID=new Id<>(Wuxia.id("ranks"));
+        static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->b.writeByteArray(v.values),b->new Ranks(b.readByteArray(Manual.COUNT)));
+        public Id<Ranks> getId(){return ID;}
+    }
+    public record Bounds(net.minecraft.util.math.Box box,float yaw,float arc,int style) implements CustomPayload {
+        public static final Id<Bounds> ID=new Id<>(Wuxia.id("bounds"));
+        static final PacketCodec<RegistryByteBuf,Bounds> CODEC=PacketCodec.of((v,b)->{
+            var q=v.box;
+            b.writeDouble(q.minX);b.writeDouble(q.minY);b.writeDouble(q.minZ);
+            b.writeDouble(q.maxX);b.writeDouble(q.maxY);b.writeDouble(q.maxZ);
+            b.writeFloat(v.yaw);b.writeFloat(v.arc);b.writeInt(v.style);
+        },b->new Bounds(new net.minecraft.util.math.Box(b.readDouble(),b.readDouble(),b.readDouble(),
+            b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readFloat(),b.readInt()));
+        public Id<Bounds> getId(){return ID;}
+    }
+    public record Stall(int region,boolean forge) implements CustomPayload {
+        public static final Id<Stall> ID=new Id<>(Wuxia.id("stall"));
+        static final PacketCodec<RegistryByteBuf,Stall> CODEC=PacketCodec.of((v,b)->{
+            b.writeByte(v.region);b.writeBoolean(v.forge);
+        },b->new Stall(b.readUnsignedByte(),b.readBoolean()));
+        public Id<Stall> getId(){return ID;}
     }
     public record Marker(String key,long pos,boolean remove) implements CustomPayload {
         public static final Id<Marker> ID=new Id<>(Wuxia.id("marker"));
@@ -54,7 +83,10 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
         PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
+        PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ranks.ID,Ranks.CODEC);
+        PayloadTypeRegistry.playS2C().register(Bounds.ID,Bounds.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));
     }
     static void send(ServerPlayerEntity p, CustomPayload payload){

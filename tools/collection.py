@@ -352,6 +352,9 @@ class Form:
         a('중심 먹점',0,3.35,.61,1.01,1.01,.18,0,45)
         a('주문 첫 획',0,1.31,.49,3.37,.43,.28,0)
         a('주문 끝 획',0,-3.59,.49,2.77,.43,.28,0)
+        if k=='constitution_ticket':
+            for j in range(5):a('오행점 '+str(j+1),(j%3-1)*1.2,-.18-1.53*(j//3),.54,.69,.69,.32,5,45)
+            return 'charm','plum'
         if k=='thunder_talisman':
             for j in range(2):a('번개 꺾임 '+str(j+1),0,-j*2,.51+j*.08,.72,2.94,.35,1,-45)
             a('번개 허리',0,-1,.61,2.67,.6,.37,1)
@@ -402,13 +405,46 @@ class Form:
 BOOKS={'basic_qi_manual':'sect','step_swiftness_manual':'qingfeng','tread_snow_no_trace_manual':'qianzhi',
  'sword_flight_manual':'spirit','plum_sword_art_manual':'huashan','black_moon_slash_manual':'iron',
  'heaven_mountain_dart_manual':'tang','vajra_fist_manual':'shaolin','blood_flame_palm_manual':'blood',
- 'martial_manual':'amber','selection_book':'hermit'}
+ 'martial_manual':'amber','selection_book':'hermit',
+ 'snow_arc_manual':'frost','ember_wheel_manual':'meteor','lion_roar_manual':'gold',
+ 'jade_rain_manual':'leaf','spring_breath_manual':'peach','iron_skin_manual':'silver'}
+BOOKS.update({
+ 'plum_rain_manual':'plum',
+ 'plum_heart_manual':'huashan',
+ 'blood_scythe_manual':'blood',
+ 'demon_heart_manual':'demonic',
+ 'vajra_chime_manual':'gold',
+ 'lotus_heart_manual':'shaolin',
+ 'venom_burst_manual':'tang',
+ 'toxin_heart_manual':'leaf',
+ 'glacier_manual':'qianzhi',
+ 'frost_heart_manual':'frost',
+ 'wind_reap_manual':'silver',
+ 'wind_heart_manual':'qingfeng',
+ 'dragon_roar_manual':'amber',
+ 'winding_heart_manual':'copper',
+ 'miasma_manual':'spirit',
+ 'viper_heart_manual':'meteor',
+})
 GLYPHS=[
  [(0,.42,0),(0,-.42,0)], [(-.4,.4,-45),(.26,-.35,-45)], [(-.4,0,45),(.4,0,-45),(0,.62,0)],
  [(0,.48,0),(-.43,-.31,45),(.43,-.31,-45)], [(0,.5,0),(-.49,-.13,-45),(.49,-.13,45),(0,-.52,0)],
  [(-.42,.37,-45),(-.42,-.37,45)], [(-.57,0,-22.5),(0,.3,0),(.57,0,22.5)],
  [(-.47,.26,0),(.47,.26,0),(0,-.47,45)], [(-.4,.21,22.5),(0,-.33,0),(.4,.21,-22.5)],
- [(0,0,45),(0,0,-45)], [(-.42,.1,22.5),(.42,.1,-22.5)]]
+ [(0,0,45),(0,0,-45)], [(-.42,.1,22.5),(.42,.1,-22.5)],
+ [(0,0,0),(0,0,45),(0,0,-45)], [(-.4,.2,22.5),(0,-.4,0),(.4,.2,-22.5)],
+ [(-.5,0,0),(0,.45,45),(.5,0,0)], [(-.54,-.21,-22.5),(0,.33,-22.5),(.54,-.21,-22.5)],
+ [(-.36,.3,45),(.36,.3,-45),(0,-.4,0)], [(-.42,0,0),(.42,0,0),(0,0,45)]]
+
+# Each sect has a pair of mirrored seals with its own central stroke.
+for clan in range(8):
+    for side in (-1,1):
+        GLYPHS.append([(-.52,.16,side*22.5),(0,.52 if clan%2 else -.52,(clan//2-2)*22.5),
+                       (.52,.16,-side*22.5),(0,-.27 if clan%2 else .27,side*45)])
+
+BOOKS.update({'tao_manual':'hermit','thunder_array_manual':'spirit','spirit_heart_manual':'white'})
+GLYPHS.extend([[(0,.44,45),(0,-.44,-45)],[(0,.48,-45),(0,0,45),(0,-.5,-45)],
+               [(-.38,.22,-45),(.38,-.22,-45),(0,0,45)]])
 
 def generate(items,asset,png,wid):
     parents={}

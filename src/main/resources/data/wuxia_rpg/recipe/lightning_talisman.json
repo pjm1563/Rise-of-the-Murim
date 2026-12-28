@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"A":{"item":"minecraft:paper"},"C":{"item":"minecraft:copper_ingot"},"R":{"item":"minecraft:redstone"},"T":{"item":"minecraft:string"}},"pattern":[" C ","TAT"," R "],"result":{"id":"wuxia_rpg:lightning_talisman","count":1}}

@@ -1,7 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.11.8'
 }
-version = '0.3.0'
+version = '0.6.0'
 group = 'kr.wuxia'
 layout.buildDirectory = layout.projectDirectory.dir('out')
 base { archivesName = "Rise-of-the-Murim-1.21.1" }
@@ -30,6 +30,31 @@ loom {
         sourceSet sourceSets.main
         sourceSet sourceSets.client
     }}
+}
+if (project.hasProperty('fieldChecks')) {
+    sourceSets.main.java.srcDir 'src/field/java'
+    sourceSets.client.java.srcDir 'src/field/client'
+    sourceSets.main.resources.srcDir 'src/field/resources'
+    processResources {
+        inputs.property('fieldChecks',true)
+        include 'wuxia_field.mixins.json'
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replace('"kr.wuxia.Wuxia"', '"kr.wuxia.Wuxia","kr.wuxia.Field"')
+                .replace('"kr.wuxia.client.WuxiaClient"', '"kr.wuxia.client.WuxiaClient","kr.wuxia.client.Film"')
+                .replace('"mixins":[','"mixins":[{"config":"wuxia_field.mixins.json","environment":"client"},') }
+        }
+    }
+    tasks.named('jar') { doFirst { throw new GradleException('Never package the field harness') } }
+    // Export the same dev-launch arguments as Loom. Each process gets its own game directory.
+    ['runServer','runClient'].each { run ->
+        tasks.named(run) {
+            onlyIf {
+                def argsList = jvmArguments.get() + [mainClass.get()] + argumentProviders.collectMany { it.asArguments().toList() }
+                project.file("out/${run}.json").text = groovy.json.JsonOutput.toJson(argsList)
+                return false
+            }
+        }
+    }
 }
 if (project.hasProperty('gameChecks')) {
     sourceSets.main.java.srcDir 'src/gametest/java'

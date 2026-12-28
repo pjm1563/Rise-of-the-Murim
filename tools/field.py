@@ -1,0 +1,96 @@
+# Run two Loom clients against a new loopback-only test world.
+import os, json, subprocess, time
+from pathlib import Path
+from imageio_ffmpeg import get_ffmpeg_exe
+
+root=Path('out/field').resolve()
+root.mkdir(exist_ok=False)
+processes={}
+gallery=os.getenv('MURIM_GALLERY')=='true'
+tour=gallery or os.getenv('MURIM_TOUR')=='true'
+def start(name,side,flags,extra):
+    args=json.loads(Path('out/run'+side+'.json').read_text())
+    log=(root/(name+'.log')).open('w')
+    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx2800m' if name=='Swordsman' else '-Xmx1650m',*flags,*args,*extra],
+                                      cwd=root/name,stdout=log,stderr=subprocess.STDOUT)
+def wait_for(names,token,timeout):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
+        for name,proc in processes.items():
+            if proc.poll() is not None and 'FILM_DONE' not in (root/(name+'.log')).read_text(errors='replace'):
+                raise RuntimeError(name+' stopped unexpectedly')
+        time.sleep(2)
+    raise TimeoutError(token)
+def encode(name):
+    lines=[]
+    groups={}
+    for f in (root/name/'frames').glob('*.png'):
+        n,t,_=map(int,f.stem.split('-'))
+        groups.setdefault(n,[]).append((t,f))
+    if not groups:return
+    with (root/(name+'.tsv')).open('w') as info:
+        for n,files in sorted(groups.items()):
+            files.sort()
+            length=3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<100 else 4300 if n<200 else 1650
+            print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
+            for ms in range(0,length,50):
+                lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
+    command=[get_ffmpeg_exe(),'-loglevel','error','-f','image2pipe','-vcodec','png','-r','20','-i','-',
+             '-an','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-crf','17','-movflags','+faststart',str(root/(name+'.mp4'))]
+    with subprocess.Popen(command,stdin=subprocess.PIPE) as proc:
+        for pic in lines:proc.stdin.write(pic.read_bytes())
+        proc.stdin.close()
+        if proc.wait():raise RuntimeError('encoding failed')
+    print(name,len(groups),len(lines))
+try:
+    for name in (['Swordsman'] if tour else ['Swordsman','Witness']):
+        (root/name).mkdir()
+        (root/name/'options.txt').write_text('''version:3955
+enableVsync:false
+graphicsMode:0
+mipmapLevels:0
+biomeBlendRadius:0
+renderDistance:6
+simulationDistance:5
+guiScale:1
+maxFps:30
+clouds:false
+pauseOnLostFocus:false
+entityShadows:true
+particles:0
+tutorialStep:none
+joinedFirstServer:true
+skipMultiplayerWarning:true
+onboardAccessibility:false
+bobView:false
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:2').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
+        if not tour:
+            with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
+        extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
+        start(name,'Client',['-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+              ['--username',name,'--width','640','--height','360',*extra])
+        if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
+    wait_for(list(processes),'FILM_READY',180)
+    wait_for(list(processes),'FILM_DONE',790)
+    host=(root/'Swordsman.log').read_text(errors='replace')
+    if gallery:
+        import re
+        types={int(i):name for i,name in re.findall(r'RESULT (2\d+) (\w+)',host)}
+        seen={(int(i),name) for i,name in re.findall(r'DRAW_FX (2\d+) (\w+)',host)}
+        missing=set(types.items())-seen
+        print('GALLERY',len(types),'missing',missing)
+        if not types or missing:raise RuntimeError('Effect renderer skipped a model')
+    if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
+    if not gallery:
+        from verify_field import check
+        check(root)
+finally:
+    for proc in processes.values():
+        if proc.poll() is None:proc.terminate()
+    for log in root.glob('*.log'):
+        content=log.read_text(errors='replace')
+        for line in content.splitlines():
+            if any(s in line for s in ['NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+        print(log.name,content[-3000:])
+    for name in ['Witness','Swordsman']:encode(name)

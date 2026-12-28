@@ -1,0 +1,43 @@
+name: Murim checks
+on:
+  push:
+    branches: [feature/murim-0.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: "!contains(github.event.head_commit.message, '[field]') || contains(github.event.head_commit.message, '[both]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Build and verify the distributable
+        run: |
+          bash gradlew build
+          python3 tools/package_release.py
+      - name: Server GameTest
+        run: bash gradlew -PgameChecks runGameTest
+      - name: Client models, poses and screens
+        run: |
+          export ALSOFT_DRIVERS=null
+          timeout 240 xvfb-run -a bash gradlew -PclientChecks runClient
+          test -s run/training.png && test -s run/arts.png && test -s run/traits.png
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: murim-checks
+          path: |
+            release/*-0.6.0.jar
+            out/gametest.xml
+            run/*.png
+            run/logs/latest.log
+            run-test/logs/latest.log
+          retention-days: 7

@@ -6,7 +6,7 @@ from export_models import models
 root=Path(__file__).resolve().parents[1]
 release=root/'release'
 release.mkdir(exist_ok=True)
-tag='1.21.1-0.3.0'
+tag='1.21.1-0.6.0'
 jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
 asset='assets/wuxia_rpg/'
 data='data/wuxia_rpg/'
@@ -19,7 +19,7 @@ with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
-    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.3.0' and meta['entrypoints']=={
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.6.0' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
     for entry in meta['mixins']:
@@ -29,34 +29,41 @@ with zipfile.ZipFile(jar) as z:
             key=cfg['package'].replace('.','/')+'/'+mixin
             verify(key+'.class' in names,key)
             if mixin!='MotionPlayerMixin':verify(key in mappings and mappings[key],key+' missing production mappings')
-    verify(len(rows)==96,'catalog')
+    verify(len(rows)==137,'catalog')
     for key in rows:verify(asset+'models/item/'+key+'.json' in names,key)
     verified=list(models())
-    verify(len(verified)==99,'expected 99 complete item models')
+    verify(len(verified)==140,'expected 140 complete item models')
     for file in (root/'src/main/resources/assets/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.png','.json'):
             key=file.relative_to(root/'src/main/resources').as_posix()
             verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',3),('textures/entity/',10),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',3),('textures/entity/',13),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('loot_table/entities/',6),('structure/',25),('worldgen/template_pool/',25),
-                         ('worldgen/structure/',25),('worldgen/structure_set/',25)]:
+    for prefix,count in [('recipe/',17),('advancement/recipes/',17),('loot_table/entities/',6),('structure/',34),('worldgen/template_pool/',34),
+                         ('worldgen/structure/',34),('worldgen/structure_set/',34)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
+    for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:
+        verify('kr/wuxia/effect/'+cls+'.class' in names,cls)
+    verify(asset+'effect/core.json' in names,'Blockbench model')
     for n in names:
         if n=='META-INF/jars/'+api_name:continue
         verify(not n.endswith(('.java','.jar','.py','.wav','.dat','.log','.psd')) and
-               'AssetCheck' not in n and '/Checks' not in n,n)
+               'AssetCheck' not in n and '/Checks' not in n and not n.startswith(('kr/wuxia/Field','kr/wuxia/client/Film')) and 'ProbeMixin' not in n,n)
         b=z.read(n)
         if n.endswith('.json'):json.loads(b)
         if n.endswith('.class'):verify(b[:4]==bytes.fromhex('cafebabe') and int.from_bytes(b[6:8])==65,n)
         if n.endswith('.nbt'):verify(gzip.decompress(b)[0]==10,n)
         if n.endswith('.png'):
-            size=(64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
+            size=(256,128) if n.endswith('/effect_atlas.png') else (32,32) if '/entity/effect/' in n else (64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
             verify(struct.unpack('>II',b[16:24])==size,n)
         if n.endswith('.ogg'):
             off=b.index(b'\x01vorbis')
             verify(b.startswith(b'OggS') and b[off+11]==1 and int.from_bytes(b[off+12:off+16],'little')==22050,n)
+    for file in (root/'src/main/resources/data/wuxia_rpg').rglob('*'):
+        if file.is_file() and file.suffix in ('.json','.nbt'):
+            key=file.relative_to(root/'src/main/resources').as_posix()
+            if key in names:verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     for key,info in json.loads(z.read(asset+'sounds.json')).items():
         for locale in ['ko_kr','en_us']:
             verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)

@@ -23,7 +23,7 @@ public final class AssetCheck implements ClientModInitializer {
             if(Gear.style(stack)>0)return 0;
             if(stack.getItem() instanceof ArmorItem)return 1;
             String name=Registries.ITEM.getId(stack.getItem()).getPath();
-            if(name.contains("manual") || name.endsWith("_talisman") || name.endsWith("_pendant")
+            if(name.contains("manual") || name.equals("constitution_ticket") || name.endsWith("_talisman") || name.endsWith("_pendant")
                 || name.endsWith("_block") || name.equals("spirit_bell") || name.equals("lightness_charm")
                 || name.equals("selection_book") || name.equals("sect_compass") || name.equals("encounter_scroll"))return 2;
             return 3;
@@ -36,14 +36,14 @@ public final class AssetCheck implements ClientModInitializer {
             for(int k=1;k<=4;k++){
                 int cat=k-1;
                 sheets[k]=Arrays.stream(sheets[0]).filter(s->category(s)==cat).toArray(ItemStack[]::new);
-                if(sheets[k].length>28)throw new AssertionError("too many items");
+                if(sheets[k].length>49)throw new AssertionError("too many items");
             }
         }
         @Override public void render(DrawContext d,int mouseX,int mouseY,float delta){
             d.fill(0,0,width,height,0xff11202b);
             if(page>=sheets.length)return;
             ItemStack[] pieces=sheets[page];
-            int cols=page==0?11:7,rows=page==0?9:4;
+            int cols=page==0?12:7,rows=page==0?12:7;
             float s=Math.min((width-6f)/cols,(height-6f)/rows);
             for(int i=0;i<pieces.length;i++){
                 var m=d.getMatrices();
@@ -65,16 +65,17 @@ public final class AssetCheck implements ClientModInitializer {
     }
     static final class Preview extends TrainingScreen {
         int frames;
-        final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10);
+        final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10,0x3ffffL,10|(14<<6)|(17<<12),32,60,1,31,0);
         @Override public void tick(){update(data,18,26);}
         @Override public void render(DrawContext d,int mx,int my,float delta){
             super.render(d,mx,my,delta);
             if(++frames!=6)return;
-            if(!buttons[0].active||!buttons[2].active||progress<=0)throw new AssertionError("training state");
+            if(page==0&&(!buttons[0].active||!buttons[2].active||progress<=0))throw new AssertionError("training state");
             d.draw();
             try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
-                pic.writeTo(java.nio.file.Path.of("training.png"));
+                pic.writeTo(java.nio.file.Path.of(page==0?"training.png":page==1?"arts.png":"traits.png"));
             }catch(java.io.IOException e){throw new AssertionError(e);}
+            if(page!=3){frames=0;switchPage(page==0?1:3);return;}
             System.out.println("TRAINING_OK");client.scheduleStop();
         }
     }
@@ -88,11 +89,17 @@ public final class AssetCheck implements ClientModInitializer {
                 for(String style:new String[]{"huashan_set","shaolin_set","tang_set","demonic_set","hermit_set","sect_robe","qianzhi_boots","qingfeng_boots"})
                     Clothes.bake(slot,style);
             var track=new MotionTrack();
-            for(int i=1;i<=kr.wuxia.Wire.Motion.PALM;i++){
+            for(int i=1;i<=kr.wuxia.Wire.Motion.SIGIL;i++){
                 track.pose(i,.35f,true);
                 if(!Float.isFinite(track.pitch)||track.weight<=0)throw new AssertionError("pose "+i);
                 track.pose(i,1,true);
                 if(i<10 && Math.abs(track.weight)>.0001f)throw new AssertionError("reset "+i);
+            }
+            for(int form:new int[]{1,2,3,4,5,13,14,15,31})for(int beat=0;beat<3;beat++){
+                track.combo(form,beat,.47f,1.65f);
+                if(!Float.isFinite(track.pitch+track.yaw+track.roll+track.twist)||track.weight<=0)throw new AssertionError("combo");
+                track.combo(form,beat,1,1.65f);
+                if(Math.abs(track.weight)>.0001f)throw new AssertionError("combo reset");
             }
             int count=0;
             for(var id:Registries.ITEM.getIds()){
@@ -107,7 +114,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=99)throw new AssertionError("models "+count);
+            if(count!=140)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });

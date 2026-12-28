@@ -63,8 +63,39 @@ for k,n,b,kind in [
  ('encounter_scroll','기연 두루마리','paper','special'),('seal_talisman','봉인 해제 부적','paper','special'),
  ('faction_token','세력 공헌패','gold_nugget','material'),('immortal_pill','천년영지 선단','slime_ball','pill'),
  ('immortal_elixir','만년설삼 선단','slime_ball','pill'),('martial_manual','무공 비급서','book','manual'),
- ('selection_book','기초 무공 선택서','book','special'),('sect_compass','문파 나침반','compass','special')]:
+ ('selection_book','기초 무공 선택서','book','special'),('sect_compass','문파 나침반','compass','special'),
+ ('moonfall_sword','월하빙검','diamond_sword','sword'),('sunfire_saber','적양환도','diamond_sword','saber'),
+ ('tiger_knuckle','백호권갑','iron_ingot','fist'),('lotus_dart','벽련비표','arrow','dart'),
+ ('storm_spear','풍뢰창','trident','staff'),('eclipse_glaive','흑일언월도','trident','staff'),
+ ('snow_arc_manual','설화검결 비급','book','manual'),('ember_wheel_manual','홍련도륜 비급','book','manual'),
+ ('lion_roar_manual','사자후 비급','book','manual'),('jade_rain_manual','취우독침 비급','book','manual'),
+ ('spring_breath_manual','회춘결 비급','book','manual'),('iron_skin_manual','철포삼 비급','book','manual')]:
     ITEMS[k]=(n,b,kind)
+ITEMS['constitution_ticket']=('체질 뽑기권','paper','special')
+ITEMS['tao_manual']=('태극부법 입문서','book','manual')
+for k in ('thunder_talisman','ward_talisman'):
+    ITEMS[k]=(*ITEMS[k][:2],'sigil')
+SECT_BOOKS={
+    'plum_rain_manual':('매화난무','세 갈래 꽃비 검기'),
+    'plum_heart_manual':('매화심법','치명타로 내공 2 회복'),
+    'blood_scythe_manual':('혈월참','흡혈하는 반월 도기'),
+    'demon_heart_manual':('천마심법','체력 절반 이하 피해 +2'),
+    'vajra_chime_manual':('금강진','금강 충격파와 약화'),
+    'lotus_heart_manual':('반야심법','방어 내공 소모 −3'),
+    'venom_burst_manual':('만천화우','중독된 적에게 추가 피해를 주는 독표'),
+    'toxin_heart_manual':('독경','암기 명중 시 맹독 II'),
+    'glacier_manual':('빙백검강','관통하는 빙결 검기'),
+    'frost_heart_manual':('한옥심결','둔화된 적에게 피해 +2'),
+    'wind_reap_manual':('선풍참','회오리 도기로 광역 밀치기'),
+    'wind_heart_manual':('운해심법','축지 대기시간 −1초'),
+    'dragon_roar_manual':('항룡장','직선으로 뻗는 장풍'),
+    'winding_heart_manual':('취선공','세 번째 연타로 내공 4 회복'),
+    'miasma_manual':('오독연무','주변 독안개와 쇠약'),
+    'viper_heart_manual':('만독심경','중독된 적에게 피해 +2'),
+}
+SECT_BOOKS.update({'thunder_array_manual':('천뢰진','영력으로 뇌전 결계 전개'),
+                   'spirit_heart_manual':('태극심결','초당 영력 회복 +2')})
+for k,(name,_) in SECT_BOOKS.items():ITEMS[k]=(name+' 비급','book','manual')
 put(R/'catalog.tsv',''.join(k+'\t'+v[2]+'\n' for k,v in ITEMS.items()))
 ko={};en={}
 tips={'qinggang_sword':'맑은 강철을 벼려 만든 날카로운 검 · 전방 검기 5.5','wooden_sword':'초심자의 검로와 보법 · 숙련 획득 기대값 +10%',
@@ -113,7 +144,32 @@ ko['key.wuxia_rpg.palm']='혈염장';en['key.wuxia_rpg.palm']='Blood Flame Palm'
 ko['category.wuxia_rpg']='Rise of the Murim';en['category.wuxia_rpg']='Rise of the Murim'
 ko['tip.wuxia_rpg.blood_flame_palm_manual']='혈염장 · 체력 2와 내공 18 소모 · 발화 3초 · 대기 5초'
 en['tip.wuxia_rpg.blood_flame_palm_manual']='Blood Flame Palm · 2 HP and 18 Qi · Burns for 3s · 5s cooldown'
+ko['itemGroup.wuxia_rpg.armory']='무림 · 병기와 비급'
+en['itemGroup.wuxia_rpg.armory']='Murim · Arms and Manuals'
+for suffix,name,english in [('first','장착 무공 첫째','Equipped art I'),('second','장착 무공 둘째','Equipped art II')]:
+    ko['key.wuxia_rpg.'+suffix]=name
+    en['key.wuxia_rpg.'+suffix]=english
+for key,tip in {
+    'snow_arc':'검법 · 전방 부채꼴 한기와 둔화','ember_wheel':'도법 · 원형 베기와 발화',
+    'lion_roar':'권법 · 주변 적을 밀쳐내는 충격파','jade_rain':'암기 · 세 갈래 독침',
+    'spring_breath':'공통 · 체력 6 회복과 해독','iron_skin':'공통 · 6초간 저항 II',
+    'basic_qi':'심법 · 초당 내공 회복 +1','step_swiftness':'심법 · 축지 비용 −3'}.items():
+    ko['tip.wuxia_rpg.'+key+'_manual']=tip+' · 습득 후 K에서 장착'
+tips={'moonfall_sword':'냉기 검기 · 둔화 II','sunfire_saber':'무거운 일격 · 전방 도기',
+      'tiger_knuckle':'연속 권격 · 방어 +2','lotus_dart':'고속 투척 · 중독 확률',
+      'storm_spear':'긴 찌르기 · 세 번째 적중에 충격','eclipse_glaive':'묵직한 횡격 · 방어 +1'}
+for key,tip in tips.items():ko['tip.wuxia_rpg.'+key]=tip
+ko['key.wuxia_rpg.weapon']='무기 초식';en['key.wuxia_rpg.weapon']='Weapon technique'
+for i,(k,(_,tip)) in enumerate(SECT_BOOKS.items()):
+    sect=['화산파','마교','소림사','당가','북해빙궁','풍운도문','개방','오독교','무당파'][i//2]
+    ko['tip.wuxia_rpg.'+k]=sect+(' 심법' if i%2 else ' 절기')+' · '+tip
+for k,tip in {'constitution_ticket':'우클릭 · 5장으로 체질 5개 중 둘 선택',
+              'tao_manual':'무당 부법 입문 · 영력으로 부적 발동',
+              'thunder_talisman':'뇌전 두 갈래 · 약화','ward_talisman':'근접 결계 · 밀치기와 저항'}.items():
+    ko['tip.wuxia_rpg.'+k]=tip
 asset('lang/ko_kr',ko);asset('lang/en_us',en)
+from recipes import generate as generate_recipes
+generate_recipes(data)
 from sites_data import generate
 generate(D,data,put)
 from armory import generate as generate_armory
@@ -121,3 +177,5 @@ generate_armory(ITEMS,asset,png,wid)
 
 from collection import generate as generate_collection
 generate_collection(ITEMS,asset,png,wid)
+from phase2 import generate as phase_two
+phase_two(R,asset,png)

@@ -7,7 +7,26 @@ def customize(key,base):
     extra=[]
     def add(*args):extra.append(part(*args))
     for t,title in ((-1,'왼쪽'),(1,'오른쪽')):
-        if key=='heaven_sword':
+        if key=='moonfall_sword':
+            add(title+' 월륜',t*3.25,4.7,0,.62,3.45,1.13,5,t*22.5)
+            add(title+' 빙옥',0,10,t*.65,.42,8,.22,6)
+        elif key=='sunfire_saber':
+            for j in range(3):add(title+' 화염 무늬 '+str(j),.7,7.5+2.55*j,t*.6,.61,2.52,.23,6,45)
+            add(title+' 쌍월 호수',t*3.6,3.53,0,1.07,3.72,1.44,5,-t*45)
+        elif key=='tiger_knuckle':
+            for j in range(3):add(title+' 범무늬 '+str(j),t*(2.55-j*.44),.54+j*.86,2.71,.49,1.81,.3,0,t*45)
+            add(title+' 호아',t*1.6,5.38,0,.8,2.88,1.52,3)
+        elif key=='lotus_dart':
+            for j in (-1,1):add(title+' 연잎 '+str(j),t*3,j*1.3,0,3.79,.89,.82,2,t*j*22.5)
+            add(title+' 연심',0,0,t*1.05,1.32,1.32,.32,7,45)
+        elif key=='storm_spear':
+            add(title+' 풍익',t*1.45,15.9,0,.72,4.36,.81,6,-t*22.5)
+            add(title+' 뇌정',0,11,t*.83,.82,2.64,.27,6,45)
+        elif key=='eclipse_glaive':
+            add(title+' 일식륜',1.28,16.25,t*.57,2.17,2.17,.34,5,45)
+            add(title+' 흑일',1.28,16.25,t*.81,1.55,1.55,.22,0,45)
+            add(title+' 갈퀴',-1.44,14.82,t*.21,.61,3.96,.53,3,45)
+        elif key=='heaven_sword':
             add(title+' 천익',2.34*t,5,0,1.01,5.41,1.12,5,-45*t)
             add(title+' 금제 깃',2.19*t,4.08,0,.73,3.12,1.21,6,-45*t)
         elif key=='black_moon_saber':
@@ -82,6 +101,12 @@ def generate(items,asset,png,wid):
     'poison_needle':('dart','15251E 25463D 4A9481 A6FF88 2D4B38 A3C757 ACFF45 32644C'),
     'heaven_net_needle':('dart','15132D 43377B 7566BC E2F2FF 73604F E6B442 D590FF 7F318A'),
     'plum_shuriken':('star','3B1833 833A62 F086AC FFE4D7 88553C F0C86B FFBCD2 E93165'),
+    'moonfall_sword':('frost','142243 536D97 91D5F4 EAFFFF 224387 EAD19A 8EFFF5 523677'),
+    'sunfire_saber':('heavy','320E23 762132 D34930 FFF4AE 611527 FFA037 FFD969 952337'),
+    'tiger_knuckle':('gauntlet','151929 4F6276 B0C1CA F5F8E9 362D24 E09D50 FFF8AB A54127'),
+    'lotus_dart':('star','11283A 13786B 52BE98 D7FFE9 364339 DDB567 EDFF9B CD4887'),
+    'storm_spear':('spear','14142E 333560 7965CB E7F6FF 491E5C C4AFF4 71F4FF 216A92'),
+    'eclipse_glaive':('glaive','151928 272638 423952 FFDE88 7C3523 F6A33A FF5733 9A2B20'),
     'jade_talisman':('jade','143837 106150 29BF94 C3FFE4 904824 F8C864 83FFD3 B73136')}
     assert all(key in styles for key,(_,_,t) in items.items() if t in ('sword','saber','staff','fist','dart'))
     built={}

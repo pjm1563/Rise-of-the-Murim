@@ -1,0 +1,183 @@
+package kr.wuxia.effect;
+
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import kr.wuxia.Wuxia;
+import net.minecraft.client.render.*;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.RotationAxis;
+import org.joml.Matrix4f;
+
+public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity> {
+    private static final Identifier ATLAS=texture("effect_atlas"),GLOW=texture("model_glow"),SHARD=texture("model_shard");
+    private static final int LIGHT=LightmapTextureManager.MAX_LIGHT_COORDINATE;
+    private static final String[] FACES={"north","south","west","east","up","down"};
+    private static final int[][] CORNERS={{5,4,0,1},{6,7,3,2},{4,6,2,0},{7,5,1,3},{4,5,7,6},{2,3,1,0}};
+    private final Point[] model;
+
+    private record Point(float x,float y,float z,float u,float v){}
+    private static Identifier texture(String name){return Wuxia.id("textures/entity/effect/"+name+".png");}
+
+    public MurimEffectRenderer(EntityRendererFactory.Context ctx){
+        super(ctx);
+        var mesh=new ArrayList<Point>();
+        try(var reader=ctx.getResourceManager().openAsReader(Wuxia.id("effect/core.json"))){
+            var root=JsonParser.parseReader(reader).getAsJsonObject();
+            var size=root.getAsJsonObject("resolution");
+            for(var element:root.getAsJsonArray("elements")){
+                var cube=element.getAsJsonObject();
+                var faces=cube.getAsJsonObject("faces");
+                for(int f=0;f<FACES.length;f++){
+                    var uv=faces.getAsJsonObject(FACES[f]).getAsJsonArray("uv");
+                    for(int i=0;i<4;i++){
+                        int c=CORNERS[f][i];
+                        mesh.add(new Point(axis(cube,c,0),axis(cube,c,2),axis(cube,c,1),
+                            uv.get(i==0||i==3?0:2).getAsFloat()/size.get("width").getAsFloat(),
+                            uv.get(i<2?1:3).getAsFloat()/size.get("height").getAsFloat()));
+                    }
+                }
+            }
+        }catch(IOException e){throw new UncheckedIOException(e);}
+        model=mesh.toArray(Point[]::new);
+    }
+    private static float axis(JsonObject cube,int corner,int axis){
+        int index=axis==0?0:axis==2?1:2;
+        return cube.getAsJsonArray((corner&(1<<axis))==0?"from":"to").get(index).getAsFloat()/16;
+    }
+    @Override public Identifier getTexture(MurimEffectEntity e){return ATLAS;}
+    @Override public boolean shouldRender(MurimEffectEntity e,Frustum frustum,double x,double y,double z){
+        double r=e.scale()*e.kind().size*1.5+2;
+        return e.shouldRender(e.squaredDistanceTo(x,y,z))&&frustum.isVisible(new Box(e.getPos(),e.getPos()).expand(r));
+    }
+    private static void vertex(VertexConsumer b,Matrix4f m,float x,float y,float z,int color,float u,float v){
+        b.vertex(m,x,y,z).color(color).texture(u,v).overlay(OverlayTexture.DEFAULT_UV).light(LIGHT).normal(0,1,0);
+    }
+    private static void tile(MatrixStack m,VertexConsumerProvider out,int cell,int color,float w,float h){
+        var b=out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS));
+        var matrix=m.peek().getPositionMatrix();
+        float u=(cell%4*64+.5f)/256,v=(cell/4*64+.5f)/128;
+        float right=u+63f/256,bottom=v+63f/128;
+        vertex(b,matrix,-w,h,0,color,u,v);
+        vertex(b,matrix,-w,-h,0,color,u,bottom);
+        vertex(b,matrix,w,-h,0,color,right,bottom);
+        vertex(b,matrix,w,h,0,color,right,v);
+    }
+    private void crystal(MatrixStack m,VertexConsumerProvider out,int color,boolean shard,float turn,float size){
+        m.push();
+        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(turn));
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn*.7f));
+        m.scale(size,size,size);
+        var b=out.getBuffer(RenderLayer.getEntityTranslucent(shard?SHARD:GLOW));
+        var matrix=m.peek().getPositionMatrix();
+        for(var p:model)vertex(b,matrix,p.x,p.y,p.z,color,p.u,p.v);
+        m.pop();
+    }
+    private static void aim(MatrixStack m,MurimEffectEntity e){
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-e.getYaw()));
+        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(e.getPitch()));
+    }
+    @Override public void render(MurimEffectEntity e,float yaw,float delta,MatrixStack m,VertexConsumerProvider out,int light){
+        var type=e.kind();
+        var form=type.form;
+        float t=e.progress(delta),k=1-(1-t)*(1-t)*(1-t);
+        float size=e.scale()*type.size*(form.start+k*(form.end-form.start));
+        float fade=Math.min(1,(1-t)*1.7f)*Math.min(1,.4f+t*8);
+        int color=(Math.round(fade*244)<<24)|type.rgb;
+        if(fade<=0)return;
+        float spin=form.spin*t;
+        m.push();
+        m.scale(size,size,size);
+        switch(form){
+            case ARC,SWEEP->{
+                aim(m,e);
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-62));
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin-45));
+                tile(m,out,0,color,.61f,.55f);
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(49));
+                tile(m,out,0,color,.53f,.38f);
+            }
+            case NEEDLE,STREAK->{
+                aim(m,e);
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
+                tile(m,out,2,color,.4f,.88f);
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(90));
+                tile(m,out,2,color,.4f,.88f);
+            }
+            case WAVE,SEAL,PULSE,AURA,RISE->{
+                m.translate(0,.055f/size,0);
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin-e.getYaw()));
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
+                tile(m,out,form.cell,color,.5f,.5f);
+                if(form==MurimEffectType.Form.SEAL){
+                    m.translate(0,0,.015f);
+                    m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
+                    tile(m,out,6,color,.32f,.32f);
+                    int marks=switch(type){
+                        case TALISMAN_FIRE->3;
+                        case TALISMAN_ICE->6;
+                        case TALISMAN_THUNDER->5;
+                        case TALISMAN_BIND->8;
+                        case TALISMAN_DETONATE->4;
+                        case TALISMAN_HEAL->7;
+                        default->0;
+                    };
+                    for(int i=0;i<marks;i++){
+                        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(360f/marks));
+                        m.push();
+                        m.translate(.35f,0,.018f);
+                        tile(m,out,switch(type){
+                            case TALISMAN_FIRE,TALISMAN_DETONATE->3;
+                            case TALISMAN_BIND->4;
+                            case TALISMAN_HEAL->1;
+                            default->7;
+                        },color,.105f,.105f);
+                        if(type==MurimEffectType.TALISMAN_ICE||type==MurimEffectType.TALISMAN_THUNDER)
+                            crystal(m,out,color,true,spin,.18f);
+                        m.pop();
+                    }
+                }
+                if(form==MurimEffectType.Form.RISE||form==MurimEffectType.Form.AURA){
+                    for(int i=0;i<3;i++){
+                        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(120));
+                        m.push();
+                        m.translate(.33,0,(.2+t*1.6)/size);
+                        crystal(m,out,color,false,spin,.25f);
+                        m.pop();
+                    }
+                }
+            }
+            case MARK->{
+                aim(m,e);
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
+                tile(m,out,4,color,.5f,.5f);
+                crystal(m,out,color,false,spin,.55f);
+            }
+            default->{
+                m.multiply(dispatcher.getRotation());
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
+                tile(m,out,form.cell,color,.5f,.5f);
+                switch(form){
+                    case STAR,CORE->crystal(m,out,color,form==MurimEffectType.Form.STAR,spin,.82f);
+                    case BURST,SHARD->{
+                        for(int i=0;i<5;i++){
+                            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(72));
+                            m.push();
+                            m.translate(.48*k,0,0);
+                            crystal(m,out,color,true,spin,.35f);
+                            m.pop();
+                        }
+                    }
+                    default->{}
+                }
+            }
+        }
+        m.pop();
+    }
+}

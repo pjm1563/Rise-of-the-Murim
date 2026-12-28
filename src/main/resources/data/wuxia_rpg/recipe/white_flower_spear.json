@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"I":{"item":"minecraft:iron_ingot"},"S":{"item":"minecraft:stick"},"T":{"item":"minecraft:string"}},"pattern":["  I"," ST","S  "],"result":{"id":"wuxia_rpg:white_flower_spear","count":1}}

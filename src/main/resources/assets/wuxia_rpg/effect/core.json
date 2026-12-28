@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": false
+  },
+  "name": "wuxia_effect_core",
+  "resolution": { "width": 32, "height": 32 },
+  "elements": [
+    {
+      "name": "core",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [-2, -2, -2],
+      "to": [2, 2, 2],
+      "autouv": 0,
+      "color": 0,
+      "origin": [0, 0, 0],
+      "faces": {
+        "north": { "uv": [0, 0, 8, 8], "texture": 0 },
+        "east":  { "uv": [0, 0, 8, 8], "texture": 0 },
+        "south": { "uv": [0, 0, 8, 8], "texture": 0 },
+        "west":  { "uv": [0, 0, 8, 8], "texture": 0 },
+        "up":    { "uv": [0, 0, 8, 8], "texture": 0 },
+        "down":  { "uv": [0, 0, 8, 8], "texture": 0 }
+      },
+      "uuid": "a1000000-0000-4000-8000-000000000001",
+      "type": "cube"
+    },
+    {
+      "name": "ring_x",
+      "box_uv": false,
+      "rescale": false,
+      "locked": false,
+      "from": [-6, -0.5, -0.5],
+      "to": [6, 0.5, 0.5],
+      "autouv": 0,
+      "color": 0,
+      "origin": [0, 0, 0],
+      "faces": {
+        "north": { "uv": [0, 0, 24, 4], "texture": 0 },
+        "east":  { "uv": [0, 0, 4, 4], "texture": 0 },
+        "south": { "uv": [0, 0, 24, 4], "texture": 0 },
+        "west":  { "uv": [0, 0, 4, 4], "texture": 0 },
+        "up":    { "uv": [0, 0, 24, 4], "texture": 0 },
+        "down":  { "uv": [0, 0, 24, 4], "texture": 0 }
+      },
+      "uuid": "a1000000-0000-4000-8000-000000000002",
+      "type": "cube"
+    }
+  ],
+  "outliner": [
+    { "name": "core", "origin": [0, 0, 0], "uuid": "a1000000-0000-4000-8000-000000000001", "export": true, "mirror_uv": false, "isOpen": true, "locked": false, "visibility": true, "autouv": 0, "color": 0 },
+    { "name": "ring_x", "origin": [0, 0, 0], "uuid": "a1000000-0000-4000-8000-000000000002", "export": true, "mirror_uv": false, "isOpen": true, "locked": false, "visibility": true, "autouv": 0, "color": 0 }
+  ],
+  "textures": [
+    {
+      "path": "model_glow.png",
+      "name": "model_glow.png",
+      "folder": "",
+      "namespace": "",
+      "id": "0",
+      "width": 32,
+      "height": 32,
+      "uv_width": 32,
+      "uv_height": 32,
+      "saved": true,
+      "uuid": "b1000000-0000-4000-8000-000000000001",
+      "relative_path": "model_glow.png"
+    }
+  ]
+}
