@@ -98,7 +98,7 @@ public enum TalismanType {
         var mark=hit.center;
         if(hit.target!=null)mark=mark.add(Vec3d.fromPolar(0,hit.yaw).multiply(hit.target.getWidth()*.5+.06));
         MurimEffectManager.spawn(TALISMAN_ATTACH,p.getWorld(),mark,hit.yaw,hit.pitch,1.15,
-            item,hit.target==null?-1:hit.target.getId(),cast.type.delay+(cast.type.pulses-1)*12+2);
+            item,hit.target==null?-1:hit.target.getId(),Math.max(TALISMAN_ATTACH.form.life,cast.type.delay+(cast.type.pulses-1)*12+2));
     }
     static final class Cast {
         private final TalismanType type;
