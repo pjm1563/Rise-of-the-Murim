@@ -28,11 +28,11 @@ abstract class HandMixin {
         boolean guard=kind==MotionTrack.GUARD||kind==PARRY;
         float yaw=sign*track.twist;
         float lift=-(track.pitch+1.02f);
-        var hilt=new org.joml.Vector3f(sign*.14f+.47f*yaw,-.28f+lift*.13f,-.64f-track.reach*.38f);
+        var hilt=new org.joml.Vector3f(sign*.105f+.47f*yaw,-.19f+lift*.13f,-.91f-track.reach*.24f);
         var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.33f-yaw*1.57f)
-            .rotateX(-.73f+lift*.93f).rotateY(sign*.54f);
+            .rotateX(-.81f+lift*.93f).rotateY(sign*.54f);
         for(int arm:new int[]{sign,-sign}){
-            var grip=new org.joml.Vector3f(0,arm==sign?.012f:-.233f,0).rotate(rotation).add(hilt);
+            var grip=new org.joml.Vector3f(0,arm==sign?.012f:-.211f,0).rotate(rotation).add(hilt);
             var direction=new org.joml.Vector3f(grip).sub(arm*.52f,-.58f,.05f);
             m.push();m.translate(grip.x,grip.y,grip.z);
             m.multiply(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0,1,0),new org.joml.Vector3f(direction).normalize()));
