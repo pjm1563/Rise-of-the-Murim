@@ -12,7 +12,6 @@ public final class MotionTrack {
     private int start,kind,chain,lastSwing=-100;
     private float previousSwing;
     private Item previousItem;
-    // Advance once per client tick, never once per render pass (sleeves, hands, body).
     void tick(AbstractClientPlayerEntity p){
         var held=p.getMainHandStack();
         float swing=p.getHandSwingProgress(1);
@@ -62,7 +61,6 @@ public final class MotionTrack {
         n=MathHelper.clamp(n,0,1);return n*n*(3-2*n);
     }
     void combo(int form,int beat,float time,float tempo){
-        // Heavier weapons linger at the apex. Endpoints still match the vanilla swing.
         float t=time+(.13f*(tempo-1.6f))*MathHelper.sin(time*3.141593f);
         pose(form,t,false);
         float hit=smooth((t-.25f)/.26f)*weight;

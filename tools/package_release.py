@@ -43,10 +43,13 @@ with zipfile.ZipFile(jar) as z:
     for prefix,count in [('recipe/',9),('advancement/recipes/',9),('loot_table/entities/',6),('structure/',34),('worldgen/template_pool/',34),
                          ('worldgen/structure/',34),('worldgen/structure_set/',34)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
+    for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:
+        verify('kr/wuxia/effect/'+cls+'.class' in names,cls)
+    verify(asset+'effect/core.json' in names,'Blockbench model')
     for n in names:
         if n=='META-INF/jars/'+api_name:continue
         verify(not n.endswith(('.java','.jar','.py','.wav','.dat','.log','.psd')) and
-               'AssetCheck' not in n and '/Checks' not in n,n)
+               'AssetCheck' not in n and '/Checks' not in n and not n.startswith(('kr/wuxia/Field','kr/wuxia/client/Film')) and 'ProbeMixin' not in n,n)
         b=z.read(n)
         if n.endswith('.json'):json.loads(b)
         if n.endswith('.class'):verify(b[:4]==bytes.fromhex('cafebabe') and int.from_bytes(b[6:8])==65,n)
@@ -57,6 +60,10 @@ with zipfile.ZipFile(jar) as z:
         if n.endswith('.ogg'):
             off=b.index(b'\x01vorbis')
             verify(b.startswith(b'OggS') and b[off+11]==1 and int.from_bytes(b[off+12:off+16],'little')==22050,n)
+    for file in (root/'src/main/resources/data/wuxia_rpg').rglob('*'):
+        if file.is_file() and file.suffix in ('.json','.nbt'):
+            key=file.relative_to(root/'src/main/resources').as_posix()
+            if key in names:verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     for key,info in json.loads(z.read(asset+'sounds.json')).items():
         for locale in ['ko_kr','en_us']:
             verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)

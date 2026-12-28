@@ -78,6 +78,9 @@ bobView:false
         print('GALLERY',len(types),'missing',missing)
         if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
+    if not gallery:
+        from verify_field import check
+        check(root)
 finally:
     for proc in processes.values():
         if proc.poll() is None:proc.terminate()

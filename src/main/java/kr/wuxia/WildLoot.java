@@ -8,7 +8,6 @@ import net.minecraft.loot.entry.ItemEntry;
 import net.minecraft.loot.function.SetCountLootFunction;
 import net.minecraft.loot.provider.number.UniformLootNumberProvider;
 
-/** Append independent bonus rolls while preserving vanilla pools and data pack overrides. */
 final class WildLoot {
     static final Set<String> CAVES=Set.of("simple_dungeon","abandoned_mineshaft","ancient_city",
         "stronghold_corridor","stronghold_crossing","stronghold_library");

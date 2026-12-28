@@ -19,7 +19,6 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 import static kr.wuxia.Wuxia.*;
 
-/** Only present with -PfieldChecks. Runs in a disposable loopback world. */
 public final class Field implements ModInitializer {
     public record Slate(int index,String name) implements CustomPayload {
         public static final Id<Slate> ID=new Id<>(id("test_slate"));
@@ -48,7 +47,6 @@ public final class Field implements ModInitializer {
         float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),pitch=(float)Math.toDegrees(Math.atan2(-d.y,d.horizontalLength()));
         p.teleport(p.getServerWorld(),eye.x,eye.y-1.62,eye.z,yaw,pitch);
     }
-    // A separate test arena at the origin. No block writes at any of the sites under test.
     private void stage(ServerWorld w){
         y=w.getTopY(Heightmap.Type.WORLD_SURFACE,0,0)+6;
         w.setTimeOfDay(1500);

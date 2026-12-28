@@ -5,7 +5,6 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Lacquer frame, brass corners and a two-pass mountain frieze in GUI pixels. */
 final class Ink {
     static final int INK=0xff101c21,GOLD=0xffffd995,JADE=0xff88e5c6,PAPER=0xfff4ead3,
         MUTED=0xffa3b9b3,BRASS=0xff977040,VIOLET=0xffcebcff,RED=0xffa93c31;

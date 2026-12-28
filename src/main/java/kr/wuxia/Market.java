@@ -4,7 +4,6 @@ import java.util.*;
 import net.minecraft.server.network.ServerPlayerEntity;
 import static kr.wuxia.Wuxia.*;
 
-/** The server resolves every purchase from the actual trader, never from a client-supplied price. */
 public final class Market {
     public static final String[] TOWNS={"중원 매화장","북방 설송촌","서역 적사채","남강 청죽리","동해 해월진"};
     public static final int FIRST_SITE=19;

@@ -29,7 +29,6 @@ public final class Profile extends PersistentState {
         if(traits!=0||Integer.bitCount(mask)!=2||(mask&choices)!=mask)return false;
         traits=mask;choices=0;markDirty();return true;
     }
-    // Three six-bit book IDs. Zero is an empty slot, including on pre-0.4 saves.
     int slots;
     int passive(){return Arts.at(slots,2);}
     int dashCost(){return dashCost(skills)-(passive()==9?3:0)-(has(4)?3:0);}
