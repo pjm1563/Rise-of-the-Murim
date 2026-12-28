@@ -4,7 +4,7 @@ import json
 ITEMS={
     'dagger':('dart','유성단검','Meteor Dagger','좌클릭 근접 · Y 직선 투척, 한 번 관통','silver'),
     'shuriken':('dart','회풍수리검','Gale Shuriken','Y 연사 · 비화표륜 습득 시 세 갈래','tang'),
-    'fire_talisman':('sigil','화염부','Flame Seal','화염 폭발 · 4초 발화','meteor'),
+    'fire_talisman':('sigil','화염부','Flame Seal','화염 폭발 · 4초 발화','shaolin'),
     'ice_talisman':('sigil','빙결부','Frost Seal','주변 결빙과 속박','frost'),
     'lightning_talisman':('sigil','뇌전부','Lightning Seal','부착 후 0.8초 뒤 낙뢰와 감전','spirit'),
     'binding_talisman':('sigil','봉인속박부','Binding Seal','회전 진법 · 약화와 4회 타격','plum'),
@@ -60,8 +60,14 @@ def generate(root,asset,png):
         lang['ko_kr']['tip.wuxia_rpg.'+key]=tip
         template={'dart':'flying_dart','sigil':'ward_talisman','manual':'martial_manual'}[kind]
         display=resolve('wuxia_rpg:item/'+template)['display']
+        if kind in ('sigil','manual'):display['gui']['scale']=[.87]*3
         sheet(png,'item/'+key,COLORS[color])
         asset('models/item/'+key,dict(textures={'0':'wuxia_rpg:item/'+key,'particle':'#0'},texture_size=[16,16],
             gui_light='front',display=display,elements=shapes(key)))
+    tips=['Melee or throw through one target','Rapid throw. Learn Whirling Stars for a fan of three',
+          'Burst and burn for 4s','Freeze and immobilize nearby enemies','Lightning after 0.8s, shocks enemies',
+          'Binds and weakens, strikes four times','Delayed chain of three explosions','Heal and shield yourself and nearby party members',
+          'Three shuriken in a fan. Equip from the training screen']
+    for k,t in zip(ITEMS,tips,strict=True):lang['en_us']['tip.wuxia_rpg.'+k]=t
     for k,v in lang.items():asset('lang/'+k,v)
     (root/'catalog.tsv').write_text(''.join(k+'\t'+v+'\n' for k,v in rows.items()),encoding='utf8',newline='\n')
