@@ -14,6 +14,7 @@ public final class Profile extends PersistentState {
     public static final int[] CAPS={60,80,105,135,170,210};
     static final int[] LEVELS={0,12,35,80,150,250};
     public int qi=60, xp, skills, school, sect, pills, contribution, bonus, herbs;
+    int restorations,marrow;
     public long books;
     final byte[] grades=new byte[Manual.COUNT];
     int grade(int book){
@@ -59,7 +60,7 @@ public final class Profile extends PersistentState {
         if(school==0||branch<0||branch>2||tier(skills,branch)>=2||points(xp,skills)<=0)return false;
         skills+=1<<(branch*2);markDirty();return true;
     }
-    int cap(){return CAPS[rank()]+bonus+(has(1)?20:0);}
+    int cap(){return CAPS[rank()]+bonus+10*restorations+(has(1)?20:0);}
     void energy(int v){int q=Math.clamp(v,0,cap()); if(q!=qi){qi=q;markDirty();}}
     void gain(int v){if(v>0 && xp<1000000){xp=Math.min(1000000,xp+v+(has(7)?1:0));markDirty();}}
     boolean choose(int n){if(n<1||n>5||school!=0)return false;school=n;markDirty();return true;}
@@ -76,6 +77,8 @@ public final class Profile extends PersistentState {
         var p=new Profile();
         p.qi=n.contains("q")?n.getInt("q"):60;p.xp=n.getInt("x");p.school=n.getInt("s");p.sect=n.getInt("f");
         p.pills=n.getInt("p");p.books=n.getLong("b");p.contribution=n.getInt("c");p.bonus=n.getInt("m");p.herbs=n.getInt("h");
+        p.restorations=Math.clamp(n.getInt("restorations"),0,3);
+        p.marrow=Math.clamp(n.getInt("marrow"),0,3);
         p.issued=n.getBoolean("issued");
         p.blessings=n.getInt("blessings")&7;
         p.traits=n.getInt("traits")&255;p.choices=n.getInt("choices")&255;
@@ -107,6 +110,7 @@ public final class Profile extends PersistentState {
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
         put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0){n.putLong("b",books);n.putByteArray("grades",grades.clone());}
+        put(n,"restorations",restorations);put(n,"marrow",marrow);
         if(issued)n.putBoolean("issued",true);
         if(spirit!=40)n.putInt("spirit",spirit);
         put(n,"choices",choices);put(n,"traits",traits);put(n,"blessings",blessings);

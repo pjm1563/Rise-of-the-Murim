@@ -185,6 +185,8 @@ public final class Gear extends Item {
                 (n==15?"저항 지속 시간":n==14?"회복량":"위력")+" +"+Manual.bonus(manual.grade())+"%";
             lines.add(Text.literal("§e"+tip));
         }
+        var raw=Elixir.input(stack);
+        if(raw!=null)lines.add(Text.literal("§6화로 · 용광로  "+raw.ticks+"틱 ("+(raw.ticks/20)+"초)"));
         if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
@@ -255,11 +257,14 @@ public final class Gear extends Item {
         d.markDirty();s.dirty=true;msg(p,"§6체질 다섯 개 중 둘을 선택하세요.");
     }
     void consume(ServerPlayerEntity p,ItemStack stack){
+        if(Elixir.input(stack)!=null){msg(p,"§e미정련 영단은 화로나 용광로에서 정련하세요.");return;}
         if(key.equals("constitution_ticket")){drawTraits(p);return;}
         var s=get(p);var d=s.data;long now=clock(p);
         if(key.equals("selection_book")){Social.guide(p);return;}
         if(key.equals("sect_compass")){if(d.school>0)Hint.request(p,d.school==5?9:d.school+(p.isSneaking()?4:0));return;}
         if(d.school==0){msg(p,"§e먼저 /wuxia guide 로 계열을 선택하세요.");return;}
+        var pill=Elixir.find(key);
+        if(pill!=null){pill.take(p,stack);return;}
         if(kind.equals("manual")){
             if(!Manual.learn(p,this,stack))return;
         }else switch(key){
@@ -302,8 +307,8 @@ public final class Gear extends Item {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1.2f);
     }
     static void restore(ServerPlayerEntity p,Profile d){
-        adjust(p,GENERIC_MAX_HEALTH,"elixir",4*d.pills+2*d.rank()+(d.has(3)?4:0));
-        adjust(p,GENERIC_ATTACK_DAMAGE,"blood",d.herbs);
+        adjust(p,GENERIC_MAX_HEALTH,"elixir",4*d.pills+2*d.marrow+2*d.rank()+(d.has(3)?4:0));
+        adjust(p,GENERIC_ATTACK_DAMAGE,"blood",d.herbs+d.marrow);
     }
     static void adjust(ServerPlayerEntity p,RegistryEntry<EntityAttribute> attr,String key,int amount){
         var a=p.getAttributeInstance(attr);var id=id(key);

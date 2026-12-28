@@ -58,7 +58,7 @@ public final class WuxiaClient implements ClientModInitializer {
         d.drawTextWithShadow(c.textRenderer,amount,x+146-c.textRenderer.getWidth(amount),y,Ink.PAPER);
     }
     @Override public void onInitializeClient(){
-        HitboxView.register();
+        HitboxView.register();RefiningTooltip.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });

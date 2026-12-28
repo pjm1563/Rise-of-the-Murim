@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","rewards":{"recipes":["wuxia_rpg:blood_fiend_pill_from_smelting"]},"criteria":{"material":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"wuxia_rpg:unrefined_blood_fiend_pill"}]}}}}

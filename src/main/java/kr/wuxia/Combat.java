@@ -76,7 +76,7 @@ final class Combat {
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){
-        return p.getRandom().nextDouble()<w.chance()+(Gear.jade(p)?.06:0);
+        return p.getRandom().nextDouble()<w.chance()+(Gear.jade(p)?.06:0)+(Elixir.blood(p)?.25:0);
     }
     static float power(ServerPlayerEntity p,Gear.Spec w,float base,boolean critical){
         var d=get(p).data;
@@ -92,7 +92,7 @@ final class Combat {
         if(target instanceof ServerPlayerEntity other && Social.allies(p,other))return false;
         base+=conditionBonus(get(p).data,target);
         boolean critical=crit(p,spec);
-        float damage=power(p,spec,base,critical);
+        float damage=Elixir.amplify(p,fx,power(p,spec,base,critical));
         float before=Practice.health(target);
         if(!target.damage(p.getDamageSources().playerAttack(p),damage)){
             Practice.report(p,name,fx,target,0,false);

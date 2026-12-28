@@ -62,7 +62,7 @@ final class Practice {
             if(g.kind.equals("pill"))pills.add(value.getDefaultStack());
         }
         pack(boxes,"무림 병기와 부적",Items.BLACK_SHULKER_BOX,arms);
-        pack(boxes,"영약",Items.GREEN_SHULKER_BOX,pills);
+        pack(boxes,"영약 · 미정련과 완성 영단",Items.GREEN_SHULKER_BOX,pills);
         Item[] dyes={Items.WHITE_SHULKER_BOX,Items.CYAN_SHULKER_BOX,Items.PURPLE_SHULKER_BOX,Items.YELLOW_SHULKER_BOX,Items.RED_SHULKER_BOX};
         for(int grade=0;grade<5;grade++){
             List<ItemStack> pages=new ArrayList<>();
