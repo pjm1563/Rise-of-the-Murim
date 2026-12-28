@@ -126,6 +126,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

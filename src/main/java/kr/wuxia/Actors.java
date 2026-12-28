@@ -62,7 +62,7 @@ public final class Actors {
         @Override public void tick(){
             super.tick();
             if(school>=210&&!isInvisible())setInvisible(true);
-            if(school>=210&&school<218&&age%24==0&&getWorld() instanceof ServerWorld w&&w.getClosestPlayer(this,48)!=null){
+            if(school>=210&&school<218&&age%24==0&&getWorld() instanceof ServerWorld w&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304)){
                 var pos=getPos().add(0,.65,0);
                 if(school==211)MurimEffectManager.spawn(SKILL_RELIC,w,pos,0,0,1.8,Gear.item("sword_flight_manual").getDefaultStack(),-1,24);
                 else MurimEffectManager.spawn(school==214?SKILL_MIASMA:school==210?ELIXIR_ICE:SKILL_CLOUD,w,pos,age,0,school==215?17:5);
@@ -138,7 +138,7 @@ public final class Actors {
             if(!(getWorld() instanceof ServerWorld w)||!isAlive())return;
             if(bar!=null&&(age&3)==0)bar.setPercent(MathHelper.clamp(getHealth()/getMaxHealth(),0,1));
             if(((Staggered)(Object)this).wuxia$stunned())return;
-            if(is("black_water_serpent")&&age%14==0&&w.getClosestPlayer(this,48)!=null)
+            if(is("black_water_serpent")&&age%14==0&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304))
                 MurimEffectManager.spawn(SKILL_MIASMA,w,getPos().add(0,1.15,0),getYaw(),0,2.7);
             LivingEntity t=getTarget();
             if(t==null||!t.isAlive()||age<next||((age+getId())%5)!=0)return;

@@ -473,11 +473,19 @@ public final class Field implements ModInitializer {
             if(plaza==null)throw new IllegalStateException("altar missing "+key);
             var focus=plaza.toCenterPos();
             var direction=center.subtract(focus).multiply(1,0,1).normalize();
-            look(actor,focus.add(direction.multiply(6)).add(0,2.4,0),focus);
-            if(index==0)look(viewer,center.add(7,4,6),center.add(0,2,0));
-            else look(viewer,center.add(19,h+26,29),center.add(0,h+2,0));
+            look(actor,focus.add(direction.multiply(6)).add(0,2.4,0),focus.add(0,.85,0));
+            if(index==0){
+                look(actor,center.add(-5,3,-6),center.add(0,2,0));
+                look(viewer,center.add(6,6,10),center.add(0,2,0));
+            }else{
+                if(index==4)look(actor,focus.add(0,2.1,0),center.add(0,3,0));
+                if(index==2)look(actor,center.add(direction.multiply(-6)).add(0,16,0),center.add(0,15,0));
+                look(viewer,center.add(20,h+31,30),center.add(0,h+2,0));
+            }
+            warmup=System.nanoTime()+24_000_000_000L;
             arrival=null;
         }
+        if(t==74&&System.nanoTime()<warmup){until++;return;}
         if(t==75){
             var bounds=new Box(plaza).expand(48);
             var npc=w.getEntitiesByClass(Actors.Friend.class,bounds,f->f.school>=1&&f.school<=12);
