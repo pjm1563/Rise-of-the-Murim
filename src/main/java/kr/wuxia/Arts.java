@@ -110,6 +110,7 @@ public final class Arts {
         d.attackEnd=clock(p)+a.cooldown;
         s.meditating=false;s.dirty=true;
         MurimEffectType fx=switch(a.cue){
+            case STAR->THROW_SHURIKEN;
             case SNOW->SKILL_SNOW;
             case EMBER->SKILL_EMBER;
             case ROAR->SKILL_ROAR;

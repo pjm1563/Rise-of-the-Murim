@@ -76,10 +76,10 @@ public final class Field implements ModInitializer {
         }
         actor.teleport(w,.5,y,.5,0,6);
         look(viewer,new Vec3d(-2.6,y+1.53,2.66),new Vec3d(.5,y+1.03,1.75));
-        var dummy=Actors.FRIENDS.get("training_dummy").create(w);
+        dummy=Actors.FRIENDS.get("training_dummy").create(w);
         dummy.refreshPositionAndAngles(.5,y,3.15,180,0);w.spawnEntity(dummy);
         for(var i:Gear.ALL.values())if(i instanceof Gear g&&g.spec!=null)weapons.add(g);
-        if(weapons.size()!=33)throw new IllegalStateException("armory changed");
+        if(weapons.size()!=41)throw new IllegalStateException("armory changed");
         System.out.println("ARENA "+y+" "+weapons.size());
     }
     private void slate(int i,String title){
@@ -87,18 +87,52 @@ public final class Field implements ModInitializer {
         Wire.send(actor,card);if(viewer!=actor)Wire.send(viewer,card);
         System.out.println("TAKE "+i+" "+title+" "+System.currentTimeMillis());
     }
+    private net.minecraft.entity.LivingEntity dummy,target;
+    private int began;
+    private float afterMelee;
     private void combat(int i){
-        int art=i<33?0:ARTS[i-33];
-        int type=i<33?weapons.get(i).spec.type():art==7?2:Math.max(1,Arts.get(art).school());
-        var g=i<33?weapons.get(i):(Gear)Gear.item(START[type]);
+        boolean arm=i<33||i>=49&&i<57;
+        int art=arm?0:i==57?35:i>=58?10:ARTS[i-33];
+        int slot=art==35?1:0;
+        int indexOfWeapon=i<33?i:i-16;
+        var g=arm?weapons.get(indexOfWeapon):(Gear)Gear.item(art==35?"shuriken":START[art==7?2:Math.max(1,Arts.get(art).school())]);
         var s=get(actor);var d=s.data;
-        d.school=type;d.sect=art>=16?Arts.sect(art):type==5?9:type;d.slots=0;
-        d.books=(1L<<35)-1;d.xp=80;d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
-        if(art>=10&&!d.equip(0,art))throw new IllegalStateException("equip "+art);
-        Arrays.fill(s.bolts,null);
-        actor.clearStatusEffects();actor.setHealth(art==14?10:actor.getMaxHealth());
+        d.school=g.spec.type();d.sect=art>=16&&art<=33?Arts.sect(art):d.school==5?9:d.school;d.slots=0;
+        d.books=(1L<<35)-1;d.xp=i<49?80:0;d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
+        Arrays.fill(s.bolts,null);s.seal=null;
+        actor.clearStatusEffects();actor.setHealth(i==56?6:art==14?10:actor.getMaxHealth());
+        if(i>=49){
+            var w=actor.getServerWorld();
+            if(i==49){
+                dummy.discard();
+                w.getGameRules().get(GameRules.NATURAL_REGENERATION).set(false,w.getServer());
+                actor.changeGameMode(GameMode.SURVIVAL);
+            }
+            actor.teleport(w,.5,y,.5,0,6);
+            var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+            mob.setAiDisabled(true);
+            mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
+            mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+            mob.setHealth(300);
+            mob.refreshPositionAndAngles(.5,y,3,180,0);
+            w.spawnEntity(mob);target=mob;afterMelee=300;began=time;
+            if(art!=0){
+                int grade=i==57?2:i-58;
+                if(i==57||i==58)d.books&=~(1L<<art);
+                var stack=Manual.stack(Arts.get(art).item(),grade);
+                actor.setStackInHand(Hand.MAIN_HAND,stack);
+                stack.use(w,actor,Hand.MAIN_HAND);
+                if((d.books&(1L<<art))==0||d.grade(art)!=grade)throw new IllegalStateException("learn "+i);
+            }
+        }
+        if(art>=10&&!d.equip(slot,art))throw new IllegalStateException("equip "+art);
         actor.setStackInHand(Hand.MAIN_HAND,g.getDefaultStack());s.dirty=true;
-        slate(i,i<33?g.key:art==7?"blood_flame_palm_manual":Arts.get(art).item());
+        slate(i,arm?g.key:art==7?"blood_flame_palm_manual":Arts.get(art).item());
+    }
+    private void measure(int i){
+        float melee=300-afterMelee,skill=afterMelee-target.getHealth();
+        System.out.println("HP_CHECK "+i+" "+melee+" "+skill+" "+actor.getHealth()+" "+actor.getAbsorptionAmount());
+        target.discard();target=null;
     }
     private BlockPos locate(ServerWorld w,int i){
         String name=Hint.POINTS[i==0?9:15+i];
@@ -156,11 +190,13 @@ public final class Field implements ModInitializer {
                 w.setTimeOfDay(1800);
                 w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,w.getServer());
                 w.setWeather(60000,0,false,false);
-                index=49;
+                index=63;
             }else stage(w);
             until=70;
         }
+        if(target!=null&&index<=57&&time==began+36)afterMelee=target.getHealth();
         if(time<until)return;
+        if(target!=null)measure(index-1);
         if(gallery){
             if(index==FX.length){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;
@@ -175,8 +211,8 @@ public final class Field implements ModInitializer {
             if(time>=until+32){index++;until=time+1;}
             return;
         }
-        if(index<49){
-            combat(index);until=time+(index<33?65:41);index++;return;
+        if(index<63){
+            combat(index);until=time+(index<33?65:index<49?41:index<57?100:48);index++;return;
         }
         if(!Boolean.getBoolean("murim.duel")&&site<altars.length){
             if(altars[site]==null){

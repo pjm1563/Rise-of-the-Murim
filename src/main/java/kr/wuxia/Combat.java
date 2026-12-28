@@ -141,7 +141,7 @@ final class Combat {
         if(!ready(p,s,s.data.moveEnd,cost))return;
         s.extra=1;s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(fly?200:50);
         p.addVelocity(0,Math.max(0,.58-p.getVelocity().y),0);p.velocityModified=true;p.fallDistance=0;
-        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120+10*d.grade(6):50+5*d.grade(5),0,false,false,true));
+        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120+10*s.data.grade(6):50+5*s.data.grade(5),0,false,false,true));
         s.dash=18;s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
         MurimEffectManager.spawn(SKILL_STEP,p.getWorld(),p.getPos(),p.getYaw(),0,1.2);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
         Wire.cue(p,Wire.Motion.LEAP);

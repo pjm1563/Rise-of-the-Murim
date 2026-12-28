@@ -1,1 +1,1 @@
-{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","client":["ProbeMixin","EffectProbeMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","client":["ProbeMixin","EffectProbeMixin","OverlayProbeMixin"],"injectors":{"defaultRequire":1}}

@@ -202,7 +202,12 @@ public final class Wuxia implements ModInitializer {
             long now=server.getOverworld().getTime();
             var list=server.getPlayerManager().getPlayerList();
             for(int i=0;i<list.size();i++){
-                var p=list.get(i);if(p.isAlive()&&!p.isSpectator())get(p).step(p,now);
+                var p=list.get(i);
+                if(p.isAlive()&&!p.isSpectator())get(p).step(p,now);
+                else{
+                    var s=get(p);s.seal=null;
+                    java.util.Arrays.fill(s.bolts,null);
+                }
             }
             if(now%3==0)Hint.pump(server);
             if(now%20==0)Social.expire(now);

@@ -56,6 +56,9 @@ public final class Film implements ClientModInitializer {
     }
     private static String shot="";
     private static final java.util.Set<String> rendered=new java.util.HashSet<>();
+    public static void report(String text){
+        if(index>=49&&text.contains(" | "))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
+    }
     public static void effect(String type){
         if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
     }
@@ -110,12 +113,15 @@ public final class Film implements ClientModInitializer {
             }
             if(camera||index<0||index>=100)return;
             tick++;
-            if(index<33&&(tick==10||tick==20||tick==30)){
+            boolean arm=index<33||index>=49&&index<57;
+            if(tick==4&&(index==49||index==53||index==58))c.getNetworkHandler().sendChatCommand("murim hitbox on");
+            if(tick==4&&(index==50||index==54||index==59))c.getNetworkHandler().sendChatCommand("murim hitbox off");
+            if(arm&&(tick==10||tick==20||tick==30)){
                 if(c.targetedEntity!=null)c.interactionManager.attackEntity(c.player,c.targetedEntity);
                 c.player.swingHand(Hand.MAIN_HAND);
             }
-            if(index<33&&tick==41)WuxiaClient.send(18);
-            if(index>=33&&tick==11)WuxiaClient.send(index==48?15:16);
+            if(arm&&tick==41)WuxiaClient.send(18);
+            if(!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
         if(camera||tour)WorldRenderEvents.END.register(ctx->capture());
         else HudRenderCallback.EVENT.register((d,t)->{d.draw();capture();});

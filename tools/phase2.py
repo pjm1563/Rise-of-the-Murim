@@ -4,7 +4,7 @@ import json
 ITEMS={
     'dagger':('dart','유성단검','Meteor Dagger','좌클릭 근접 · Y 직선 투척, 한 번 관통','silver'),
     'shuriken':('dart','회풍수리검','Gale Shuriken','Y 연사 · 비화표륜 습득 시 세 갈래','tang'),
-    'fire_talisman':('sigil','화염부','Flame Seal','화염 폭발 · 3초 발화','meteor'),
+    'fire_talisman':('sigil','화염부','Flame Seal','화염 폭발 · 4초 발화','meteor'),
     'ice_talisman':('sigil','빙결부','Frost Seal','주변 결빙과 속박','frost'),
     'lightning_talisman':('sigil','뇌전부','Lightning Seal','부착 후 0.8초 뒤 낙뢰와 감전','spirit'),
     'binding_talisman':('sigil','봉인속박부','Binding Seal','회전 진법 · 약화와 4회 타격','plum'),

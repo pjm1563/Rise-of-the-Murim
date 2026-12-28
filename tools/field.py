@@ -32,7 +32,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=3250 if n<33 else 2050 if n<100 else 4300 if n<200 else 1650
+            length=3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
