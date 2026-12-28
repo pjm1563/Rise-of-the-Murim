@@ -181,3 +181,5 @@ from phase2 import generate as phase_two
 phase_two(R,asset,png)
 from alchemy import generate as generate_alchemy
 generate_alchemy(R,asset,data,png)
+from regions import generate as generate_regions
+generate_regions()

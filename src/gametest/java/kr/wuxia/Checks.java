@@ -314,6 +314,17 @@ public class Checks implements FabricGameTest {
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void regionalClimate(TestContext ctx){
+        var biomes=ctx.getWorld().getChunkManager().getChunkGenerator().getBiomeSource().getBiomes();
+        for(var r:Region.ALL){
+            boolean present=biomes.stream().anyMatch(b->b.matchesKey(r.key));
+            System.out.println("CLIMATE "+r.key.getValue()+" "+present);
+            ctx.assertTrue(present,"missing from overworld "+r.key);
+        }
+        ctx.assertTrue(biomes.stream().anyMatch(b->b.matchesKey(net.minecraft.world.biome.BiomeKeys.PLAINS)),"lost vanilla plains");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void trade(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Buyer"));
