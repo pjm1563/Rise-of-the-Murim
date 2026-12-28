@@ -34,7 +34,7 @@ public final class Field implements ModInitializer {
     private final Set<String> ready=new HashSet<>();
     private final List<Gear> weapons=new ArrayList<>();
     private static final int[] ARTS={10,11,12,13,14,15,16,18,20,22,24,26,28,30,32,7};
-    private final BlockPos[] altars=new BlockPos[4];
+    private final BlockPos[] altars=new BlockPos[4+Market.TOWNS.length];
     private int time=-1,index,until,site;
     private ServerPlayerEntity actor,viewer;
     private int y;
@@ -106,6 +106,15 @@ public final class Field implements ModInitializer {
         if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+name+" "+found);
         var box=start.getBoundingBox();
         System.out.println("START "+name+" "+found+" "+box);
+        if(i>=4){
+            for(var pos:BlockPos.iterate(box.getMinX(),box.getMinY(),box.getMinZ(),box.getMaxX(),box.getMaxY(),box.getMaxZ())){
+                if(w.getBlockState(pos).isOf(Blocks.LECTERN)){
+                    System.out.println("NATURAL "+name+" "+w.getSeed()+" "+pos.toShortString());
+                    return box.getCenter();
+                }
+            }
+            throw new IllegalStateException("no village "+name);
+        }
         for(var pos:BlockPos.iterate(box.getMinX(),box.getMinY(),box.getMinZ(),box.getMaxX(),box.getMaxY(),box.getMaxZ())){
             var state=w.getBlockState(pos);
             if(state.isOf(Relics.altar)&&state.get(Relics.SCHOOL)==9+i){
@@ -122,8 +131,8 @@ public final class Field implements ModInitializer {
     private void camera(int i,int t){
         var center=altars[i].toCenterPos();
         double a=.65+Math.clamp(t/84.,0,1)*1.5;
-        double radius=i==3?3.8:i==0?23:26;
-        var eye=center.add(Math.cos(a)*radius,i==3?1.3:i==0?11:12,Math.sin(a)*radius);
+        double radius=i==3?3.8:i>=4?30:i==0?23:26;
+        var eye=center.add(Math.cos(a)*radius,i==3?1.3:i>=4?18:i==0?11:12,Math.sin(a)*radius);
         look(viewer,eye,center.add(0,i==1||i==2?-5:1,0));
     }
     private void step(MinecraftServer server){
@@ -138,11 +147,16 @@ public final class Field implements ModInitializer {
         if(index<49){
             combat(index);until=time+(index<33?65:41);index++;return;
         }
-        if(site<4){
+        if(site<altars.length){
             if(altars[site]==null){
                 slate(-1,"loading");altars[site]=locate(w,site);camera(site,0);until=time+130;return;
             }
             int t=time-until;
+            if(t==0&&site>=4){
+                var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(altars[site]).expand(20),f->f.school==101+site-4);
+                System.out.println("TRADERS "+site+" "+traders.size());
+                if(traders.size()!=2)throw new IllegalStateException("village traders");
+            }
             if(t==0)slate(100+site,Hint.POINTS[site==0?9:15+site]);
             if(t<86){camera(site,t);return;}
             site++;until=time+1;return;

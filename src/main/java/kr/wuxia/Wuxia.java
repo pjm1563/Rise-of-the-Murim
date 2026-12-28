@@ -34,6 +34,7 @@ public final class Wuxia implements ModInitializer {
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
+        int trader=-1;
         int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastSpirit=-1,lastSlots=-1,lastChoices=-1,lastTraits=-1,lastBlessings=-1;
         long lastBooks=-1;
         long lastMove=-1,lastAttack=-1;
@@ -142,6 +143,8 @@ public final class Wuxia implements ModInitializer {
             Gear.restore(p,s.data);
             SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,1);
         }else if(action==204)Gear.drawTraits(p);
+        else if(action>=220&&action<227)Market.purchase(p,action-220);
+        else if(action>=210&&action<210+Market.TOWNS.length)Hint.tradingRoute(p,action-210);
         else if(action>=206&&action<=208)Hint.request(p,16+action-206);
         else return;
         s.dirty=true;

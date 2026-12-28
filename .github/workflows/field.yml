@@ -24,7 +24,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Compile field probes and resolve Loom launches
-        run: bash gradlew --no-daemon -PfieldChecks runClient runServer
+        run: bash gradlew --no-daemon -PfieldChecks runClient
       - name: Play on loopback and record
         run: |
           python3 -m pip install --quiet imageio-ffmpeg

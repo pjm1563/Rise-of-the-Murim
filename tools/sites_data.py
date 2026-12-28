@@ -1,6 +1,7 @@
 import gzip
 from content import LOCAL, NODES, SITES, REGIONS, LOW, MID, RARE
 from world import nbt
+from villages import TOWNS, build as village
 
 def w(k):return 'wuxia_rpg:'+k
 def item(k,weight=1):
@@ -28,6 +29,8 @@ extras.update({
     'cliff_edge':('stony_shore windswept_hills windswept_gravelly_hills badlands',23,None,'step_swiftness_manual'),
     'training_cave':('forest plains taiga lush_caves dripstone_caves',21,32,'basic_qi_manual')
 })
+
+extras.update(TOWNS)
 
 def landform(k,block,mob,box,chest):
     from math import hypot,sin,cos
@@ -92,7 +95,8 @@ def template(k):
             for y in range(y1,y2+1):
                 for z in range(z1,z2+1):block(x,y,z,id)
     chest={'id':'minecraft:chest','LootTable':w('chests/'+k)}
-    if k in ('spirit_mountain','cliff_edge','training_cave'):
+    if k in TOWNS:village(k,block,mob,box,chest)
+    elif k in ('spirit_mountain','cliff_edge','training_cave'):
         landform(k,block,mob,box,chest)
     elif k in NODES:
         floor,plant=NODES[k][3:5]
@@ -176,7 +180,7 @@ def template(k):
         key,*prop=s.split('@')
         obj={'Name':key if ':' in key else 'minecraft:'+key}
         if prop:obj['Properties']={'school':prop[0]}
-        if key=='cherry_leaves':obj['Properties']={'persistent':'true'}
+        if key.endswith('_leaves'):obj['Properties']={'persistent':'true'}
         return obj
     root=dict(DataVersion=3955,size=[max(x[i] for x in b)+1 for i in range(3)],palette=list(map(state,palette)),blocks=blocks,entities=entities)
     return gzip.compress(b'\x0a\0\0'+nbt(root)[1],compresslevel=9,mtime=0)

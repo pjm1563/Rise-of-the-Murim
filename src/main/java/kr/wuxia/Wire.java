@@ -49,6 +49,13 @@ public final class Wire {
                       b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()));
         public Id<Hud> getId(){return ID;}
     }
+    public record Stall(int region,boolean forge) implements CustomPayload {
+        public static final Id<Stall> ID=new Id<>(Wuxia.id("stall"));
+        static final PacketCodec<RegistryByteBuf,Stall> CODEC=PacketCodec.of((v,b)->{
+            b.writeByte(v.region);b.writeBoolean(v.forge);
+        },b->new Stall(b.readUnsignedByte(),b.readBoolean()));
+        public Id<Stall> getId(){return ID;}
+    }
     public record Marker(String key,long pos,boolean remove) implements CustomPayload {
         public static final Id<Marker> ID=new Id<>(Wuxia.id("marker"));
         public static final PacketCodec<RegistryByteBuf,Marker> CODEC=PacketCodec.of((v,b)->{
@@ -60,6 +67,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
         PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
+        PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));
     }

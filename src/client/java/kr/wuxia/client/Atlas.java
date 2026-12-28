@@ -1,6 +1,7 @@
 package kr.wuxia.client;
 
 import kr.wuxia.Wire;
+import kr.wuxia.Market;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -73,12 +74,21 @@ final class Atlas {
     }
     static final class Full extends Screen {
         Full(){super(Text.literal("강호 지도  ·  휠로 확대 / 축소  ·  ESC 닫기"));}
+        @Override protected void init(){
+            int w=Math.min(82,(width-10)/5);
+            for(int i=0;i<Market.TOWNS.length;i++){
+                int index=i;
+                addDrawableChild(new Ink.Button((width-w*5)/2+w*i,height-22,w-2,18,Market.TOWNS[i],()->{
+                    WuxiaClient.send(210+index);close();
+                }));
+            }
+        }
         @Override public boolean shouldPause(){return false;}
         @Override public boolean mouseScrolled(double x,double y,double h,double v){
             var a=WuxiaClient.atlas;a.zoom=Math.clamp(v>0?a.zoom/2:a.zoom*2,1,128);return true;
         }
         @Override public void render(DrawContext d,int x,int y,float delta){
-            super.render(d,x,y,delta);int r=Math.min(width,height)/2-22;
+            super.render(d,x,y,delta);int r=Math.min(width,height)/2-27;
             var a=WuxiaClient.atlas;a.draw(d,client,width/2,height/2,r,a.zoom);
             d.drawCenteredTextWithShadow(textRenderer,title,width/2,6,0xffffeabc);
         }

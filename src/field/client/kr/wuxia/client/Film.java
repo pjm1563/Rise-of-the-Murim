@@ -1,6 +1,9 @@
 package kr.wuxia.client;
 
 import kr.wuxia.Field;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.world.CreateWorldScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -18,7 +21,34 @@ public final class Film implements ClientModInitializer {
     private static final ExecutorService io=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r);t.setDaemon(true);return t;});
     private static int index=-1,frame,tick,samples,received,kind,swings;
     private static long begin,lastFrame;
-    private static boolean ready;
+    private static boolean ready,creating,started;
+    private static String previous="";
+    private static void host(MinecraftClient client){
+        if(client.getOverlay()!=null||started)return;
+        if(!creating&&client.currentScreen instanceof TitleScreen title){
+            creating=true;
+            CreateWorldScreen.show(client,title);
+        }else if(creating&&client.currentScreen instanceof CreateWorldScreen screen){
+            for(var element:screen.children()){
+                if(element instanceof ButtonWidget button&&button.active&&button.getMessage().getString().equals("Create New World")){
+                    screen.getWorldCreator().setSeed("20790401");
+                    started=true;
+                    button.onPress();
+                    return;
+                }
+            }
+        }
+    }
+    private static void listen(MinecraftClient client){
+        var server=client.getServer();
+        server.execute(()->{
+            try{
+                server.setOnlineMode(false);
+                server.getNetworkIo().bind(java.net.InetAddress.getByName("127.0.0.1"),25586);
+                System.out.println("LOOPBACK_READY");
+            }catch(IOException ex){throw new UncheckedIOException(ex);}
+        });
+    }
     private static String shot="";
     public static void observe(int k,boolean render){
         if(index<0)return;
@@ -57,8 +87,14 @@ public final class Film implements ClientModInitializer {
         try{Files.createDirectories(dir);}catch(IOException ex){throw new UncheckedIOException(ex);}
         ClientPlayNetworking.registerGlobalReceiver(Field.Slate.ID,(v,c)->next(v));
         ClientTickEvents.END_CLIENT_TICK.register(c->{
+            if(!ready){
+                String screen=c.currentScreen==null?"play":c.currentScreen.getClass().getSimpleName();
+                if(!previous.equals(screen)){System.out.println("SCREEN "+screen);previous=screen;}
+                if(!camera)host(c);
+            }
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
+                if(!camera)listen(c);
                 c.options.hudHidden=camera;
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());

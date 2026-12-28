@@ -198,6 +198,9 @@ final class Social {
         {"refining_stone","3","qingfeng_boots"},{"meteor_iron_ingot","3","qianzhi_boots"},{"white_jade","3","jade_talisman"}};
     static void shop(ServerPlayerEntity p,Actors.Friend npc,boolean forge){
         if(clock(p)<get(p).nextNpc)return;get(p).nextNpc=clock(p)+10;
+        if(npc.school>=101&&npc.school<101+Market.TOWNS.length){
+            Market.open(p,npc,forge);return;
+        }
         p.sendMessage(Text.literal(forge?"§6대장간 · 제련과 강화":"§6강호 상단 · 교환할 물품을 누르세요."));
         for(int i=forge?FORGE_START:0;i<(forge?OFFERS.length:FORGE_START);i++){
             var o=OFFERS[i];
@@ -216,7 +219,7 @@ final class Social {
         try{
             var args=input.split(" ",2);if(args.length!=2)return;
             var e=p.getWorld().getEntityById(Integer.parseInt(args[0]));int i=Integer.parseInt(args[1]);
-            if(i<0||i>=OFFERS.length||!(e instanceof Actors.Friend)||p.squaredDistanceTo(e)>36||
+            if(i<0||i>=OFFERS.length||!(e instanceof Actors.Friend npc)||npc.school>=101||!npc.isAlive()||p.squaredDistanceTo(e)>36||
                 e.getType()!=Actors.FRIENDS.get(i>=FORGE_START?"blacksmith_npc":"wuxia_merchant_npc")||!p.canSee(e))return;
             var o=OFFERS[i];if(pay(p,o[0],Integer.parseInt(o[1])))give(p,o[2]);else msg(p,"§e교환 재료가 부족합니다.");
         }catch(NumberFormatException ignored){}

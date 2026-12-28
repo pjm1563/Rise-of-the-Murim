@@ -9,7 +9,7 @@ processes={}
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
-    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx1650m',*flags,*args,*extra],
+    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx2800m' if name=='Swordsman' else '-Xmx1650m',*flags,*args,*extra],
                                       cwd=root/name,stdout=log,stderr=subprocess.STDOUT)
 def wait_for(names,token,timeout):
     end=time.monotonic()+timeout
@@ -42,22 +42,6 @@ def encode(name):
         if proc.wait():raise RuntimeError('encoding failed')
     print(name,len(groups),len(lines))
 try:
-    (root/'server').mkdir()
-    (root/'server/server.properties').write_text('''server-ip=127.0.0.1
-server-port=25586
-online-mode=false
-enforce-secure-profile=false
-max-players=2
-level-seed=20790401
-spawn-protection=0
-view-distance=4
-simulation-distance=3
-allow-flight=true
-gamemode=creative
-max-tick-time=180000
-''')
-    start('server','Server',[],['nogui'])
-    wait_for(['server'],'Done (',180)
     for name in ['Swordsman','Witness']:
         (root/name).mkdir()
         (root/name/'options.txt').write_text('''version:3955
@@ -77,8 +61,11 @@ skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
 ''')
+        extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
         start(name,'Client',['-Dmurim.camera='+str(name=='Witness').lower()],
-              ['--username',name,'--width','640','--height','360','--quickPlayMultiplayer','127.0.0.1:25586'])
+              ['--username',name,'--width','640','--height','360',*extra])
+        if name=='Swordsman':wait_for([name],'LOOPBACK_READY',180)
+    wait_for(['Swordsman','Witness'],'FILM_READY',120)
     wait_for(['Witness','Swordsman'],'FILM_DONE',620)
 finally:
     for proc in processes.values():
@@ -87,5 +74,5 @@ finally:
         content=log.read_text(errors='replace')
         for line in content.splitlines():
             if any(s in line for s in ['NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE']):print(line[:230])
-        print(log.name,content[-1800:])
+        print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

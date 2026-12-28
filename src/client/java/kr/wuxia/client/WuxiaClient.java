@@ -69,6 +69,9 @@ public final class WuxiaClient implements ClientModInitializer {
             snapshot=h;cooldown=h.attack();move=h.move();refresh();
             if(draw&&c.client().currentScreen==null)c.client().setScreen(new TrainingScreen(3));
         });
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Stall.ID,(m,c)->{
+            if(!Market.offers(m.region(),m.forge()).isEmpty())c.client().setScreen(new StallScreen(m));
+        });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Marker.ID,(m,c)->atlas.marker(m));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.ID,(m,c)->{
             var world=c.client().world;
