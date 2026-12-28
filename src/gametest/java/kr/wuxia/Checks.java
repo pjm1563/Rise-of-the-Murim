@@ -272,6 +272,34 @@ public class Checks implements FabricGameTest {
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void fieldTraining(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Field"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);var d=s.data;
+        for(int school=1;school<=4;school++){
+            int id=school+9;
+            d.school=school;d.books=(1L<<school)|(1L<<id);d.attackEnd=0;d.energy(60);
+            p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item(Wuxia.START[school]).getDefaultStack());
+            ctx.assertTrue(d.equip(0,id),"equip school art");
+            var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+            mob.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(mob);
+            Arts.cast(p,s,0);
+            for(var b:s.bolts)if(b!=null)for(int tick=0;tick<4;tick++)b.tick(p,s);
+            ctx.assertTrue(mob.getHealth()<mob.getMaxHealth()&&d.qi==60-Arts.get(id).cost(),"school art "+school);
+            System.out.println("ART_OK "+id+" "+(mob.getMaxHealth()-mob.getHealth()));
+            mob.discard();java.util.Arrays.fill(s.bolts,null);
+        }
+        for(int site=10;site<=12;site++){
+            var altar=Relics.altar;
+            var state=altar.getDefaultState().with(Relics.SCHOOL,site);
+            altar.onUse(state,w,p.getBlockPos(),p,null);
+            altar.onUse(state,w,p.getBlockPos(),p,null);
+        }
+        ctx.assertTrue(d.blessings==7&&d.spiritCap()==60&&d.spirit==60,"one boon per landscape");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void fullMap(TestContext ctx){
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Home"));
         var d=Wuxia.get(p).data;

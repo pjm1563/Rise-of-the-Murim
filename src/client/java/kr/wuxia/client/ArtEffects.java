@@ -14,7 +14,7 @@ final class ArtEffects {
             case SNOW,26->SNOWFLAKE;
             case EMBER,28->FLAME;
             case ROAR,27->CLOUD;
-            case RAIN,25->HAPPY_VILLAGER;
+            case kr.wuxia.Wire.Motion.RAIN,25->HAPPY_VILLAGER;
             case SPRING->HEART;
             case IRON,24->WAX_ON;
             case 22->CHERRY_LEAVES;
@@ -30,7 +30,7 @@ final class ArtEffects {
                 case SNOW,26 -> {a+=(t-.5)*2.1;r=.8+3*t+.23*i;h=.45+t;}
                 case EMBER,23 -> {a+=Math.PI*(2*t+i*2.0/3);r=1+2*t;h=.65+.38*Math.sin(a);}
                 case ROAR,24,27,29,30 -> {a+=i*.62832+t*2;r=.6+4*t;h=kind==30?3*(1-t):kind==29?.95:.2;vy=kind==29?.05:.01;}
-                case RAIN,22,25 -> {a+=(i-1)*.28;r=.6+4*t;h=1.4+.22*Math.sin(t*6);}
+                case kr.wuxia.Wire.Motion.RAIN,22,25 -> {a+=(i-1)*.28;r=.6+4*t;h=1.4+.22*Math.sin(t*6);}
                 case SPRING,IRON -> {a+=t*9+i*2.094;h=.1+1.85*t;}
                 case 28 -> {a+=(i-1)*.12;r=.8+5*t;h=1.2+.5*Math.sin(8*t);}
                 default -> {a+=Math.sin(t*8)*.46;r=1+i*.15;h=1.9-t*1.6;}

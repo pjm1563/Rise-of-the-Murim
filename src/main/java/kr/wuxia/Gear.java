@@ -92,6 +92,22 @@ public final class Gear extends Item {
         if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken"))return Wire.Motion.STAR;
         return style(stack);
     }
+    // Signed angle bias for the grip and backswing of each individual weapon.
+    public static float grip(ItemStack stack){
+        if(!(stack.getItem() instanceof Gear g)||g.technique==null)return 0;
+        return switch(g.technique){
+            case wooden_sword,traveler_staff,flying_dart,iron_knuckle->0;
+            case plum_blossom_sword,lotus_dart,vajra_knuckle,blood_demon_saber->.32f;
+            case xuanming_sword,heaven_net_needle,ice_soul_knuckle,black_moon_saber->-.31f;
+            case heaven_sword,shaolin_demon_staff,vajra_gauntlet,thunder_talisman->.46f;
+            case moonfall_sword,eclipse_glaive,overlord_saber,tiger_knuckle->-.47f;
+            case qinggang_sword,storm_spear,poison_needle,broad_saber->.18f;
+            case azure_steel_sword,white_flower_spear,dragon_slayer_saber->-.16f;
+            case iron_wuxia_sword,ward_talisman,plum_shuriken->-.22f;
+            case purple_qi_sword,sunfire_saber,azure_dragon_glaive->.56f;
+            default->0;
+        };
+    }
     public static float tempo(ItemStack stack){
         return stack.getItem() instanceof Gear g&&g.spec!=null?(float)g.spec.speed:1.6f;
     }

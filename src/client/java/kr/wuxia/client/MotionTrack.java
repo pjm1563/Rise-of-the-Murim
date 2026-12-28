@@ -46,12 +46,19 @@ public final class MotionTrack {
         int len=duration(kind);
         if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon) && (!block||kind==PARRY)){
             pose(kind,age/len,true);
+            if(kind==weapon)grip(player);
             return kind;
         }
         if(block){pose(GUARD,Math.min(1,(player.getItemUseTime()+delta)/3f),true);return GUARD;}
         if(weapon==0||swing<=0||player.isUsingItem())return 0;
         combo(weapon,chain,swing,Gear.tempo(player.getMainHandStack()));
+        grip(player);
         return weapon;
+    }
+    private void grip(AbstractClientPlayerEntity player){
+        float angle=Gear.grip(player.getMainHandStack())*weight;
+        roll+=angle;yaw+=angle*.5f;pitch-=angle*.6f;
+        twist-=angle*.32f;step+=angle*.26f;
     }
     private static float smooth(float n){
         n=MathHelper.clamp(n,0,1);return n*n*(3-2*n);
