@@ -75,7 +75,7 @@ public final class Field implements ModInitializer {
             }
         }
         actor.teleport(w,.5,y,.5,0,6);
-        look(viewer,new Vec3d(-3.1,y+1.62,3.04),new Vec3d(.5,y+1.03,1.75));
+        look(viewer,new Vec3d(-2.6,y+1.53,2.66),new Vec3d(.5,y+1.03,1.75));
         var dummy=Actors.FRIENDS.get("training_dummy").create(w);
         dummy.refreshPositionAndAngles(.5,y,3.15,180,0);w.spawnEntity(dummy);
         for(var i:Gear.ALL.values())if(i instanceof Gear g&&g.spec!=null)weapons.add(g);

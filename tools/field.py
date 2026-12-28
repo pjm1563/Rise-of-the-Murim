@@ -49,6 +49,8 @@ try:
         (root/name/'options.txt').write_text('''version:3955
 enableVsync:false
 graphicsMode:0
+mipmapLevels:0
+biomeBlendRadius:0
 renderDistance:6
 simulationDistance:5
 guiScale:1
@@ -62,7 +64,9 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour else 'Distance:3').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:2').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
+        if not tour:
+            with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
         start(name,'Client',['-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
