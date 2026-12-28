@@ -11,7 +11,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import static kr.wuxia.Wuxia.*;
 
-/** A positive shot count describes a fan. Zero describes a sector with the given half-angle. */
 enum Technique {
     wooden_sword("목엽",1,0,.72,12,SLASH_WOOD,Effect.PUSH),
     iron_wuxia_sword("철선",1,0,1.1,19,SLASH_IRON,Effect.PIERCE),
@@ -81,7 +80,7 @@ enum Technique {
             }
             return true;
         }
-        if(this==ward_talisman)p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,60,0));
+        if(this==ward_talisman)p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,60,0,false,false,true));
         var front=Vec3d.fromPolar(0,p.getYaw());
         int hits=0;
         for(var entity:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(range,2,range),
@@ -103,16 +102,16 @@ enum Technique {
         if(!Combat.hit(p,target,spec,power))return false;
         switch(effect){
             case PUSH,LAUNCH -> target.takeKnockback(effect==Effect.PUSH?.85:1.55,p.getX()-target.getX(),p.getZ()-target.getZ());
-            case WEAK,FOG -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,80,0));
-            case ICE,FROST -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80,effect==Effect.ICE?3:1));
+            case WEAK,FOG -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,80,0,false,false,true));
+            case ICE,FROST -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80,effect==Effect.ICE?3:1,false,false,true));
             case BURN -> target.setOnFireFor(3);
             case DRAIN -> {if(!(target instanceof Actors.Friend))p.heal(1);}
-            case SNARE -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,50,2));
+            case SNARE -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,50,2,false,false,true));
             default -> {}
         }
         if(spec.type()==4&&(effect==Effect.POISON||effect==Effect.VENOM||effect==Effect.FOG||d.passive()==23||
             p.getRandom().nextFloat()<(d.sect==4?.65f:.35f)))
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,d.sect==8?120:70,d.passive()==23?1:0));
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,d.sect==8?120:70,d.passive()==23?1:0,false,false,true));
         if(this==thunder_talisman)MurimEffectManager.spawn(TALISMAN_THUNDER,p.getWorld(),target.getPos(),p.getYaw(),0,2.3);
         return true;
     }

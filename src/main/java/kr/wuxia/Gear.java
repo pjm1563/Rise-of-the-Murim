@@ -95,7 +95,7 @@ public final class Gear extends Item {
         if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken"))return Wire.Motion.STAR;
         return style(stack);
     }
-    // Signed angle bias for the grip and backswing of each individual weapon.
+
     public static float grip(ItemStack stack){
         if(!(stack.getItem() instanceof Gear g)||g.technique==null)return 0;
         return switch(g.technique){

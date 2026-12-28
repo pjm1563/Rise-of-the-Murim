@@ -6,7 +6,8 @@ from imageio_ffmpeg import get_ffmpeg_exe
 root=Path('out/field').resolve()
 root.mkdir(exist_ok=False)
 processes={}
-tour=os.getenv('MURIM_TOUR')=='true'
+gallery=os.getenv('MURIM_GALLERY')=='true'
+tour=gallery or os.getenv('MURIM_TOUR')=='true'
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
@@ -31,7 +32,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=3250 if n<33 else 2050 if n<100 else 4300
+            length=3250 if n<33 else 2050 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -63,12 +64,19 @@ onboardAccessibility:false
 bobView:false
 '''.replace('Distance:6','Distance:6' if tour else 'Distance:3').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
     wait_for(list(processes),'FILM_DONE',790)
     host=(root/'Swordsman.log').read_text(errors='replace')
+    if gallery:
+        import re
+        types={int(i):name for i,name in re.findall(r'RESULT (2\d+) (\w+)',host)}
+        seen={(int(i),name) for i,name in re.findall(r'DRAW_FX (2\d+) (\w+)',host)}
+        missing=set(types.items())-seen
+        print('GALLERY',len(types),'missing',missing)
+        if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
 finally:
     for proc in processes.values():

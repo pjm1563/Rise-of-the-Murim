@@ -1,7 +1,6 @@
 package kr.wuxia;
 
 import kr.wuxia.effect.MurimEffectManager;
-import kr.wuxia.effect.MurimEffectType;
 import static kr.wuxia.effect.MurimEffectType.*;
 
 import net.minecraft.block.*;

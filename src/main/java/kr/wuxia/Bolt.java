@@ -16,7 +16,7 @@ import java.util.function.Predicate;
 
 final class Bolt implements Predicate<Entity> {
     static final int MAX_ACTIVE_PER_OWNER=3, MAX_AGE=32;
-    // One target may be struck once per cast, even where the fan overlaps.
+
     static final class Volley {
         final int[] targets=new int[3*MAX_ACTIVE_PER_OWNER];
         int size;
@@ -65,7 +65,7 @@ final class Bolt implements Predicate<Entity> {
             if(technique!=null)technique.strike(owner,target,spec,power);
             else if(Combat.hit(owner,target,spec,power)){
                 if(spec.type()==4 && (spec==Arts.NEEDLE||owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f)))
-                    target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,s.data.sect==8?120:60,s.data.passive()==23?1:0));
+                    target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,s.data.sect==8?120:60,s.data.passive()==23?1:0,false,false,true));
             }
             if(count>=maxHits)return discard();
         }

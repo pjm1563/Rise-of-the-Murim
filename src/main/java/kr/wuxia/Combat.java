@@ -1,7 +1,6 @@
 package kr.wuxia;
 
 import kr.wuxia.effect.MurimEffectManager;
-import kr.wuxia.effect.MurimEffectType;
 import static kr.wuxia.effect.MurimEffectType.*;
 
 import net.minecraft.entity.*;
@@ -98,7 +97,7 @@ final class Combat {
         if(!(target instanceof Actors.Friend)){
             d.gain((now<d.teaEnd?2:1)+(spec.wood()&&p.getRandom().nextInt(10)==0?1:0));
         }
-        if(spec.cold())target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1));
+        if(spec.cold())target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1,false,false,true));
         if(spec==PALM){target.setOnFireFor(3);MurimEffectManager.spawn(SKILL_VOLCANIC,p.getWorld(),target.getPos(),0,0,2.2);}
         var at=target.getPos().add(0,target.getHeight()*.55,0);
         MurimEffectManager.spawn(crit?SLASH_CRITICAL:SLASH_SPARK,p.getWorld(),at,p.getYaw(),0,crit?.96:.56);
@@ -134,7 +133,7 @@ final class Combat {
         if(!ready(p,s,s.data.moveEnd,cost))return;
         s.extra=1;s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(fly?200:50);
         p.addVelocity(0,Math.max(0,.58-p.getVelocity().y),0);p.velocityModified=true;p.fallDistance=0;
-        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120:50,0));
+        if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120:50,0,false,false,true));
         s.dash=18;s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
         MurimEffectManager.spawn(SKILL_STEP,p.getWorld(),p.getPos(),p.getYaw(),0,1.2);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
         Wire.cue(p,Wire.Motion.LEAP);

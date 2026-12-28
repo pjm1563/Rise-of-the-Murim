@@ -398,6 +398,28 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void effectLifecycle(TestContext ctx){
+        var world=ctx.getWorld();
+        var here=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();
+        var kinds=kr.wuxia.effect.MurimEffectType.values();
+        var box=new net.minecraft.util.math.Box(here,here).expand(.5);
+        for(var kind:kinds){
+            ctx.assertTrue(kr.wuxia.effect.MurimEffectManager.spawn(kind,world,here,63,-12,1.25),kind.name());
+            ctx.assertTrue(kind.form.cell>=0&&kind.form.cell<8&&kind.form.life>0,kind.name());
+        }
+        var entities=world.getEntitiesByClass(kr.wuxia.effect.MurimEffectEntity.class,box,e->true);
+        ctx.assertTrue(entities.size()==kinds.length,"one instance per effect");
+        for(var e:entities){
+            ctx.assertTrue(!e.canHit()&&!e.isAttackable()&&!e.isCollidable()&&e.scale()==1.25f&&e.getYaw()==63&&e.getPitch()==-12,"noncombat effect");
+            e.age=e.kind().form.life;
+            e.tick();
+            ctx.assertTrue(e.isRemoved(),"expiry "+e.kind());
+        }
+        ctx.assertTrue(!kr.wuxia.effect.MurimEffectManager.spawn(kinds[0],world,here,0,0,Double.NaN),"reject NaN");
+        System.out.println("EFFECTS_OK "+kinds.length);
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void registries(TestContext ctx){
         var w=ctx.getWorld();
         for(String site:Hint.POINTS){

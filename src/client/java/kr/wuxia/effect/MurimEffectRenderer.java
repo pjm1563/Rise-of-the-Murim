@@ -119,6 +119,29 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                     m.translate(0,0,.015f);
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
                     tile(m,out,6,color,.32f,.32f);
+                    int marks=switch(type){
+                        case TALISMAN_FIRE->3;
+                        case TALISMAN_ICE->6;
+                        case TALISMAN_THUNDER->5;
+                        case TALISMAN_BIND->8;
+                        case TALISMAN_DETONATE->4;
+                        case TALISMAN_HEAL->7;
+                        default->0;
+                    };
+                    for(int i=0;i<marks;i++){
+                        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(360f/marks));
+                        m.push();
+                        m.translate(.35f,0,.018f);
+                        tile(m,out,switch(type){
+                            case TALISMAN_FIRE,TALISMAN_DETONATE->3;
+                            case TALISMAN_BIND->4;
+                            case TALISMAN_HEAL->1;
+                            default->7;
+                        },color,.105f,.105f);
+                        if(type==MurimEffectType.TALISMAN_ICE||type==MurimEffectType.TALISMAN_THUNDER)
+                            crystal(m,out,color,true,spin,.18f);
+                        m.pop();
+                    }
                 }
                 if(form==MurimEffectType.Form.RISE||form==MurimEffectType.Form.AURA){
                     for(int i=0;i<3;i++){

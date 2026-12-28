@@ -1,6 +1,7 @@
 package kr.wuxia;
 
 import java.util.*;
+import kr.wuxia.effect.*;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.*;
@@ -31,6 +32,8 @@ public final class Field implements ModInitializer {
         public static final Id<Ready> ID=new Id<>(id("test_ready"));
         public Id<Ready> getId(){return ID;}
     }
+    private static final boolean gallery=Boolean.getBoolean("murim.gallery");
+    private static final MurimEffectType[] FX=MurimEffectType.values();
     private static final boolean tour=Boolean.getBoolean("murim.tour");
     private final Set<String> ready=new HashSet<>();
     private final List<Gear> weapons=new ArrayList<>();
@@ -145,7 +148,11 @@ public final class Field implements ModInitializer {
         if(++time==0){
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            if(tour){
+            if(gallery){
+                viewer=actor;
+                stage(w);
+                look(viewer,new Vec3d(-2.8,y+2.25,5.55),new Vec3d(.5,y+.85,3.15));
+            }else if(tour){
                 viewer=actor;
                 viewer.changeGameMode(GameMode.SPECTATOR);
                 w.setTimeOfDay(1800);
@@ -156,6 +163,20 @@ public final class Field implements ModInitializer {
             until=70;
         }
         if(time<until)return;
+        if(gallery){
+            if(index==FX.length){
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;
+            }
+            var kind=FX[index];
+            boolean floor=switch(kind.form){case WAVE,PULSE,RISE,SEAL,AURA->true;default->false;};
+            if(time==until)slate(200+index,kind.name());
+            if(time==until+3){
+                var pos=new Vec3d(.5,y+(floor?0:1.07),floor?3.15:3.68);
+                if(!MurimEffectManager.spawn(kind,w,pos,45,0,floor?3.6:1.6))throw new IllegalStateException(kind.name());
+            }
+            if(time>=until+32){index++;until=time+1;}
+            return;
+        }
         if(index<49){
             combat(index);until=time+(index<33?65:41);index++;return;
         }

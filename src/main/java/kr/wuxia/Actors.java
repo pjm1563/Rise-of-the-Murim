@@ -1,7 +1,6 @@
 package kr.wuxia;
 
 import kr.wuxia.effect.MurimEffectManager;
-import kr.wuxia.effect.MurimEffectType;
 import static kr.wuxia.effect.MurimEffectType.*;
 
 import java.util.*;
@@ -110,7 +109,7 @@ public final class Actors {
         }
         @Override public boolean tryAttack(Entity target){
             boolean ok=super.tryAttack(target);
-            if(ok && target instanceof LivingEntity v && is("frost_beast"))v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1));
+            if(ok && target instanceof LivingEntity v && is("frost_beast"))v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1,false,false,true));
             return ok;
         }
         @Override public void tick(){
@@ -155,7 +154,7 @@ public final class Actors {
             for(int i=1;i<=steps;i+=2)MurimEffectManager.spawn(poison?TRAIL_VENOM:SKILL_PALM,world,
                 getEyePos().add(delta.multiply((double)i/steps)),getYaw(),getPitch(),1.25);
             if(target.damage(getDamageSources().mobAttack(this),poison?5:10)&&poison)
-                target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0,false,false,true));
         }
     }
 }

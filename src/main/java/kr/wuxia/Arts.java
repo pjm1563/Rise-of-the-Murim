@@ -12,7 +12,6 @@ import net.minecraft.util.math.Vec3d;
 import static kr.wuxia.Wuxia.*;
 import static kr.wuxia.Wire.Motion.*;
 
-/** IDs 8–33 share the persistent book mask with the original nine manuals. */
 public final class Arts {
     public record Art(String item,String name,String effect,int school,int cost,int cooldown,int cue){}
     private static final Art[] LIST={
@@ -92,7 +91,7 @@ public final class Arts {
                 }
                 p.heal(6);p.removeStatusEffect(StatusEffects.POISON);
             }
-            case IRON -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,120,1));
+            case IRON -> p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,120,1,false,false,true));
             case SNOW,EMBER,ROAR -> sweep(p,a.cue);
             default -> {return;}
         }
