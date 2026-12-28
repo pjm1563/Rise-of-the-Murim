@@ -32,7 +32,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<100 else 4300 if n<200 else 1650
+            length=3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -68,7 +68,7 @@ bobView:false
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)

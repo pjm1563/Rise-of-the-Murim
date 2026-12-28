@@ -122,7 +122,11 @@ public final class Film implements ClientModInitializer {
                 c.player.swingHand(Hand.MAIN_HAND);
             }
             if(arm&&tick==41)WuxiaClient.send(18);
-            if(!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
+            if(index>=63&&tick==16){
+                System.out.println("RIGHT_CLICK "+index+" "+c.crosshairTarget.getType());
+                ((kr.wuxia.mixin.UseItemProbeMixin)c).wuxia$rightClick();
+            }
+            if(index<63&&!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
         if(camera||tour)WorldRenderEvents.END.register(ctx->capture());
         else HudRenderCallback.EVENT.register((d,t)->{d.draw();capture();});

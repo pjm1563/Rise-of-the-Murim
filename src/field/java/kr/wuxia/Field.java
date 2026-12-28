@@ -91,16 +91,16 @@ public final class Field implements ModInitializer {
     private int began;
     private float afterMelee;
     private void combat(int i){
-        boolean arm=i<33||i>=49&&i<57;
+        boolean arm=i<33||i>=49&&i<57||i>=63;
         int art=arm?0:i==57?35:i>=58?10:ARTS[i-33];
         int slot=art==35?1:0;
-        int indexOfWeapon=i<33?i:i-16;
+        int indexOfWeapon=i<33?i:i==69?37:i==70?40:i>=63?i-28:i-16;
         var g=arm?weapons.get(indexOfWeapon):(Gear)Gear.item(art==35?"shuriken":START[art==7?2:Math.max(1,Arts.get(art).school())]);
         var s=get(actor);var d=s.data;
         d.school=g.spec.type();d.sect=art>=16&&art<=33?Arts.sect(art):d.school==5?9:d.school;d.slots=0;
         d.books=(1L<<35)-1;d.xp=i<49?80:0;d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
         Arrays.fill(s.bolts,null);s.seal=null;
-        actor.clearStatusEffects();actor.setHealth(i==56?6:art==14?10:actor.getMaxHealth());
+        actor.clearStatusEffects();actor.setHealth(i==56||i==68||i==70?6:art==14?10:actor.getMaxHealth());
         if(i>=49){
             var w=actor.getServerWorld();
             if(i==49){
@@ -108,13 +108,22 @@ public final class Field implements ModInitializer {
                 w.getGameRules().get(GameRules.NATURAL_REGENERATION).set(false,w.getServer());
                 actor.changeGameMode(GameMode.SURVIVAL);
             }
-            actor.teleport(w,.5,y,.5,0,6);
+            actor.teleport(w,.5,y,.5,0,i==68?48:6);
+            if(i==69)w.setBlockState(new BlockPos(0,y+1,3),Blocks.STONE_BRICKS.getDefaultState());
+            if(i==70){
+                w.setBlockState(new BlockPos(0,y+1,3),Blocks.AIR.getDefaultState());
+                viewer.changeGameMode(GameMode.SURVIVAL);
+                viewer.teleport(w,.5,y,3,180,12);
+                viewer.setHealth(5);
+                var group=new LinkedHashSet<>(List.of(actor.getUuid(),viewer.getUuid()));
+                for(var id:group)Social.parties.put(id,group);
+            }
             var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
             mob.setAiDisabled(true);
             mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
             mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
             mob.setHealth(300);
-            mob.refreshPositionAndAngles(.5,y,3,180,0);
+            mob.refreshPositionAndAngles(i==69?1.7:i==70?6:.5,y,i==69?2.3:3,180,0);
             w.spawnEntity(mob);target=mob;afterMelee=300;began=time;
             if(art!=0){
                 int grade=i==57?2:i-58;
@@ -132,6 +141,11 @@ public final class Field implements ModInitializer {
     private void measure(int i){
         float melee=300-afterMelee,skill=afterMelee-target.getHealth();
         System.out.println("HP_CHECK "+i+" "+melee+" "+skill+" "+actor.getHealth()+" "+actor.getAbsorptionAmount());
+        if(i==70){
+            System.out.println("ALLY_CHECK "+viewer.getHealth()+" "+viewer.getAbsorptionAmount());
+            viewer.changeGameMode(GameMode.SPECTATOR);
+            Social.leave(actor.getUuid());Social.leave(viewer.getUuid());
+        }
         target.discard();target=null;
     }
     private BlockPos locate(ServerWorld w,int i){
@@ -190,8 +204,11 @@ public final class Field implements ModInitializer {
                 w.setTimeOfDay(1800);
                 w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,w.getServer());
                 w.setWeather(60000,0,false,false);
-                index=63;
-            }else stage(w);
+                index=71;
+            }else{
+                stage(w);
+                if(Boolean.getBoolean("murim.focus"))index=49;
+            }
             until=70;
         }
         if(target!=null&&index<=57&&time==began+36)afterMelee=target.getHealth();
@@ -211,8 +228,8 @@ public final class Field implements ModInitializer {
             if(time>=until+32){index++;until=time+1;}
             return;
         }
-        if(index<63){
-            combat(index);until=time+(index<33?65:index<49?41:index<57?100:48);index++;return;
+        if(index<71){
+            combat(index);until=time+(index<33?65:index<49?41:index<57?100:index<63?48:76);index++;return;
         }
         if(!Boolean.getBoolean("murim.duel")&&site<altars.length){
             if(altars[site]==null){
