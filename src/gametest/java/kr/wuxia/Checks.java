@@ -820,6 +820,91 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void wonderRewards(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Wanderer"));
+        var s=Wuxia.get(p);var d=s.data;
+        d.choose(1);
+        for(int i=0;i<8;i++){
+            s.trainingEnd=0;
+            Wonders.train(p,i,p.getBlockPos());
+            int xp=d.xp;
+            Wonders.train(p,i,p.getBlockPos());
+            ctx.assertTrue(xp==d.xp&&(d.wonders&(1<<i))!=0&&d.spots.containsKey(Hint.POINTS[Wonders.FIRST+i]),"first visit "+i);
+        }
+        ctx.assertTrue(Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager()).wonders==255,"discoveries");
+        var boss=Actors.ENEMIES.get("black_water_serpent").create(w);
+        var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,Wuxia.id("entities/black_water_serpent"));
+        var loot=w.getServer().getReloadableRegistries().getLootTable(key);
+        var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+            .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,boss.getPos())
+            .add(net.minecraft.loot.context.LootContextParameters.THIS_ENTITY,boss)
+            .add(net.minecraft.loot.context.LootContextParameters.DAMAGE_SOURCE,w.getDamageSources().playerAttack(p))
+            .build(net.minecraft.loot.context.LootContextTypes.ENTITY);
+        var drops=loot.generateLoot(params,12345L);
+        for(var item:new String[]{"black_water_fang","poison_skill_slab","tang_medal"})
+            ctx.assertTrue(drops.stream().anyMatch(st->st.isOf(Gear.item(item))&&st.hasGlint()),"serpent drop "+item);
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void newSectArts(TestContext ctx){
+        var w=ctx.getWorld();
+        for(int sect=10;sect<=12;sect++){
+            var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Visitor"+sect));
+            p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+            var s=Wuxia.get(p);var d=s.data;
+            int id=Arts.secret(sect);
+            d.choose(Wuxia.lineage(sect));d.books=1L<<Arts.foundation(d.school);
+            var stack=Manual.stack(Arts.get(id).item(),3);
+            ctx.assertTrue(!Manual.learn(p,(Gear)stack.getItem(),stack),"require sect");
+            ctx.assertTrue(Wuxia.enter(p,sect,p.getBlockPos()),"enter "+sect);
+            for(int i=0;i<2;i++){
+                var page=Manual.stack(Arts.get(id+i).item(),3);
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,page);
+                page.use(w,p,net.minecraft.util.Hand.MAIN_HAND);
+                s.nextInput=0;
+                Wuxia.input(p,236+6*(i*2)+id+i-36);
+            }
+            var saved=Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager());
+            ctx.assertTrue(saved.grade(id)==3&&Arts.at(saved.slots,0)==id&&saved.passive()==id+1,"saved manual slots "+sect);
+            var e=Actors.ENEMIES.get("bandit_warrior").create(w);
+            e.setPosition(p.getPos().add(0,0,2));w.spawnEntity(e);
+            if(sect==11){
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item("glacier_dragon_sword").getDefaultStack());
+                s.counterEnd=Wuxia.clock(p)+30;d.energy(20);
+                ctx.assertTrue(Arts.counter(p,e)&&e.getHealth()<24&&d.qi==28&&!Arts.counter(p,e),"single counter");
+            }
+            if(sect==12){
+                Technique.sonic.strike(p,e,((Gear)Gear.item("brahma_bell")).spec,6);
+                var stun=(Staggered)(Object)e;
+                ctx.assertTrue(stun.wuxia$stunned(),"stun start");e.age+=40;
+                ctx.assertTrue(!stun.wuxia$stunned(),"stun end");
+            }
+            e.discard();Wuxia.ONLINE.remove(p.getUuid());
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void arsenalRecipes(TestContext ctx){
+        var w=ctx.getWorld();
+        String[] names={"black_iron_greatsword","sundering_sword","glacier_dragon_sword","brahma_bell","venom_dagger","shadow_dart","soul_launcher","formation_talisman","thunderstrike_talisman","crescent_saber","flowing_sword","twin_swords"};
+        String[] grids={" B  B CSC"," O FBFCSC"," J  I GSG"," S CGCCIC"," X VI  S "," I INI L ","NNNCVCLLL"," GPPRPPG "," QRPPQRP ","  I IIGSR","  Q IWWS ","I IIWIS S"};
+        var ids="BXVJWISCFOGNLPQR";
+        var materials="wuxia_rpg:black_iron_ingot wuxia_rpg:black_water_fang wuxia_rpg:viper_venom_sac wuxia_rpg:frost_jade wuxia_rpg:white_jade minecraft:iron_ingot minecraft:stick minecraft:copper_ingot minecraft:blaze_powder minecraft:obsidian minecraft:gold_ingot minecraft:iron_nugget minecraft:leather minecraft:paper minecraft:amethyst_shard minecraft:redstone".split(" ");
+        for(int i=0;i<names.length;i++){
+            var stacks=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+            for(char letter:grids[i].toCharArray()){
+                stacks.add(letter==' '?net.minecraft.item.ItemStack.EMPTY:Registries.ITEM.get(
+                    net.minecraft.util.Identifier.of(materials[ids.indexOf(letter)])).getDefaultStack());
+            }
+            var input=net.minecraft.recipe.input.CraftingRecipeInput.create(3,3,stacks);
+            var result=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,input,w).orElseThrow();
+            ctx.assertTrue(result.id().equals(Wuxia.id(names[i]))&&result.value().craft(input,w.getRegistryManager()).isOf(Gear.item(names[i])),names[i]);
+            System.out.println("CRAFT_OK "+names[i]);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void registries(TestContext ctx){
         var w=ctx.getWorld();
         for(String site:Hint.POINTS){
@@ -832,7 +917,7 @@ public class Checks implements FabricGameTest {
         }
         for(var type:Actors.ENEMIES.values()){
             var mob=type.create(w);ctx.assertTrue(mob!=null&&mob.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)>0,"enemy");
-            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==250,"boss health");
+            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==(mob.is("black_water_serpent")?260:250),"boss health "+type);
         }
         ctx.complete();
     }
