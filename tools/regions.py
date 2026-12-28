@@ -38,7 +38,11 @@ def biome(i):
     if i in (0,3):
         tree=name+'_groves'
         data('worldgen/placed_feature/'+tree,dict(feature='minecraft:'+('cherry' if i==0 else 'bamboo_some_podzol'),placement=[
-            dict(type='minecraft:count',count=4 if i==0 else 3),dict(type='minecraft:in_square'),dict(type='minecraft:heightmap',heightmap='WORLD_SURFACE_WG'),dict(type='minecraft:biome')]))
+            dict(type='minecraft:count',count=2 if i==0 else 3),dict(type='minecraft:in_square'),
+            dict(type='minecraft:heightmap',heightmap='WORLD_SURFACE_WG'),
+            dict(type='minecraft:block_predicate_filter',predicate=dict(type='minecraft:matching_blocks',offset=[0,-1,0],
+                blocks=['minecraft:grass_block','minecraft:dirt','minecraft:coarse_dirt','minecraft:podzol'])),
+            dict(type='minecraft:biome')]))
         stages[9].append(w(tree))
     if i!=1:vanilla(9,'patch_grass_plain')
     stages[9].append(w('regional_flora'))

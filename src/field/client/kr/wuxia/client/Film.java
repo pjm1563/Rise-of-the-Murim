@@ -101,6 +101,7 @@ public final class Film implements ClientModInitializer {
         try{Files.createDirectories(dir);}catch(IOException ex){throw new UncheckedIOException(ex);}
         if(regions){
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+                if(screen instanceof StallScreen)org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getHandle(),12,12);
                 if(screen instanceof StallScreen)net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr,draw,mx,my,delta)->{
                     draw.draw();capture();
                 });

@@ -69,12 +69,12 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('Distance:5','Distance:5'))
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
         start(name,'Client',['-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
-              ['--username',name,'--width','640','--height','360',*extra])
+              ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
     wait_for(list(processes),'FILM_DONE',790)

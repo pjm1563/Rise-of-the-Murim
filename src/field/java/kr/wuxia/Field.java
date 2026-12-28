@@ -329,6 +329,7 @@ public final class Field implements ModInitializer {
             look(actor,center.add(0,26,23),center);look(viewer,center.add(23,23,-16),center);
             odds=new RegionalOdds(w,r,plaza);
         }
+        if(t==194&&System.nanoTime()<warmup){until++;return;}
         if(t>=10&&t<210)odds.sample();
         if(t==125){
             var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(plaza).expand(24),f->f.school==101+route);
@@ -347,7 +348,8 @@ public final class Field implements ModInitializer {
             var d=center.subtract(elder.getPos()).multiply(1,0,1).normalize();
             var side=new Vec3d(-d.z,0,d.x);
             look(actor,center.add(d.multiply(31)).add(side.multiply(14)).add(0,21,0),center.add(0,1.5,0));
-            look(viewer,center.add(d.multiply(-23)).add(side.multiply(24)).add(0,26,0),center);
+            look(viewer,center.add(d.multiply(-18)).add(side.multiply(21)).add(0,29,0),center);
+            warmup=System.nanoTime()+24_000_000_000L;
         }
         if(t==195)slate(400+district,r.village);
         if(t==260){
