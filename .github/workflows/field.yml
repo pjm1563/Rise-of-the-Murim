@@ -1,0 +1,41 @@
+name: Murim field capture
+on:
+  push:
+    branches: [feature/murim-0.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  field:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[field]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      ALSOFT_DRIVERS: "null"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Compile field probes and resolve Loom launches
+        run: bash gradlew --no-daemon -PfieldChecks runClient runServer
+      - name: Play on loopback and record
+        run: |
+          python3 -m pip install --quiet imageio-ffmpeg
+          xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: field
+          path: |
+            out/field/*.log
+            out/field/*.mp4
+            out/field/*.tsv
+            out/field/*.png
+          retention-days: 4

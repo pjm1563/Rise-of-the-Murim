@@ -1,0 +1,162 @@
+package kr.wuxia;
+
+import java.util.*;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.*;
+import net.minecraft.block.*;
+import net.minecraft.network.*;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.server.*;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.tag.TagKey;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.*;
+import net.minecraft.world.*;
+import static kr.wuxia.Wuxia.*;
+
+/** Only present with -PfieldChecks. Runs in a disposable loopback world. */
+public final class Field implements ModInitializer {
+    public record Slate(int index,String name) implements CustomPayload {
+        public static final Id<Slate> ID=new Id<>(id("test_slate"));
+        static final PacketCodec<RegistryByteBuf,Slate> CODEC=PacketCodec.of((v,b)->{
+            b.writeInt(v.index);b.writeString(v.name);
+        },b->new Slate(b.readInt(),b.readString()));
+        public Id<Slate> getId(){return ID;}
+    }
+    public record Ready() implements CustomPayload {
+        public static final Id<Ready> ID=new Id<>(id("test_ready"));
+        public Id<Ready> getId(){return ID;}
+    }
+    private final Set<String> ready=new HashSet<>();
+    private final List<Gear> weapons=new ArrayList<>();
+    private static final int[] ARTS={10,11,12,13,14,15,16,18,20,22,24,26,28,30,32,7};
+    private final BlockPos[] altars=new BlockPos[4];
+    private int time=-1,index,until,site;
+    private ServerPlayerEntity actor,viewer;
+    private int y;
+    private static void look(ServerPlayerEntity p,Vec3d eye,Vec3d focus){
+        var d=focus.subtract(eye);
+        float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),pitch=(float)Math.toDegrees(Math.atan2(-d.y,d.horizontalLength()));
+        p.teleport(p.getServerWorld(),eye.x,eye.y-1.62,eye.z,yaw,pitch);
+    }
+    // A separate test arena at the origin. No block writes at any of the sites under test.
+    private void stage(ServerWorld w){
+        y=w.getTopY(Heightmap.Type.WORLD_SURFACE,0,0)+6;
+        w.setTimeOfDay(1500);
+        w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,w.getServer());
+        w.setWeather(60000,0,false,false);
+        actor.changeGameMode(GameMode.CREATIVE);viewer.changeGameMode(GameMode.SPECTATOR);
+        for(int x=-12;x<=12;x++)for(int z=-10;z<=14;z++){
+            double r=Math.hypot(x,z-1);
+            boolean rim=x*x==144||z==-10||z==14;
+            Block tile=r>5&&r<6?Blocks.POLISHED_BLACKSTONE_BRICKS:r<5?Blocks.SMOOTH_STONE:Blocks.SPRUCE_PLANKS;
+            w.setBlockState(new BlockPos(x,y-1,z),tile.getDefaultState(),2);
+            for(int h=0;h<=6;h++){
+                Block b=Blocks.AIR;
+                if(rim&&h==0)b=Blocks.DARK_OAK_FENCE;
+                if(rim&&x%4==0&&(z-2)%4==0&&h<=2)b=h==2?Blocks.LANTERN:Blocks.STRIPPED_DARK_OAK_LOG;
+                if(x==8&&z>=-7&&z<=9){
+                    if(h<4)b=z%4==0?Blocks.STRIPPED_MANGROVE_LOG:h==0?Blocks.STONE_BRICKS:Blocks.SMOOTH_SANDSTONE;
+                    if(h==4)b=Blocks.DEEPSLATE_TILE_SLAB;
+                }
+                for(int tree:new int[]{-6,8})if(x>=3){
+                    if(x==6&&z==tree&&h<5)b=Blocks.CHERRY_LOG;
+                    if(h>=3&&Math.abs(x-6)+Math.abs(z-tree)+Math.abs(h-4)<4)b=Blocks.CHERRY_LEAVES.getDefaultState().getBlock();
+                }
+                if(b!=Blocks.AIR||!w.isAir(new BlockPos(x,y+h,z)))
+                    w.setBlockState(new BlockPos(x,y+h,z),b==Blocks.CHERRY_LEAVES?b.getDefaultState().with(LeavesBlock.PERSISTENT,true):b.getDefaultState(),2);
+            }
+        }
+        actor.teleport(w,.5,y,.5,0,6);
+        look(viewer,new Vec3d(-3.1,y+1.62,3.04),new Vec3d(.5,y+1.03,1.75));
+        var dummy=Actors.FRIENDS.get("training_dummy").create(w);
+        dummy.refreshPositionAndAngles(.5,y,3.15,180,0);w.spawnEntity(dummy);
+        for(var i:Gear.ALL.values())if(i instanceof Gear g&&g.spec!=null)weapons.add(g);
+        if(weapons.size()!=33)throw new IllegalStateException("armory changed");
+        System.out.println("ARENA "+y+" "+weapons.size());
+    }
+    private void slate(int i,String title){
+        var card=new Slate(i,title);
+        Wire.send(actor,card);Wire.send(viewer,card);
+        System.out.println("TAKE "+i+" "+title+" "+System.currentTimeMillis());
+    }
+    private void combat(int i){
+        int art=i<33?0:ARTS[i-33];
+        int type=i<33?weapons.get(i).spec.type():art==7?2:Math.max(1,Arts.get(art).school());
+        var g=i<33?weapons.get(i):(Gear)Gear.item(START[type]);
+        var s=get(actor);var d=s.data;
+        d.school=type;d.sect=art>=16?Arts.sect(art):type==5?9:type;d.slots=0;
+        d.books=(1L<<35)-1;d.xp=80;d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
+        if(art>=10&&!d.equip(0,art))throw new IllegalStateException("equip "+art);
+        Arrays.fill(s.bolts,null);
+        actor.clearStatusEffects();actor.setHealth(art==14?10:actor.getMaxHealth());
+        actor.setStackInHand(Hand.MAIN_HAND,g.getDefaultStack());s.dirty=true;
+        slate(i,i<33?g.key:art==7?"blood_flame_palm_manual":Arts.get(art).item());
+    }
+    private BlockPos locate(ServerWorld w,int i){
+        String name=Hint.POINTS[i==0?9:15+i];
+        var key=id(name);
+        var found=w.locateStructure(TagKey.of(RegistryKeys.STRUCTURE,key),BlockPos.ORIGIN,24,false);
+        if(found==null)throw new IllegalStateException("not located "+name);
+        var start=w.getChunk(found).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(key));
+        if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+name+" "+found);
+        var box=start.getBoundingBox();
+        System.out.println("START "+name+" "+found+" "+box);
+        for(var pos:BlockPos.iterate(box.getMinX(),box.getMinY(),box.getMinZ(),box.getMaxX(),box.getMaxY(),box.getMaxZ())){
+            var state=w.getBlockState(pos);
+            if(state.isOf(Relics.altar)&&state.get(Relics.SCHOOL)==9+i){
+                if(i>0){
+                    Relics.altar.onUse(state,w,pos,actor,null);
+                    if((get(actor).data.blessings&(1<<(i-1)))==0)throw new IllegalStateException("no boon");
+                }
+                System.out.println("NATURAL "+name+" "+w.getSeed()+" "+pos.toShortString()+" "+state+" boons="+get(actor).data.blessings);
+                return pos.toImmutable();
+            }
+        }
+        throw new IllegalStateException("missing altar "+name);
+    }
+    private void camera(int i,int t){
+        var center=altars[i].toCenterPos();
+        double a=.65+Math.clamp(t/84.,0,1)*1.5;
+        double radius=i==3?3.8:i==0?23:26;
+        var eye=center.add(Math.cos(a)*radius,i==3?1.3:i==0?11:12,Math.sin(a)*radius);
+        look(viewer,eye,center.add(0,i==1||i==2?-5:1,0));
+    }
+    private void step(MinecraftServer server){
+        if(ready.size()<2)return;
+        ServerWorld w=server.getOverworld();
+        if(++time==0){
+            actor=server.getPlayerManager().getPlayer("Swordsman");
+            viewer=server.getPlayerManager().getPlayer("Witness");
+            stage(w);until=150;
+        }
+        if(time<until)return;
+        if(index<49){
+            combat(index);until=time+(index<33?65:41);index++;return;
+        }
+        if(site<4){
+            if(altars[site]==null){
+                slate(-1,"loading");altars[site]=locate(w,site);camera(site,0);until=time+130;return;
+            }
+            int t=time-until;
+            if(t==0)slate(100+site,Hint.POINTS[site==0?9:15+site]);
+            if(t<86){camera(site,t);return;}
+            site++;until=time+1;return;
+        }
+        slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+    }
+    @Override public void onInitialize(){
+        PayloadTypeRegistry.playS2C().register(Slate.ID,Slate.CODEC);
+        PayloadTypeRegistry.playC2S().register(Ready.ID,PacketCodec.unit(new Ready()));
+        ServerPlayNetworking.registerGlobalReceiver(Ready.ID,(v,ctx)->{
+            String name=ctx.player().getGameProfile().getName();
+            if("Swordsman".equals(name)||"Witness".equals(name))ready.add(name);
+            System.out.println("READY "+name);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(this::step);
+    }
+}

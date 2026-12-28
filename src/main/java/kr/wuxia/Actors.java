@@ -73,7 +73,7 @@ public final class Actors {
                         var d=get(p).data;
                         for(int id=14+2*school;id<=15+2*school;id++){
                             var manual=Arts.get(id).item();
-                            if((d.books&(1<<id))==0&&!p.getInventory().contains(Gear.item(manual).getDefaultStack()))give(p,manual);
+                            if((d.books&(1L<<id))==0&&!p.getInventory().contains(Gear.item(manual).getDefaultStack()))give(p,manual);
                         }
                     }else if(get(p).data.sect!=0)msg(p,"§6"+SECTS[get(p).data.sect]+" · 수련과 토벌로 다음 경지에 도전하세요.");
                     else enter(p,school,getBlockPos());
