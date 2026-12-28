@@ -1,5 +1,9 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import java.util.*;
 import net.fabricmc.fabric.api.biome.v1.*;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -11,7 +15,6 @@ import net.minecraft.entity.effect.*;
 import net.minecraft.entity.mob.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.*;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -135,7 +138,7 @@ public final class Actors {
                     if(p.damage(getDamageSources().mobAttack(this),boss()?10:7))
                         p.takeKnockback(1,getX()-p.getX(),getZ()-p.getZ());
                 }
-                SoundHelper.ring(w,getPos(),ParticleTypes.FLAME,radius);
+                MurimEffectManager.spawn(SKILL_DEMON,w,getPos(),getYaw(),0,2*radius);
                 if(boss()&&!phase)shoot(w,t,false);
             }else if(is("rogue_assassin")){
                 next=age+50;if(dist<36)addVelocity(toward.multiply(-.58));shoot(w,t,true);
@@ -143,14 +146,14 @@ public final class Actors {
                 addVelocity(toward.multiply(-.65));retreat=1;next=age+18;
             }else if(dist>=4&&dist<=81){
                 next=age+55;addVelocity(toward.multiply(.76).add(0,is("frost_beast")?.45:.12,0));
-                SoundHelper.burst(w,getPos(),ParticleTypes.CLOUD,4);
+                MurimEffectManager.spawn(is("frost_beast")?SKILL_NORTH:SKILL_STEP,w,getPos(),getYaw(),0,1.8);
             }else return;
             sounds.play(this,getPos(),ModSounds.CUT,.78f);
         }
         private void shoot(ServerWorld world,LivingEntity target,boolean poison){
             Vec3d delta=target.getEyePos().subtract(getEyePos());int steps=Math.min(20,(int)delta.length());
-            for(int i=1;i<=steps;i++)SoundHelper.burst(world,getEyePos().add(delta.multiply((double)i/steps)),
-                poison?ParticleTypes.ENCHANTED_HIT:ParticleTypes.FLAME,1);
+            for(int i=1;i<=steps;i+=2)MurimEffectManager.spawn(poison?TRAIL_VENOM:SKILL_PALM,world,
+                getEyePos().add(delta.multiply((double)i/steps)),getYaw(),getPitch(),1.25);
             if(target.damage(getDamageSources().mobAttack(this),poison?5:10)&&poison)
                 target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,60,0));
         }

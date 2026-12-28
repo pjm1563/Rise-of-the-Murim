@@ -38,7 +38,7 @@ with zipfile.ZipFile(jar) as z:
             key=file.relative_to(root/'src/main/resources').as_posix()
             verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',3),('textures/entity/',10),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',3),('textures/entity/',13),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
     for prefix,count in [('recipe/',9),('advancement/recipes/',9),('loot_table/entities/',6),('structure/',34),('worldgen/template_pool/',34),
                          ('worldgen/structure/',34),('worldgen/structure_set/',34)]:
@@ -52,7 +52,7 @@ with zipfile.ZipFile(jar) as z:
         if n.endswith('.class'):verify(b[:4]==bytes.fromhex('cafebabe') and int.from_bytes(b[6:8])==65,n)
         if n.endswith('.nbt'):verify(gzip.decompress(b)[0]==10,n)
         if n.endswith('.png'):
-            size=(64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
+            size=(256,128) if n.endswith('/effect_atlas.png') else (32,32) if '/entity/effect/' in n else (64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
             verify(struct.unpack('>II',b[16:24])==size,n)
         if n.endswith('.ogg'):
             off=b.index(b'\x01vorbis')

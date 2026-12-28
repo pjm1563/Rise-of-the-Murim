@@ -1,10 +1,13 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import net.minecraft.entity.*;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.entity.effect.*;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
@@ -69,14 +72,10 @@ final class Bolt implements Predicate<Entity> {
         if(wall.getType()!=HitResult.Type.MISS||remaining<=0)return discard();
         pos=end;
         if(last.squaredDistanceTo(pos)>=1){
-            if(technique!=null){
-                // Rotate a pair of edge sparks around the travelling centre line.
-                double phase=age*.54+technique.ordinal()*.41;
-                var side=new Vec3d(-velocity.z,0,velocity.x).normalize().multiply(Math.cos(phase)*.31);
-                var edge=pos.add(side).add(0,Math.sin(phase)*.31,0);
-                world.spawnParticles(technique.fx,edge.x,edge.y,edge.z,0,-velocity.x,0,-velocity.z,.025);
-                world.spawnParticles(spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,pos.x,pos.y,pos.z,1,.03,.03,.03,.01);
-            }else SoundHelper.burst(world,pos,spec==Arts.NEEDLE?ParticleTypes.HAPPY_VILLAGER:spec==Combat.PALM?ParticleTypes.FLAME:spec.cold()?ParticleTypes.SNOWFLAKE:spec.type()==4?ParticleTypes.ENCHANTED_HIT:ParticleTypes.END_ROD,2);
+            MurimEffectType type=technique!=null?technique.fx:spec==Arts.NEEDLE?SKILL_RAIN:spec==Combat.PALM?SKILL_PALM:spec.cold()?SLASH_FROST:SLASH_NORMAL;
+            float yaw=(float)Math.toDegrees(Math.atan2(-velocity.x,velocity.z));
+            float pitch=(float)Math.toDegrees(Math.atan2(-velocity.y,velocity.horizontalLength()));
+            MurimEffectManager.spawn(type,world,pos,yaw,pitch,spec.type()==4?.95:1.32);
             last=pos;
         }
         return true;

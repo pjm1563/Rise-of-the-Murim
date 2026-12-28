@@ -55,6 +55,10 @@ public final class Film implements ClientModInitializer {
         });
     }
     private static String shot="";
+    private static final java.util.Set<String> rendered=new java.util.HashSet<>();
+    public static void effect(String type){
+        if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
+    }
     public static void observe(int k,boolean render){
         if(index<0)return;
         if(render){

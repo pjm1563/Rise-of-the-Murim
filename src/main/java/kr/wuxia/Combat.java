@@ -1,13 +1,15 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import net.minecraft.entity.*;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.effect.*;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.*;
 import static kr.wuxia.Wuxia.*;
-import static kr.wuxia.SoundHelper.*;
 
 final class Combat {
     static final Gear.Spec PALM=new Gear.Spec(7,0,0,.05,1.5,0,0,0,18,100,9,false,false);
@@ -24,7 +26,7 @@ final class Combat {
         if(dot<=0 || dot*dot<.25*(dx*dx+dz*dz))return false;
         int cost=s.data.passive()==21?3:6;
         s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
-        burst(p.getServerWorld(),p.getEyePos().add(front.multiply(.7)),ParticleTypes.CRIT,4);
+        MurimEffectManager.spawn(SLASH_SPARK,p.getWorld(),p.getEyePos().add(front.multiply(.7)),p.getYaw(),0,1);
         s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
         Wire.cue(p,Wire.Motion.PARRY);msg(p,"§b✦ 막기 · 내공 −"+cost);return true;
     }
@@ -62,7 +64,9 @@ final class Combat {
         if(spec.type()==5)d.spirit(d.spirit-cost);else d.energy(d.qi-cost);
         d.attackEnd=clock(p)+(spec.type()==3?60:spec.cool());s.dirty=true;
         Wire.cue(p,palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
-        burst(p.getServerWorld(),p.getEyePos().add(p.getRotationVec(1)),palm?ParticleTypes.FLAME:spec.type()==4?ParticleTypes.CRIT:ParticleTypes.SWEEP_ATTACK,palm?4:1);
+        if(palm)MurimEffectManager.spawn(SKILL_PALM,p.getWorld(),p.getEyePos().add(p.getRotationVec(1)),p.getYaw(),p.getPitch(),1.1);
+        else if(p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
+            MurimEffectManager.spawn(g.technique.fx,p.getWorld(),p.getEyePos().add(p.getRotationVec(1).multiply(1.25)),p.getYaw(),p.getPitch(),1.12);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){
@@ -95,9 +99,9 @@ final class Combat {
             d.gain((now<d.teaEnd?2:1)+(spec.wood()&&p.getRandom().nextInt(10)==0?1:0));
         }
         if(spec.cold())target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1));
-        if(spec==PALM){target.setOnFireFor(3);burst(p.getServerWorld(),target.getPos(),ParticleTypes.FLAME,5);}
+        if(spec==PALM){target.setOnFireFor(3);MurimEffectManager.spawn(SKILL_VOLCANIC,p.getWorld(),target.getPos(),0,0,2.2);}
         var at=target.getPos().add(0,target.getHeight()*.55,0);
-        burst(p.getServerWorld(),at,crit?ParticleTypes.CRIT:ParticleTypes.CLOUD,crit?5:2);
+        MurimEffectManager.spawn(crit?SLASH_CRITICAL:SLASH_SPARK,p.getWorld(),at,p.getYaw(),0,crit?.96:.56);
         s.sound.play(p,at,ModSounds.HIT,crit?1.22f:1f);
         msg(p,(crit?"§6✦ 치명타 ":"§f피해 ")+Math.round(damage*10)/10f+(spec.cold()?" §b한기":""));
     }
@@ -114,10 +118,10 @@ final class Combat {
         }
         if(steps<3){msg(p,"§e길이 막혔습니다.");return;}
         s.data.energy(s.data.qi-cost);s.data.moveEnd=clock(p)+(s.data.passive()==27?20:40);
-        ring(w,start,ParticleTypes.CLOUD,.52);
-        for(int i=4;i<steps;i+=4)burst(w,start.add(v.multiply(i*.25)).add(0,.65,0),ParticleTypes.END_ROD,1);
+        MurimEffectManager.spawn(SKILL_STEP,w,start,p.getYaw(),0,1.1);
+        for(int i=4;i<steps;i+=4)MurimEffectManager.spawn(TRAIL_DASH,w,start.add(v.multiply(i*.25)).add(0,.65,0),p.getYaw(),0,1);
         var end=start.add(v.multiply(steps*.25));p.requestTeleport(end.x,end.y,end.z);
-        ring(w,end,ParticleTypes.CLOUD,.95);s.sound.play(p,end,ModSounds.DASH,1);
+        MurimEffectManager.spawn(SKILL_STEP,w,end,p.getYaw(),0,1.9);s.sound.play(p,end,ModSounds.DASH,1);
         Wire.cue(p,Wire.Motion.DASH);
         msg(p,"§b✦ [축지법] §f바람을 가릅니다!");
     }
@@ -132,7 +136,7 @@ final class Combat {
         p.addVelocity(0,Math.max(0,.58-p.getVelocity().y),0);p.velocityModified=true;p.fallDistance=0;
         if(fly||cliff)p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,fly?120:50,0));
         s.dash=18;s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
-        ring(p.getServerWorld(),p.getPos(),ParticleTypes.CLOUD,.6);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
+        MurimEffectManager.spawn(SKILL_STEP,p.getWorld(),p.getPos(),p.getYaw(),0,1.2);s.sound.play(p,p.getPos(),ModSounds.DASH,1.25f);
         Wire.cue(p,Wire.Motion.LEAP);
         msg(p,fly?"§b✦ 어검비행":cliff?"§b✦ 낙엽보":"§b✦ 답설무흔");
     }
@@ -140,6 +144,6 @@ final class Combat {
         s.dash--;
         if(p.squaredDistanceTo(s.trailX,s.trailY,s.trailZ)<1)return;
         s.trailX=p.getX();s.trailY=p.getY();s.trailZ=p.getZ();
-        burst(p.getServerWorld(),p.getPos(),Gear.equipped(p,EquipmentSlot.FEET,"qianzhi_boots")?ParticleTypes.SNOWFLAKE:ParticleTypes.CLOUD,2);
+        MurimEffectManager.spawn(Gear.equipped(p,EquipmentSlot.FEET,"qianzhi_boots")?TRAIL_FROST:TRAIL_DASH,p.getWorld(),p.getPos(),p.getYaw(),-60,.8);
     }
 }

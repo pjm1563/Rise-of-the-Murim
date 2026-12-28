@@ -159,7 +159,7 @@ public final class Field implements ModInitializer {
         if(index<49){
             combat(index);until=time+(index<33?65:41);index++;return;
         }
-        if(site<altars.length){
+        if(!Boolean.getBoolean("murim.duel")&&site<altars.length){
             if(altars[site]==null){
                 slate(-1,"loading");
                 try{altars[site]=locate(w,site);}

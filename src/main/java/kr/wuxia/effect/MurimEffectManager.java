@@ -1,0 +1,30 @@
+package kr.wuxia.effect;
+
+import kr.wuxia.Wuxia;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+
+public final class MurimEffectManager {
+    private MurimEffectManager(){}
+    public static final EntityType<MurimEffectEntity> ENTITY=EntityType.Builder
+        .<MurimEffectEntity>create(MurimEffectEntity::new,SpawnGroup.MISC)
+        .dimensions(.01f,.01f).disableSaving().disableSummon()
+        .maxTrackingRange(6).trackingTickInterval(20).build();
+
+    public static void register(){
+        Registry.register(Registries.ENTITY_TYPE,Wuxia.id("murim_effect"),ENTITY);
+    }
+    public static boolean spawn(MurimEffectType type,World level,Vec3d pos,float yaw,float pitch,double scale){
+        if(!(level instanceof ServerWorld world)||type==null||pos==null||!Double.isFinite(pos.lengthSquared())
+            ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Double.isFinite(scale)||scale<=0)return false;
+        var entity=new MurimEffectEntity(ENTITY,world);
+        entity.configure(type,Math.clamp((float)scale,.025f,24f));
+        entity.refreshPositionAndAngles(pos.x,pos.y,pos.z,yaw,pitch);
+        return world.spawnEntity(entity);
+    }
+}

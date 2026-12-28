@@ -1,5 +1,9 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.*;
 import net.minecraft.entity.mob.HostileEntity;
@@ -95,6 +99,18 @@ public final class Arts {
         if(a.school==5)d.spirit(d.spirit-a.cost);else d.energy(d.qi-a.cost);
         d.attackEnd=clock(p)+a.cooldown;
         s.meditating=false;s.dirty=true;
+        MurimEffectType fx=switch(a.cue){
+            case SNOW->SKILL_SNOW;
+            case EMBER->SKILL_EMBER;
+            case ROAR->SKILL_ROAR;
+            case RAIN->SKILL_RAIN;
+            case SPRING->SKILL_SPRING;
+            case IRON->SKILL_IRON;
+            default->SKILL_MANUAL;
+        };
+        var origin=a.cue==SNOW||a.cue==RAIN?p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.6)):p.getPos();
+        double size=switch(a.cue){case SNOW->2.7;case EMBER->8;case ROAR->10;case RAIN->1.2;default->2.2;};
+        MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
         Wire.cue(p,a.cue);
         s.sound.play(p,p.getPos(),a.school==0?ModSounds.JADE:a.cue==ROAR?ModSounds.HIT:ModSounds.CUT,
             a.cue==ROAR?.65f:a.cue==RAIN?1.45f:1f);

@@ -1,11 +1,14 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import net.minecraft.block.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.registry.*;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.*;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
@@ -39,7 +42,7 @@ public final class Relics extends Block {
                 d.blessings|=bit;d.markDirty();session.dirty=true;
                 if(site==10)d.spirit(d.spiritCap());
                 mark(p,Hint.POINTS[site+6],pos);
-                SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,1.3);
+                MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,2.6);
                 msg(p,"§6깨달음 · "+switch(site){case 10->"영맥 개방 · 최대 영력 +20";
                     case 11->"낙엽보 · 공중 도약 후 느린 낙하";default->"일주천 · 초당 내공 +1";});
             }
@@ -49,7 +52,7 @@ public final class Relics extends Block {
             if(!get(p).data.hasSpace("봉인 해제")){msg(p,"§e먼저 지도에 빈 공간을 확보하세요.");return ActionResult.FAIL;}
             if(w.removeBlock(pos,false)){
                 held.decrementUnlessCreative(1,p);give(p,"faction_token");mark(p,"봉인 해제",pos);
-                SoundHelper.burst(p.getServerWorld(),pos.toCenterPos(),ParticleTypes.CRIT,6);
+                MurimEffectManager.spawn(THROW_FRAGMENT,p.getWorld(),pos.toCenterPos(),0,0,1.3);
             }
         }
         if(this==furnace){
@@ -58,7 +61,7 @@ public final class Relics extends Block {
             else if(held.isOf(Gear.item("thousand_year_lingzhi")) && Social.pay(p,"blood_lotus",1)){
                 held.decrementUnlessCreative(1,p);give(p,"immortal_pill");
             }else {msg(p,"§6꿀병 → 금창약 · 자수정 → 청심환 · 영지와 혈련 → 선단");return ActionResult.SUCCESS;}
-            SoundHelper.burst(p.getServerWorld(),pos.up().toCenterPos(),ParticleTypes.FLAME,3);
+            MurimEffectManager.spawn(ELIXIR_FIRE,p.getWorld(),pos.up().toCenterPos(),0,0,1.1);
         }
         get(p).sound.play(p,pos.toCenterPos(),ModSounds.JADE,1);
         return ActionResult.SUCCESS;

@@ -1,5 +1,9 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -10,7 +14,6 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.*;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -288,7 +291,13 @@ public final class Gear extends Item {
         d.markDirty();s.dirty=true;
         Wire.cue(p,kind.equals("manual")||key.equals("encounter_scroll")?Wire.Motion.READ:Wire.Motion.DRINK,Item.getRawId(this));
         if(!key.equals("encounter_scroll"))stack.decrementUnlessCreative(1,p);
-        SoundHelper.burst(p.getServerWorld(),p.getPos().add(0,1,0),key.equals("wound_ointment")?ParticleTypes.HAPPY_VILLAGER:ParticleTypes.END_ROD,4);
+        MurimEffectType fx=switch(key){
+            case "dragon_blood_pill"->ELIXIR_BLOOD;
+            case "thousand_year_snow_ginseng"->ELIXIR_ICE;
+            case "immortal_elixir","immortal_pill"->ELIXIR_BREAKTHROUGH;
+            default->kind.equals("manual")||key.equals("encounter_scroll")?SKILL_MANUAL:ELIXIR_RECOVERY;
+        };
+        MurimEffectManager.spawn(fx,p.getWorld(),fx==ELIXIR_BLOOD?p.getPos().add(0,1,0):p.getPos(),p.getYaw(),0,1.9);
         s.sound.play(p,p.getPos(),ModSounds.JADE,1.2f);
     }
     static void restore(ServerPlayerEntity p,Profile d){
@@ -305,6 +314,7 @@ public final class Gear extends Item {
     }
     @Override public boolean postHit(ItemStack stack,LivingEntity target,LivingEntity attacker){
         if(attacker instanceof ServerPlayerEntity p && spec!=null){
+            if(spec.type()<=2)MurimEffectManager.spawn(technique.fx,p.getWorld(),p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.5)),p.getYaw(),p.getPitch(),1.35);
             var s=get(p);
             if(spec.type==3){
                 if(clock(p)-s.lastCombo>40)s.combo=0;

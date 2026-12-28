@@ -1,5 +1,9 @@
 package kr.wuxia;
 
+import kr.wuxia.effect.MurimEffectManager;
+import kr.wuxia.effect.MurimEffectType;
+import static kr.wuxia.effect.MurimEffectType.*;
+
 import java.util.*;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
@@ -10,7 +14,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.*;
 import net.minecraft.text.Text;
 import net.minecraft.item.ItemStack;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.math.*;
 import net.minecraft.world.World;
@@ -64,7 +67,7 @@ public final class Wuxia implements ModInitializer {
                 checkedXp=data.xp;int rank=data.rank();
                 if(lastRank!=rank){
                     if(lastRank>=0&&rank>lastRank){
-                        SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,.85);
+                        MurimEffectManager.spawn(ELIXIR_BREAKTHROUGH,p.getWorld(),p.getPos(),0,0,1.7);
                         sound.play(p,p.getPos(),ModSounds.JADE,1.15f);
                         p.sendMessage(Text.literal("§6✦ 경지 돌파 · 수련점 +"+(rank-lastRank)+"  §f수련창에서 강화하세요."));
                     }
@@ -79,13 +82,12 @@ public final class Wuxia implements ModInitializer {
                 if((data.books&32)!=0&&p.isTouchingWater()&&p.isSprinting()&&!p.isSubmergedInWater()){
                     p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.DOLPHINS_GRACE,30,0,false,false));
                 }
-                if(meditating)SoundHelper.burst(p.getServerWorld(),p.getPos().add(0,.6,0),ParticleTypes.ENCHANT,3);
+                if(meditating)MurimEffectManager.spawn(SKILL_MEDITATE,p.getWorld(),p.getPos(),0,0,1.8);
                 if(data.sect>0 && Gear.equipped(p,EquipmentSlot.CHEST,"sect_robe") && p.isSprinting())
-                    SoundHelper.burst(p.getServerWorld(),p.getPos(),switch(data.sect){
-                        case 1->ParticleTypes.CHERRY_LEAVES;case 2->ParticleTypes.SOUL_FIRE_FLAME;
-                        case 3->ParticleTypes.END_ROD;case 4->ParticleTypes.HAPPY_VILLAGER;
-                        case 5->ParticleTypes.SNOWFLAKE;case 7->ParticleTypes.CRIT;case 8->ParticleTypes.WITCH;
-                        default->ParticleTypes.CLOUD;},2);
+                    MurimEffectManager.spawn(switch(data.sect){
+                        case 1->SKILL_BLOSSOMS;case 2->SKILL_SCYTHE;case 3->SKILL_CHIME;
+                        case 4,8->TRAIL_VENOM;case 5->TRAIL_FROST;case 9->TALISMAN_FLIGHT;
+                        default->TRAIL_DASH;},p.getWorld(),p.getPos(),p.getYaw(),0,.75);
             }
             if(phase%10==0||dirty){sync(p,now,false);dirty=false;}
         }
@@ -127,7 +129,7 @@ public final class Wuxia implements ModInitializer {
         else if(action==10)Gear.cycle(p);
         else if(action>=11&&action<=13){
             if(!s.data.train(action-11)){msg(p,"§e강화 조건을 확인하세요.");return;}
-            SoundHelper.burst(p.getServerWorld(),p.getEyePos(),ParticleTypes.ENCHANT,5);
+            MurimEffectManager.spawn(SKILL_CENTRAL,p.getWorld(),p.getPos(),0,0,2.6);
             s.sound.play(p,p.getPos(),ModSounds.JADE,1.3f);
         }else if(action==14)Gear.quick(p,14);
         else if(action==15)Combat.cast(p,Combat.PALM);
@@ -141,7 +143,7 @@ public final class Wuxia implements ModInitializer {
             int pair=action-140;
             if(!s.data.pick((1<<(pair/8))|(1<<(pair%8))))return;
             Gear.restore(p,s.data);
-            SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,1);
+            MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,2);
         }else if(action==204)Gear.drawTraits(p);
         else if(action>=220&&action<227)Market.purchase(p,action-220);
         else if(action>=210&&action<210+Market.TOWNS.length)Hint.tradingRoute(p,action-210);
@@ -166,11 +168,11 @@ public final class Wuxia implements ModInitializer {
         give(p,Arts.get(14+2*school).item());give(p,Arts.get(15+2*school).item());
         s.dirty=true;
         msg(p,"§6✦ "+SECTS[school]+" 입문을 축하합니다!");
-        SoundHelper.ring(p.getServerWorld(),p.getPos(),ParticleTypes.END_ROD,.8);
+        MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,1.6);
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); Gear.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); Wire.register();
+        ModSounds.init(); MurimEffectManager.register(); Gear.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); Wire.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->Social.register(dispatcher));
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{

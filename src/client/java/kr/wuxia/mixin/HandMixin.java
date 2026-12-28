@@ -14,6 +14,12 @@ import static kr.wuxia.Wire.Motion.*;
 
 @Mixin(HeldItemRenderer.class)
 abstract class HandMixin {
+    @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true,ordinal=3)
+    private float wuxia$steady(float equip,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
+                               float swing,ItemStack stack,float original,MatrixStack matrices,VertexConsumerProvider vertices,int light){
+        if(hand!=Hand.MAIN_HAND||stack.getItem()!=p.getMainHandStack().getItem()||kr.wuxia.Gear.form(stack)==0)return equip;
+        return equip*.15f;
+    }
     @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true)
     private ItemStack wuxia$prop(ItemStack stack,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
                                   float swing,ItemStack original,float equip,MatrixStack matrices,VertexConsumerProvider vertices,int light){

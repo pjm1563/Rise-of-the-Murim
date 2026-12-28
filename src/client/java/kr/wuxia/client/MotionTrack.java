@@ -22,8 +22,6 @@ public final class MotionTrack {
             previousItem=held.getItem();lastSwing=p.age;
         }
         previousSwing=swing;
-        int age=p.age-start;
-        if(kind>=SNOW&&age>=0&&age<duration(kind))ArtEffects.draw(p,kind,age);
     }
     public float pitch,yaw,roll,twist,off,lean,step,reach,weight;
     private ItemStack prop=ItemStack.EMPTY;
