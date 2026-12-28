@@ -188,6 +188,97 @@ public final class Field implements ModInitializer {
         var eye=center.add(Math.cos(a)*radius,i==3?1.3:i>=4?20:i==0?11:10,Math.sin(a)*radius);
         look(viewer,eye,center.add(0,i==1||i==2?-5:1,0));
     }
+    private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
+    private final net.minecraft.block.entity.AbstractFurnaceBlockEntity[] ovens=new net.minecraft.block.entity.AbstractFurnaceBlockEntity[10];
+    private final net.minecraft.item.ItemStack[] doses=new net.minecraft.item.ItemStack[5];
+    private final Elixir[] order={Elixir.RESTORATION,Elixir.SOLAR,Elixir.FROST,Elixir.BLOOD,Elixir.MARROW};
+    private void laboratory(ServerWorld w,int t){
+        if(t<0)return;
+        if(t==0){
+            dummy.discard();
+            w.getGameRules().get(GameRules.NATURAL_REGENERATION).set(false,w.getServer());
+            actor.changeGameMode(GameMode.SURVIVAL);
+            viewer.changeGameMode(GameMode.CREATIVE);
+            viewer.teleport(w,-2.5,y,.5,0,12);
+            for(int i=0;i<10;i++){
+                var pos=new BlockPos(i%5-2,y,i<5?2:3);
+                w.setBlockState(pos,(i<5?Blocks.FURNACE:Blocks.BLAST_FURNACE).getDefaultState());
+                var oven=(net.minecraft.block.entity.AbstractFurnaceBlockEntity)w.getBlockEntity(pos);
+                ovens[i]=oven;
+                oven.setStack(0,Gear.item(Elixir.values()[i%5].raw).getDefaultStack());
+                oven.setStack(1,new net.minecraft.item.ItemStack(net.minecraft.item.Items.COAL,5));
+            }
+        }
+        if(t<=2400){
+            for(int i=0;i<10;i++){
+                var pill=Elixir.values()[i%5];
+                var result=ovens[i].getStack(2);
+                if(t<pill.ticks&&!result.isEmpty())throw new IllegalStateException("early output "+i+" "+t);
+                if(t==pill.ticks){
+                    if(!result.isOf(Gear.item(pill.key))||result.getCount()!=1||!ovens[i].getStack(0).isEmpty())
+                        throw new IllegalStateException("wrong output "+i+" "+t);
+                    System.out.println("LIVE_COOK "+i+" "+pill.key+" "+t);
+                }
+            }
+        }
+        if(t==10||t==90||t==2330){
+            int scene=t==10?300:t==90?301:302;
+            int slot=t==10?0:9;
+            slate(scene,scene==300?"furnace":scene==301?"blast_furnace":"finish");
+            actor.openHandledScreen(ovens[slot]);
+            viewer.openHandledScreen(ovens[t==2330?4:slot]);
+        }
+        if(t==170||t==2410){
+            actor.closeHandledScreen();viewer.closeHandledScreen();
+            slate(-1,"wait");
+        }
+        if(t==2412){
+            for(int i=0;i<10;i++){
+                if(i<5)doses[i]=ovens[i].removeStack(2);
+                ovens[i].clear();w.setBlockState(ovens[i].getPos(),Blocks.AIR.getDefaultState());
+            }
+            viewer.changeGameMode(GameMode.SPECTATOR);
+            look(viewer,new Vec3d(-2.6,y+1.53,2.66),new Vec3d(.5,y+1.03,1.45));
+            actor.teleport(w,.5,y,.5,0,6);
+            actor.clearStatusEffects();actor.setHealth(4);
+            var d=get(actor).data;d.energy(0);d.xp=0;d.skills=0;d.sect=0;
+        }
+        if(t<2440)return;
+        int scene=(t-2440)/80,phase=(t-2440)%80;
+        if(scene>=5){
+            if(phase==0)slate(-1,"expire");
+            if(t==3110){
+                var blood=actor.hasStatusEffect(Elixir.BLOOD.effect);
+                System.out.println("BLOOD_END "+blood+" "+actor.getHealth()+" "+actor.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE));
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+            }
+            return;
+        }
+        Elixir pill=order[scene];
+        var s=get(actor);var d=s.data;
+        if(phase==0){
+            int school=scene==1?2:scene==3?4:1;
+            d.school=school;d.books=(1L<<school)|(1L<<10)|(1L<<11);d.slots=0;d.attackEnd=0;
+            if(scene==1||scene==2)d.equip(0,scene==1?11:10);
+            if(scene>0)d.energy(d.cap());
+            actor.setStackInHand(Hand.MAIN_HAND,doses[pill.ordinal()]);s.dirty=true;
+            slate(310+scene,pill.key);
+        }
+        if(phase==32){
+            boolean buff=pill.effect==null||actor.hasStatusEffect(pill.effect);
+            System.out.println("LIVE_PILL "+scene+" "+actor.getMainHandStack().isEmpty()+" "+buff+" "+actor.getHealth()+" "+d.qi+" "+d.cap()+" "+actor.getArmor()+" "+actor.getMaxHealth()+" "+actor.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE));
+            if(scene>=1&&scene<=3){
+                var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+                mob.setAiDisabled(true);
+                mob.refreshPositionAndAngles(.5,y,3,180,0);w.spawnEntity(mob);target=mob;
+                actor.setStackInHand(Hand.MAIN_HAND,Gear.item(scene==1?"broad_saber":scene==2?"wooden_sword":"dagger").getDefaultStack());
+            }
+        }
+        if(phase==72&&target!=null){
+            System.out.println("LIVE_ART "+scene+" "+(target.getMaxHealth()-target.getHealth())+" "+actor.getHealth());
+            target.discard();target=null;
+        }
+    }
     private void step(MinecraftServer server){
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
@@ -211,6 +302,7 @@ public final class Field implements ModInitializer {
             }
             until=70;
         }
+        if(alchemy){laboratory(w,time-70);return;}
         if(target!=null&&index<=57&&time==began+36)afterMelee=target.getHealth();
         if(time<until)return;
         if(target!=null)measure(index-1);

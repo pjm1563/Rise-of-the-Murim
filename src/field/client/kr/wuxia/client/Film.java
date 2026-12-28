@@ -16,6 +16,7 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
     private static final boolean tour=Boolean.getBoolean("murim.tour");
     private static final boolean camera=Boolean.getBoolean("murim.camera");
     private static final Path dir=Path.of("frames");
@@ -97,6 +98,21 @@ public final class Film implements ClientModInitializer {
     }
     @Override public void onInitializeClient(){
         try{Files.createDirectories(dir);}catch(IOException ex){throw new UncheckedIOException(ex);}
+        if(alchemy){
+            net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack,context,type,lines)->{
+                if(index<300||index>302)return;
+                for(var line:lines)if(line.getString().contains("정련 남음"))
+                    System.out.println("LIVE_TIP "+index+" "+line.getString().replaceAll("§.",""));
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+                if(!(screen instanceof net.minecraft.client.gui.screen.ingame.AbstractFurnaceScreen<?> furnace))return;
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr,draw,mx,my,delta)->{
+                    var stack=furnace.getScreenHandler().getSlot(0).getStack();
+                    if(!stack.isEmpty())draw.drawItemTooltip(client.textRenderer,stack,width/2-33,height/2-46);
+                    draw.draw();capture();
+                });
+            });
+        }
         ClientPlayNetworking.registerGlobalReceiver(Field.Slate.ID,(v,c)->next(v));
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(!ready){
@@ -110,6 +126,13 @@ public final class Film implements ClientModInitializer {
                 c.options.hudHidden=camera||tour;
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
+            }
+            if(alchemy){
+                if(camera||index<310||index>314)return;
+                tick++;
+                if(tick==12)c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                if(tick==46&&(index==311||index==312||index==313))WuxiaClient.send(index==313?18:16);
+                return;
             }
             if(camera||index<0||index>=100)return;
             tick++;
@@ -128,7 +151,7 @@ public final class Film implements ClientModInitializer {
             }
             if(index<63&&!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
-        if(camera||tour)WorldRenderEvents.END.register(ctx->capture());
-        else HudRenderCallback.EVENT.register((d,t)->{d.draw();capture();});
+        if(camera||tour)WorldRenderEvents.END.register(ctx->{if(!alchemy||index>=310)capture();});
+        else HudRenderCallback.EVENT.register((d,t)->{if(!alchemy||index>=310){d.draw();capture();}});
     }
 }
