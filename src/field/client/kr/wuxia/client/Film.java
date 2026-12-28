@@ -27,7 +27,11 @@ public final class Film implements ClientModInitializer {
         if(client.getOverlay()!=null||started)return;
         if(!creating&&client.currentScreen instanceof TitleScreen title){
             creating=true;
-            CreateWorldScreen.show(client,title);
+            client.setScreen(new net.minecraft.client.gui.screen.world.SelectWorldScreen(title));
+        }else if(creating&&client.currentScreen instanceof net.minecraft.client.gui.screen.world.SelectWorldScreen select){
+            for(var element:select.children())if(element instanceof ButtonWidget button&&button.active&&button.getMessage().getString().equals("Create New World")){
+                button.onPress();return;
+            }
         }else if(creating&&client.currentScreen instanceof CreateWorldScreen screen){
             for(var element:screen.children()){
                 if(element instanceof ButtonWidget button&&button.active&&button.getMessage().getString().equals("Create New World")){
