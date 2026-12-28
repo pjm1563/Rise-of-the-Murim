@@ -39,7 +39,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=3350 if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
+            length=(5050 if n==512 else 3350) if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -92,7 +92,7 @@ bobView:false
     if martial or wonders:
         import re
         if martial:
-            assert len(re.findall('MARTIAL_HIT ',host))==12
+            assert len(re.findall('MARTIAL_HIT ',host))==13
         else:
             assert len(re.findall('NATURAL_WONDER ',host))==8
         for name in ['Swordsman','Witness']:
@@ -105,6 +105,12 @@ bobView:false
                 if martial:
                     assert cues and samples and kind==[33,31,32,6,16,18,25,36,37,38,40,4][i-500],(name,i,rows[i])
                     print('LIVE_POSE',name,key,samples)
+            if martial and name=='Witness':
+                assert all('CUE 512 '+str(k)+' ' in log for k in [33,34,35])
+                assert rows[512][-1]>0
+                for i,fx in enumerate('SLASH_HEAVY TALISMAN_FORMATION TALISMAN_STRIKE SKILL_FLASH SLASH_RIVER SKILL_SONIC SKILL_BARRAGE SLASH_CRESCENT SLASH_SILK SLASH_TWIN THROW_SOUL THROW_SHADOW'.split()):
+                    assert 'DRAW_FX '+str(500+i)+' '+fx in log,(name,i,fx)
+                assert 'DRAW_FX 501 TALISMAN_FLIGHT' in log and 'DRAW_FX 502 TALISMAN_ATTACH' in log
     elif regions:
         from verify_regions import check
         check(root)

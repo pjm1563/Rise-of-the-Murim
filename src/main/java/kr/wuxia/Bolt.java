@@ -97,7 +97,7 @@ final class Bolt implements Predicate<Entity> {
             if(seal||type==SKILL_BARRAGE||type==THROW_SHADOW||type==THROW_VIPER||type==THROW_SOUL||type==THROW_DAGGER||type==THROW_SHURIKEN){
                 String prop=seal?technique.name():type==SKILL_BARRAGE||type==THROW_SOUL?"poison_needle":
                     type==THROW_SHURIKEN?"shuriken":type==THROW_SHADOW?"flying_dart":technique.name();
-                MurimEffectManager.spawn(type,world,pos,yaw,pitch,.78,Gear.item(prop).getDefaultStack(),-1,3);
+                MurimEffectManager.spawn(type,world,pos,yaw,pitch,.78,Gear.item(prop).getDefaultStack(),-1,seal||type==SKILL_BARRAGE?5:4);
             }else MurimEffectManager.spawn(type,world,pos,yaw,pitch,spec.type()==4?.95:1.32);
             last=pos;
         }

@@ -93,6 +93,7 @@ public final class Wuxia implements ModInitializer {
                 if(data.sect>0 && Gear.equipped(p,EquipmentSlot.CHEST,"sect_robe") && p.isSprinting())
                     MurimEffectManager.spawn(switch(data.sect){
                         case 1->SKILL_BLOSSOMS;case 2->SKILL_SCYTHE;case 3->SKILL_CHIME;
+                        case 10->TRAIL_FLASH;case 11->SLASH_RIVER;case 12->SKILL_CHIME;
                         case 4,8->TRAIL_VENOM;case 5->TRAIL_FROST;case 9->TALISMAN_FLIGHT;
                         default->TRAIL_DASH;},p.getWorld(),p.getPos(),p.getYaw(),0,.75);
             }
@@ -172,7 +173,7 @@ public final class Wuxia implements ModInitializer {
             msg(p,s.data.sect!=0?"§e이미 문파에 입문했습니다.":"§c선택한 무공 계열과 일치해야 합니다.");return false;
         }
         ItemStack robe=new ItemStack(Gear.item("sect_robe"));
-        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school==9?0:school==10?2:school==12?3:lineage(school)));
+        robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(school==9?0:school>=10?school-5:lineage(school)));
         robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,Text.literal(SECTS[school]+" 제식 도포"));
         p.getInventory().offerOrDrop(robe);
         if(!p.isCreative()||!pos.equals(p.getBlockPos()))mark(p,Hint.POINTS[school>=10?Wonders.FIRST+school-9:school],pos);

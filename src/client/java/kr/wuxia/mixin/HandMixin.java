@@ -32,13 +32,16 @@ abstract class HandMixin {
         var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.33f-yaw*1.57f)
             .rotateX(-.73f+lift*.93f).rotateY(sign*.54f);
         for(int arm:new int[]{sign,-sign}){
-            var grip=new org.joml.Vector3f(0,arm==sign?.02f:-.205f,0).rotate(rotation).add(hilt);
+            var grip=new org.joml.Vector3f(0,arm==sign?.012f:-.233f,0).rotate(rotation).add(hilt);
             var direction=new org.joml.Vector3f(grip).sub(arm*.52f,-.58f,.05f);
             m.push();m.translate(grip.x,grip.y,grip.z);
             m.multiply(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0,1,0),new org.joml.Vector3f(direction).normalize()));
             m.scale(1,direction.length()+.12f,1);
-            m.translate(arm*.375f,-.727f,0);
-            if(arm==1)renderer.renderRightArm(m,out,light,p);else renderer.renderLeftArm(m,out,light,p);
+            m.translate(arm*.375f,-.653f,0);
+            track.drawingArms=true;
+            try{
+                if(arm==1)renderer.renderRightArm(m,out,light,p);else renderer.renderLeftArm(m,out,light,p);
+            }finally{track.drawingArms=false;}
             m.pop();
         }
         m.push();m.translate(hilt.x,hilt.y,hilt.z);m.multiply(rotation);

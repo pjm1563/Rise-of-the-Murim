@@ -17,6 +17,7 @@ abstract class PoseMixin {
         if(!(entity instanceof AbstractClientPlayerEntity p)||p.isSleeping()||p.isFallFlying()||p.isSwimming())return;
         var m=(PlayerEntityModel<?>)(Object)this;
         var a=((MotionTrack.Owner)p).wuxia$track();
+        if(a.drawingArms)return;
         int kind=a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress);
         if(kind==0)return;
         int sign=p.getMainArm()==Arm.RIGHT?1:-1;
@@ -34,14 +35,14 @@ abstract class PoseMixin {
         if(kr.wuxia.Gear.form(p.getMainHandStack())==kr.wuxia.Wire.Motion.HEAVY&&p.getOffHandStack().isEmpty()){
             arm.pivotX=-sign*5*net.minecraft.util.math.MathHelper.cos(a.twist);
             other.pivotX=-arm.pivotX;
-            arm.pivotZ=-socket*.61f-a.reach;
-            other.pivotZ=socket*.61f;
+            arm.pivotZ=socket-a.reach;
+            other.pivotZ=-socket;
             var grip=new org.joml.Vector3f(-sign,10,1.55f).rotateX(arm.pitch).rotateY(arm.yaw).rotateZ(arm.roll);
             grip.add(arm.pivotX-other.pivotX,arm.pivotY-other.pivotY,arm.pivotZ-other.pivotZ);
             other.yaw=0;
             other.pitch=(float)Math.atan2(grip.z,grip.y);
             other.roll=-(float)Math.atan2(grip.x,Math.hypot(grip.y,grip.z));
-            float adjust=1-10f/Math.max(1,grip.length());
+            float adjust=net.minecraft.util.math.MathHelper.clamp(1-10.3f/Math.max(1,grip.length()),-.135f,.135f);
             other.pivotX+=grip.x*adjust;other.pivotY+=grip.y*adjust;other.pivotZ+=grip.z*adjust;
         }
         m.body.yaw+=sign*a.twist;m.body.pitch+=a.lean;

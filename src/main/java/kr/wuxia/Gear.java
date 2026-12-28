@@ -203,7 +203,8 @@ public final class Gear extends Item {
         }
         var raw=Elixir.input(stack);
         if(raw!=null)lines.add(Text.literal("§6화로 · 용광로  "+raw.ticks+"틱 ("+(raw.ticks/20)+"초)"));
-        if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
+        if(form(stack)==Wire.Motion.HEAVY)lines.add(Text.literal("§6보조 손을 비우면 양손으로 잡습니다."));
+        if(!kind.equals("material")||key.equals("black_water_fang"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
         if(technique!=null&&technique.effect==Technique.Effect.SEAL)

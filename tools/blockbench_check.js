@@ -6,6 +6,12 @@ async function ready(tex){
     requireValue(tex.width===16&&tex.height===16&&!tex.error,'image '+[tex.width,tex.height,tex.error,tex.img.naturalWidth]);
 }
 function category(n,key){
+    if(/^(grip|wrap|pommel|cuff|leather|hoop|crown)/.test(n))return '손잡이와 감개';
+    if(/^(guard|wing|gem|lion|eyes|trigger|rim|cap|cord|knot|tassel)/.test(n))return '코등이와 장식';
+    if(/^(steel|silk|spine|bevel|tip|point|edge|ridge|curve|fang|slab|bronze|tube)/.test(n))return '본체와 날';
+    if(/^(script|rune|inlay|jade|dragon|mantra)/.test(n))return '금속 상감과 문양';
+    if(/^(clapper|needle)/.test(n))return '작동부';
+    if(/^dart/.test(n))return n.startsWith('dart(-1')?'왼쪽 비도':n.startsWith('dart(1')?'오른쪽 비도':'중앙 비도';
     if(/(_helmet|_chestplate|_leggings|_boots|sect_robe)$/.test(key)){
         if(/허리|매듭|장석|옥패/.test(n))return '허리와 매듭';
         if(/자수|염주|독침|역린|비침|관주|뿔|흑각|상투|꽃받침/.test(n))return '문파 장식';

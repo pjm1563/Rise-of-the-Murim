@@ -136,12 +136,37 @@ def mesh(i,key):
         display['thirdperson_'+h+'hand']=pose([0,-45,0],1 if long else .81)
     return dict(gui_light='front',texture_size=[16,16],textures={'0':w('item/'+key),'particle':'#0'},elements=parts,display=display)
 
+def robes():
+    uniforms=[('1A161E','892727','FF6734','FDD184'),('123457','3877B2','C2E6FC','F2FCFF'),('763C17','D88719','FCE16A','FFF9B2')]
+    for i,colors in enumerate(uniforms,5):
+        a=[['.']*64 for _ in range(32)]
+        def stripe(x,y,width,height,c):
+            for row in a[y:y+height]:row[x:x+width]=[c]*width
+        stripe(0,0,48,12,1)
+        stripe(0,9,48,1,2)
+        stripe(0,0,16,1,0)
+        stripe(16,16,40,16,1)
+        stripe(16,27,24,2,0)
+        stripe(23,27,2,2,3)
+        stripe(40,25,16,5,0)
+        stripe(40,25,16,1,2)
+        for row in (30,31):stripe(16,row,40,1,2 if row==30 else 0)
+        for j in range(7):
+            a[j+20][21+j]=0;a[j+20][26-j]=3;a[j+20][27-j]=2
+        for j,row in enumerate(['  x  ',' x x ','xxxxx',' xxx ','  x  '] if i==5 else
+                                [' xx  ','x  xx',' x   ','  x x','   x '] if i==6 else
+                                ['  x  ',' xxx ',' x x ','xxxxx','  x  ']):
+            for x,c in enumerate(row):
+                if c=='x':a[21+j][30+x]=3
+        png('models/armor/sect_robe_'+str(i)+'_layer_1',a,colors)
+
 def generate():
     catalog=R/'catalog.tsv'
     all_items=dict(line.split('\t') for line in catalog.read_text('utf8').splitlines())
     languages=[A/'lang'/lang for lang in ['ko_kr.json','en_us.json']]
     loc=[json.loads(f.read_text('utf8')) for f in languages]
     disciple()
+    robes()
     for i,(key,kind,ko,en,desc,colors,pattern) in enumerate(ITEMS):
         all_items[key]=kind
         for d,title,tip in zip(loc,[ko,en],[desc,en]):

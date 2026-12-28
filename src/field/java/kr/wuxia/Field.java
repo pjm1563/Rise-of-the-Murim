@@ -398,7 +398,7 @@ public final class Field implements ModInitializer {
     }
     private static final boolean martial=Boolean.getBoolean("murim.martial"),wonders=Boolean.getBoolean("murim.wonders");
     private static final String[] ARMS={"black_iron_greatsword","formation_talisman","thunderstrike_talisman","sundering_sword",
-        "glacier_dragon_sword","brahma_bell","venom_dagger","crescent_saber","flowing_sword","twin_swords","soul_launcher","shadow_dart"};
+        "glacier_dragon_sword","brahma_bell","venom_dagger","crescent_saber","flowing_sword","twin_swords","soul_launcher","shadow_dart","black_iron_greatsword"};
     private void martial(ServerWorld w,int t){
         if(t<0)return;
         if(index==ARMS.length){slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;}
@@ -408,6 +408,10 @@ public final class Field implements ModInitializer {
             int art=switch(index){case 3->36;case 4->38;case 5->40;case 6->22;default->0;};
             var s=get(actor);var d=s.data;
             d.school=g.spec.type();d.sect=Arts.sect(art);d.slots=0;
+            var robe=Gear.item("sect_robe").getDefaultStack();
+            int style=switch(index){case 0,3,12->5;case 4,8->6;case 5->7;case 6,9,10,11->4;default->0;};
+            robe.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA,new net.minecraft.component.type.CustomModelDataComponent(style));
+            actor.equipStack(net.minecraft.entity.EquipmentSlot.CHEST,robe);
             d.books=1L<<Arts.foundation(d.school);d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
             actor.teleport(w,.5,y,.5,0,5);
             if(art>0){
@@ -417,7 +421,7 @@ public final class Field implements ModInitializer {
                 if(!d.equip(0,art))throw new IllegalStateException("learn "+art);
             }
             actor.setStackInHand(Hand.MAIN_HAND,g.getDefaultStack());s.dirty=true;
-            double z=switch(index){case 1,3,6,10,11->7;case 2->2.85;default->3.68;};
+            double z=switch(index){case 1,3,6,10,11->7;case 2,12->2.85;default->3.68;};
             var mob=Actors.ENEMIES.get(index==11?"black_water_serpent":"bandit_warrior").create(w);
             mob.setAiDisabled(true);
             mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
@@ -426,7 +430,7 @@ public final class Field implements ModInitializer {
             look(viewer,new Vec3d(z>5?-5.5:-3.45,y+1.85,z>5?5:3.1),new Vec3d(.5,y+1.15,z*.52));
         }
         if(t==21)slate(500+index,ARMS[index]);
-        if(t==89){
+        if(t==(index==12?123:89)){
             System.out.println("MARTIAL_HIT "+index+" "+ARMS[index]+" "+(300-target.getHealth()));
             if(target.getHealth()>=300)throw new IllegalStateException("no damage "+ARMS[index]);
             target.discard();target=null;slate(-1,"stage");index++;until=time+1;

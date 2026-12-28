@@ -22,6 +22,7 @@ public final class MotionTrack {
         }
         previousSwing=swing;
     }
+    public boolean drawingArms;
     public float pitch,yaw,roll,twist,off,lean,step,reach,weight;
     private ItemStack prop=ItemStack.EMPTY;
     public void start(int action,int tick,int rawId){
@@ -118,8 +119,8 @@ public final class MotionTrack {
             case HEAVY,BACKSWING,DOWNCUT -> {
                 float direction=k==BACKSWING?-1:1;
                 pitch=-1.02f-.24f*wind+.08f*drive;
-                yaw=-.57f+direction*(.52f*wind-.54f*drive);
-                roll=.05f+direction*(.51f*wind-.38f*drive);
+                yaw=-.62f+direction*(.58f*wind-.62f*drive);
+                roll=.05f+direction*(.26f*wind-.18f*drive);
                 twist=direction*(.64f*wind-.65f*drive);step=.46f*drive-.24f*wind;
                 if(k==DOWNCUT){pitch=-1.02f-1.34f*wind+.7f*drive;yaw=-.5f;roll=.09f;twist=.22f*wind-.27f*drive;}
                 reach=.34f*drive;lean=.34f*drive-.12f*wind;off=1.43f;weight=1;

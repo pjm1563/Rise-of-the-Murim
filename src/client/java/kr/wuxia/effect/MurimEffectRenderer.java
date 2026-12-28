@@ -119,17 +119,17 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.push();
                 boolean scroll=paper||fan&&i%3==1;
                 float lateral=i*(fan?.29f:.4f);
-                m.translate(lateral,fan?.5*Math.sin(i*2.15+e.getYaw()):.52*lateral*lateral,-.38f*lateral*lateral+t*.88f);
+                m.translate(lateral,fan?.58*Math.sin(i*2.15+e.getYaw()):.56*lateral*lateral,-.38f*lateral*lateral+t*1.1f);
                 if(scroll){
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(time*17+40*i));
                     m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(time*9+i*25));
-                    tile(m,out,1,color,.34f,.34f);
+                    tile(m,out,1,color,.26f,.26f);
                 }else{
                     m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));
-                    tile(m,out,2,color,.11f,.64f);
+                    tile(m,out,2,color,.095f,.55f);
                     if(type==THROW_SHURIKEN)m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(time*66));
                 }
-                float scale=scroll?.57f:fan?.42f:.62f;
+                float scale=(scroll?.67f:fan?.55f:.66f)*Math.min(1,(1-t)*3.5f);
                 m.scale(scale,scale,scale);
                 var mesh=scroll&&fan?Gear.item("binding_talisman").getDefaultStack():e.seal();
                 net.minecraft.client.MinecraftClient.getInstance().getItemRenderer().renderItem(mesh,
