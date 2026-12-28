@@ -110,7 +110,7 @@ def write():
         index.append([kind,label,k,n,f.relative_to(OUT).as_posix(),texture.relative_to(OUT).as_posix()])
     with (OUT/'목록.csv').open('w',encoding='utf-8-sig',newline='') as stream:
         w=csv.writer(stream);w.writerow(['분류','한국어 이름','등록 ID','큐브 수','모델','텍스처']);w.writerows(index)
-    (OUT/'사용법.txt').write_text('''Rise of the Murim 0.4.0  /  Blockbench 모델 모음
+    (OUT/'사용법.txt').write_text('''Rise of the Murim 0.6.0  /  Blockbench 모델 모음
 
 먼저 ZIP 전체를 풉니다. 폴더 구조를 유지하세요.
 목록.csv에서 한국어 이름 또는 ID를 찾고 assets/wuxia_rpg/models/item 안의 JSON을 Blockbench에서 엽니다.
@@ -118,7 +118,7 @@ Minecraft Java 블록 및 아이템 형식을 사용하세요. 텍스처 연결�
 각 모델은 상속 없이 파츠, 회전 중심, 여섯 면의 UV, 손과 바닥, GUI 표시 설정을 갖습니다.
 블록 아이템 세 개의 PNG는 textures/block에 있으며 나머지는 textures/item에 있습니다.
 
-이 모음은 편집용입니다. 게임에는 0.4.0 모드 JAR만 쓰세요.
+이 모음은 편집용입니다. 게임에는 0.6.0 모드 JAR만 쓰세요.
 방어구 JSON은 손과 인벤토리, 드롭 상태의 모양을 정의합니다. 캐릭터가 착용한 모델과 동작은 Clothes.java와 64×32 장비 텍스처에서 관리합니다.
 기본 문파 제식 도포는 개별 편집을 위해 기본형만 넣었습니다. 게임에서는 소속에 따라 4개 문파 상의로 바뀝니다.
 편집본을 모드에 옮긴 뒤 생성기를 실행하면 변경분이 덮어써집니다. 생성기에도 변경을 반영하거나 편집본을 별도로 보관하세요.

@@ -17,7 +17,7 @@ def gallery(folder,projects=None):
         rows.append(dict(group=g,index=counts[g],key=k,kind=kind,label=label,count=n,texture=inline((ART/tex).read_bytes()),code=code))
         if projects is not None:rows[-1]['native']=projects[k]
         counts[g]+=1
-    assert counts==[0,33,23,48,27]
+    assert counts==[0,41,23,49,27]
     rows.sort(key=lambda i:i['group'])
     data=json.dumps(dict(images=pages,items=rows),ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     html=Path(__file__).with_name('catalog.html').read_text('utf8').replace('__DATA__',data)
