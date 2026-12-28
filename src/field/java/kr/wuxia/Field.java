@@ -396,13 +396,102 @@ public final class Field implements ModInitializer {
             slate(-1,"travel");district++;until=time+1;
         }
     }
+    private static final boolean martial=Boolean.getBoolean("murim.martial"),wonders=Boolean.getBoolean("murim.wonders");
+    private static final String[] ARMS={"black_iron_greatsword","formation_talisman","thunderstrike_talisman","sundering_sword",
+        "glacier_dragon_sword","brahma_bell","venom_dagger","crescent_saber","flowing_sword","twin_swords","soul_launcher","shadow_dart"};
+    private void martial(ServerWorld w,int t){
+        if(t<0)return;
+        if(index==ARMS.length){slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;}
+        if(t==0){
+            if(index==0){dummy.discard();actor.changeGameMode(GameMode.SURVIVAL);}
+            var g=(Gear)Gear.item(ARMS[index]);
+            int art=switch(index){case 3->36;case 4->38;case 5->40;case 6->22;default->0;};
+            var s=get(actor);var d=s.data;
+            d.school=g.spec.type();d.sect=Arts.sect(art);d.slots=0;
+            d.books=1L<<Arts.foundation(d.school);d.attackEnd=0;d.energy(d.cap());d.spirit(d.spiritCap());
+            actor.teleport(w,.5,y,.5,0,5);
+            if(art>0){
+                var page=Manual.stack(Arts.get(art).item(),1);
+                actor.setStackInHand(Hand.MAIN_HAND,page);
+                page.use(w,actor,Hand.MAIN_HAND);
+                if(!d.equip(0,art))throw new IllegalStateException("learn "+art);
+            }
+            actor.setStackInHand(Hand.MAIN_HAND,g.getDefaultStack());s.dirty=true;
+            double z=switch(index){case 1,3,6,10,11->7;case 2->2.85;default->3.68;};
+            var mob=Actors.ENEMIES.get(index==11?"black_water_serpent":"bandit_warrior").create(w);
+            mob.setAiDisabled(true);
+            mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(300);
+            mob.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE).setBaseValue(1);
+            mob.setHealth(300);mob.refreshPositionAndAngles(.5,y,z,180,0);w.spawnEntity(mob);target=mob;
+            look(viewer,new Vec3d(z>5?-5.5:-3.45,y+1.85,z>5?5:3.1),new Vec3d(.5,y+1.15,z*.52));
+        }
+        if(t==21)slate(500+index,ARMS[index]);
+        if(t==89){
+            System.out.println("MARTIAL_HIT "+index+" "+ARMS[index]+" "+(300-target.getHealth()));
+            if(target.getHealth()>=300)throw new IllegalStateException("no damage "+ARMS[index]);
+            target.discard();target=null;slate(-1,"stage");index++;until=time+1;
+        }
+    }
+    private void wonders(ServerWorld w,int t){
+        if(t<0)return;
+        if(index==8){slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;}
+        String key=Hint.POINTS[Wonders.FIRST+index];
+        if(t==0){
+            actor.changeGameMode(GameMode.SPECTATOR);viewer.changeGameMode(GameMode.SPECTATOR);
+            if(arrival==null){
+                if(search==null)search=new Hint.Search(Wonders.FIRST+index,false,BlockPos.ORIGIN,w);
+                arrival=search.scan(w);
+                if(arrival==null){
+                    if(!search.more())throw new IllegalStateException("not found "+key);
+                    until=time+1;return;
+                }
+                System.out.println("ROUTE "+key+" candidates="+search.tested);
+                search=null;
+                var sky=arrival.withY(260).toCenterPos();
+                look(actor,sky,sky.add(0,-10,1));look(viewer,sky.add(2,0,0),sky.add(2,-10,1));
+                deadline=System.nanoTime()+125_000_000_000L;until=time+10;return;
+            }
+            for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)
+                if(!w.getChunkManager().isChunkLoaded((arrival.getX()>>4)+x,(arrival.getZ()>>4)+z)){
+                    if(System.nanoTime()>deadline)throw new IllegalStateException("unloaded "+arrival);
+                    until=time+5;return;
+                }
+            var start=w.getChunk(arrival).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(id(key)));
+            if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+key);
+            var box=start.getChildren().getFirst().getBoundingBox();
+            var center=box.getCenter().withY(box.getMinY()).toCenterPos();
+            int h=new int[]{1,3,14,34,1,22,1,1}[index];
+            plaza=null;
+            for(var pos:BlockPos.iterate(box.getMinX(),box.getMinY()+h,box.getMinZ(),box.getMaxX(),box.getMinY()+h,box.getMaxZ())){
+                var state=w.getBlockState(pos);
+                if(state.contains(Relics.SCHOOL)&&state.get(Relics.SCHOOL)==13+index){plaza=pos.toImmutable();break;}
+            }
+            if(plaza==null)throw new IllegalStateException("altar missing "+key);
+            var focus=plaza.toCenterPos();
+            var direction=center.subtract(focus).multiply(1,0,1).normalize();
+            look(actor,focus.add(direction.multiply(6)).add(0,2.4,0),focus);
+            if(index==0)look(viewer,center.add(7,4,6),center.add(0,2,0));
+            else look(viewer,center.add(19,h+26,29),center.add(0,h+2,0));
+            arrival=null;
+        }
+        if(t==75){
+            var bounds=new Box(plaza).expand(48);
+            var npc=w.getEntitiesByClass(Actors.Friend.class,bounds,f->f.school>=1&&f.school<=12);
+            int expected=switch(index){case 1->10;case 2->11;case 3->12;case 5->9;case 7->4;default->0;};
+            if(expected>0&&npc.stream().noneMatch(f->f.school==expected))throw new IllegalStateException("master "+key);
+            if(index==4&&w.getEntitiesByClass(Actors.Enemy.class,bounds,e->e.is("black_water_serpent")).isEmpty())throw new IllegalStateException("serpent");
+            System.out.println("NATURAL_WONDER "+key+" "+plaza.toShortString()+" masters="+npc.size());
+            slate(600+index,key);
+        }
+        if(t==130){slate(-1,"travel");index++;until=time+1;}
+    }
     private void step(MinecraftServer server){
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            if(regions){
+            if(regions||wonders){
                 w.setTimeOfDay(2400);w.setWeather(60000,0,false,false);
                 w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,server);
                 w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false,server);
@@ -423,6 +512,8 @@ public final class Field implements ModInitializer {
             }
             until=70;
         }
+        if(martial){martial(w,time-until);return;}
+        if(wonders){wonders(w,time-until);return;}
         if(regions){district(w,time-until);return;}
         if(alchemy){laboratory(w,time-70);return;}
         if(target!=null&&index<=57&&time==began+36)afterMelee=target.getHealth();

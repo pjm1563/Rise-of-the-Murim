@@ -6,6 +6,8 @@ from imageio_ffmpeg import get_ffmpeg_exe
 root=Path('out/field').resolve()
 root.mkdir(exist_ok=False)
 processes={}
+martial=os.getenv('MURIM_MARTIAL')=='true'
+wonders=os.getenv('MURIM_WONDERS')=='true'
 regions=os.getenv('MURIM_REGIONS')=='true'
 alchemy=os.getenv('MURIM_ALCHEMY')=='true'
 gallery=os.getenv('MURIM_GALLERY')=='true'
@@ -21,7 +23,7 @@ def wait_for(names,token,timeout):
         if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
         for name,proc in processes.items():
             log=(root/(name+'.log')).read_text(errors='replace')
-            if regions and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
+            if (martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
                 raise RuntimeError(name+' lost session')
             if proc.poll() is not None and 'FILM_DONE' not in log:
                 raise RuntimeError(name+' stopped unexpectedly')
@@ -37,7 +39,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=(3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
+            length=3350 if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -69,11 +71,11 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
+'''.replace('Distance:6','Distance:6' if tour or wonders else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
@@ -87,7 +89,23 @@ bobView:false
         print('GALLERY',len(types),'missing',missing)
         if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
-    if regions:
+    if martial or wonders:
+        import re
+        if martial:
+            assert len(re.findall('MARTIAL_HIT ',host))==12
+        else:
+            assert len(re.findall('NATURAL_WONDER ',host))==8
+        for name in ['Swordsman','Witness']:
+            log=(root/(name+'.log')).read_text(errors='replace')
+            rows={int(i):(k,int(frames),int(cues),int(kind),int(samples)) for i,k,frames,cues,kind,samples in
+                re.findall(r'RESULT (\d+) (\w+) (\d+) (\d+) (\d+) (\d+)',log)}
+            for i in (range(500,512) if martial else range(600,608)):
+                key,frames,cues,kind,samples=rows[i]
+                assert frames>5,(name,i,frames)
+                if martial:
+                    assert cues and samples and kind==[33,31,32,6,16,18,25,36,37,38,40,4][i-500],(name,i,rows[i])
+                    print('LIVE_POSE',name,key,samples)
+    elif regions:
         from verify_regions import check
         check(root)
     elif alchemy:

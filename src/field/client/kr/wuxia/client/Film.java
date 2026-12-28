@@ -136,6 +136,15 @@ public final class Film implements ClientModInitializer {
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
             }
+            if(index>=500&&index<512){
+                if(camera)return;
+                tick++;
+                if(tick==16){
+                    if(index==502)((kr.wuxia.mixin.UseItemProbeMixin)c).wuxia$rightClick();
+                    else WuxiaClient.send(index>=503&&index<=506?16:18);
+                }
+                return;
+            }
             if(regions){
                 if(index<410||index>=414)return;
                 tick++;
