@@ -14,7 +14,7 @@ import static kr.wuxia.Wuxia.*;
 final class Hint {
     static final String[] POINTS={"ancient_tomb","huashan_sect","demonic_citadel","shaolin_temple","tang_manor",
         "ice_cavern","cloud_pavilion","bamboo_grotto","demon_palace","wudang_peak","imperial_guard","north_palace","south_port","ancient_immortal_ruins","celestial_isle","abyssal_demonic_realm","spirit_mountain","cliff_edge","training_cave",
-        "plum_market","pine_village","red_dune_village","bamboo_village","moon_harbor"};
+        "plum_market","pine_village","red_dune_village","bamboo_village","moon_harbor","huashan_village","demon_village","ice_palace_village","central_village"};
     static void tradingRoute(ServerPlayerEntity p,int index){
         request(p,Market.FIRST_SITE+index);
     }
@@ -66,7 +66,7 @@ final class Hint {
         int dx=pos.getX()-p.getBlockX(),dz=pos.getZ()-p.getBlockZ();
         if(dx==0&&dz==0){msg(p,"§b✦ 바로 이곳에서 기운이 느껴집니다.");return;}
         String dir=(dz==0?"":dz<0?"북":"남")+(dx==0?"":dx<0?"서":"동");
-        msg(p,"§b✦ "+(n>=Market.FIRST_SITE?Market.TOWNS[n-Market.FIRST_SITE]:n>=1&&n<=9?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
+        msg(p,"§b✦ "+(n>=Market.FIRST_SITE?Market.name(n-Market.FIRST_SITE):n>=1&&n<=9?SECTS[n]:POINTS[n])+"의 기운이 "+dir+"쪽 "+(int)Math.hypot(dx,dz)+"블록 앞에서 느껴집니다.");
     }
     static void pump(MinecraftServer server){
         if(queue.isEmpty())return;
@@ -77,7 +77,7 @@ final class Hint {
         BlockPos pos=found.get(n);
         if(pos==null||!pos.isWithinDistance(p.getBlockPos(),4800)){
             pos=server.getOverworld().locateStructure(search.tag,search.next(),0,false);
-            if(pos==null&&search.spacing>0&&search.tested<81){queue.put(owner,search);return;}
+            if(pos==null&&search.spacing>0&&search.tested<(n>=Market.FIRST_SITE+Market.TOWNS.length?625:81)){queue.put(owner,search);return;}
             if(pos!=null)found.put(n,pos);
         }
         if(pos==null){

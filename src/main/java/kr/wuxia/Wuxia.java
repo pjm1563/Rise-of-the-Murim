@@ -151,7 +151,7 @@ public final class Wuxia implements ModInitializer {
             MurimEffectManager.spawn(SKILL_MANUAL,p.getWorld(),p.getPos(),0,0,2);
         }else if(action==204)Gear.drawTraits(p);
         else if(action>=220&&action<227)Market.purchase(p,action-220);
-        else if(action>=210&&action<210+Market.TOWNS.length)Hint.tradingRoute(p,action-210);
+        else if(action>=210&&action<210+Market.routes())Hint.tradingRoute(p,action-210);
         else if(action>=206&&action<=208)Hint.request(p,16+action-206);
         else return;
         s.dirty=true;

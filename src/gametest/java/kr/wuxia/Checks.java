@@ -315,7 +315,11 @@ public class Checks implements FabricGameTest {
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void regionalClimate(TestContext ctx){
-        var biomes=ctx.getWorld().getChunkManager().getChunkGenerator().getBiomeSource().getBiomes();
+        var w=ctx.getWorld();
+        var source=w.getChunkManager().getChunkGenerator().getBiomeSource();
+        var list=w.getRegistryManager().get(RegistryKeys.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).get(net.minecraft.util.Identifier.ofVanilla("overworld"));
+        var biomes=list.getEntries().getEntries().stream().map(pair->pair.getSecond()).distinct().toList();
+        System.out.println("CLIMATE source="+source.getClass()+" size="+biomes.size());
         for(var r:Region.ALL){
             boolean present=biomes.stream().anyMatch(b->b.matchesKey(r.key));
             System.out.println("CLIMATE "+r.key.getValue()+" "+present);

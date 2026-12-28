@@ -71,7 +71,13 @@ public final class Actors {
             if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
                 if(dummy())msg(p,"§e무기로 타격해 피해량과 숙련도를 확인하세요.");
                 else if(getType()==FRIENDS.get("sect_master_npc")){
-                    if(school>0&&school<=9&&get(p).data.sect==school&&p.isSneaking()){
+                    if(Market.elder(school)){
+                        var s=get(p);
+                        if(clock(p)>=s.nextNpc&&p.squaredDistanceTo(this)<=36&&p.canSee(this)){
+                            s.nextNpc=clock(p)+10;
+                            Market.open(p,this,false);
+                        }
+                    }else if(school>0&&school<=9&&get(p).data.sect==school&&p.isSneaking()){
                         var d=get(p).data;
                         for(int id=14+2*school;id<=15+2*school;id++){
                             var manual=Arts.get(id).item();
