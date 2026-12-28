@@ -617,6 +617,89 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void alchemyRecipes(TestContext ctx){
+        var w=ctx.getWorld();
+        String[] ingredients={"thousand_year_lingzhi honey_bottle wheat","plum_essence blaze_powder honey_bottle",
+            "blood_lotus demonic_blood_crystal ghast_tear","thousand_year_snow_ginseng frost_jade snowball",
+            "white_jade thousand_year_lingzhi blood_lotus amethyst_shard"};
+        var here=ctx.getAbsolutePos(new BlockPos(2,1,2));
+        for(var pill:Elixir.values()){
+            var stacks=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+            for(String name:ingredients[pill.ordinal()].split(" ")){
+                var material=Gear.ALL.getOrDefault(name,Registries.ITEM.get(net.minecraft.util.Identifier.ofVanilla(name)));
+                stacks.add(material.getDefaultStack());
+            }
+            var input=net.minecraft.recipe.input.CraftingRecipeInput.create(stacks.size()==4?2:3,stacks.size()==4?2:1,stacks);
+            var recipe=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,input,w).orElseThrow();
+            var raw=recipe.value().craft(input,w.getRegistryManager());
+            ctx.assertTrue(Elixir.input(raw)==pill&&raw.getCount()==1,"knead "+pill);
+            for(var block:new net.minecraft.block.Block[]{net.minecraft.block.Blocks.FURNACE,net.minecraft.block.Blocks.BLAST_FURNACE}){
+                w.setBlockState(here,block.getDefaultState());
+                var oven=(net.minecraft.block.entity.AbstractFurnaceBlockEntity)w.getBlockEntity(here);
+                oven.setStack(0,raw.copy());
+                oven.setStack(1,new net.minecraft.item.ItemStack(net.minecraft.item.Items.COAL,5));
+                for(int t=1;t<pill.ticks;t++)net.minecraft.block.entity.AbstractFurnaceBlockEntity.tick(w,here,w.getBlockState(here),oven);
+                ctx.assertTrue(oven.getStack(2).isEmpty()&&oven.getStack(0).isOf(raw.getItem()),"early "+pill+" "+block);
+                net.minecraft.block.entity.AbstractFurnaceBlockEntity.tick(w,here,w.getBlockState(here),oven);
+                ctx.assertTrue(oven.getStack(0).isEmpty()&&oven.getStack(2).isOf(Gear.item(pill.key))&&oven.getStack(2).getCount()==1,
+                    "late "+pill+" "+block);
+                System.out.println("COOK_OK "+pill+" "+block+" "+pill.ticks);
+                oven.clear();w.setBlockState(here,net.minecraft.block.Blocks.AIR.getDefaultState());
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void alchemyDoses(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Alchemist"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var d=Wuxia.get(p).data;
+        d.choose(1);d.energy(0);p.setHealth(3);
+        for(var pill:Elixir.values()){
+            var raw=Gear.item(pill.raw).getDefaultStack();
+            ((Gear)raw.getItem()).consume(p,raw);
+            ctx.assertTrue(raw.getCount()==1&&d.restorations==0&&d.marrow==0&&p.getHealth()==3,"raw "+pill);
+        }
+        double attack=p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        var recovery=new net.minecraft.item.ItemStack(Gear.item(Elixir.RESTORATION.key),4);
+        var marrow=new net.minecraft.item.ItemStack(Gear.item(Elixir.MARROW.key),4);
+        for(int i=0;i<4;i++){
+            ((Gear)recovery.getItem()).consume(p,recovery);
+            if(i==0)ctx.assertTrue(p.getHealth()==15&&d.qi==40&&d.cap()==70,"restoration");
+            ((Gear)marrow.getItem()).consume(p,marrow);
+        }
+        Gear.restore(p,d);
+        ctx.assertTrue(recovery.getCount()==1&&marrow.getCount()==1&&d.cap()==90&&p.getMaxHealth()==26&&
+            p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)==attack+3,"permanent caps");
+        var copy=Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager());
+        ctx.assertTrue(copy.cap()==90&&copy.marrow==3,"save bonuses");
+        for(var pill:new Elixir[]{Elixir.SOLAR,Elixir.FROST,Elixir.BLOOD}){
+            var doses=new net.minecraft.item.ItemStack(Gear.item(pill.key),2);
+            ((Gear)doses.getItem()).consume(p,doses);((Gear)doses.getItem()).consume(p,doses);
+            ctx.assertTrue(doses.getCount()==1&&p.hasStatusEffect(pill.effect),"no duplicate "+pill);
+            if(pill!=Elixir.BLOOD){
+                var active=pill==Elixir.SOLAR?Technique.fire_talisman:Technique.ice_talisman;
+                var other=pill==Elixir.FROST?Technique.fire_talisman:Technique.ice_talisman;
+                ctx.assertTrue(p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.FIRE_RESISTANCE)&&
+                    Elixir.amplify(p,active.fx,10)==13&&Elixir.amplify(p,other.fx,10)==10,"element "+pill);
+                if(pill==Elixir.FROST)ctx.assertTrue(p.getArmor()==4,"ice armor");
+            }else{
+                ctx.assertTrue(Math.abs(Elixir.amplify(p,Technique.dagger.fx,10)-13.5)<.01&&
+                    Math.abs(p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)-(attack+3)*1.35)<.001,"blood attack");
+            }
+            p.clearStatusEffects();
+            ctx.assertTrue(!Elixir.blood(p)&&p.getArmor()==0&&p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)==attack+3,"cleanup");
+        }
+        var seen=new java.util.HashSet<String>();
+        for(var kit:Practice.kits())for(var stack:kit.get(net.minecraft.component.DataComponentTypes.CONTAINER).iterateNonEmpty())
+            if(stack.getItem() instanceof Gear g&&Elixir.find(g.key)!=null)seen.add(g.key);
+        ctx.assertTrue(seen.size()==10,"testall");
+        System.out.println("PILLS_OK 10 cap="+d.cap()+" maxHp="+p.getMaxHealth());
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void effectLifecycle(TestContext ctx){
         var world=ctx.getWorld();
         var here=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();
