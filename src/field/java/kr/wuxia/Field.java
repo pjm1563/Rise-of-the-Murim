@@ -279,13 +279,98 @@ public final class Field implements ModInitializer {
             target.discard();target=null;
         }
     }
+    private static final boolean regions=Boolean.getBoolean("murim.regions");
+    private RegionalOdds odds;
+    private BlockPos plaza;
+    private int district;
+    private Actors.Friend elder;
+    private void district(ServerWorld w,int t){
+        if(t<0)return;
+        if(district==Region.ALL.length){
+            slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;
+        }
+        var r=Region.ALL[district];
+        int route=Market.TOWNS.length+district;
+        if(t==0){
+            actor.changeGameMode(GameMode.SPECTATOR);viewer.changeGameMode(GameMode.SPECTATOR);
+            var key=id(r.village);
+            var found=w.locateStructure(TagKey.of(RegistryKeys.STRUCTURE,key),BlockPos.ORIGIN,48,false);
+            if(found==null)throw new IllegalStateException("not located "+key);
+            var start=w.getChunk(found).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(key));
+            if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+found);
+            var box=start.getBoundingBox();
+            plaza=box.getCenter().withY(box.getMinY()+1);
+            var center=plaza.toCenterPos();
+            int caches=0,herbs=0;
+            for(var pos:BlockPos.iterate(box.getMinX(),plaza.getY(),box.getMinZ(),box.getMaxX(),plaza.getY(),box.getMaxZ())){
+                var state=w.getBlockState(pos);
+                if(state.isOf(RegionalFlora.HERBS.get(r)))herbs++;
+                if(!state.isOf(Blocks.CHEST))continue;
+                var chest=(net.minecraft.block.entity.ChestBlockEntity)w.getBlockEntity(pos);
+                if(chest==null||chest.getLootTable()==null||!chest.getLootTable().getValue().equals(id("chests/"+r.village)))
+                    throw new IllegalStateException("wrong table "+r+" "+pos);
+                chest.generateLoot(actor);
+                int n=chest.count(Gear.item(r.herb));
+                chest.generateLoot(viewer);
+                if(n<1||n>3||chest.count(Gear.item(r.herb))!=n)throw new IllegalStateException("chest refill "+pos);
+                caches++;
+            }
+            var biome=w.getBiome(plaza);
+            System.out.println("NATURAL "+r+" "+w.getSeed()+" "+plaza.toShortString()+" "+biome.getKey().orElseThrow().getValue()+" chests="+caches+" plants="+herbs+" "+box);
+            if(caches!=2||herbs==0||!biome.matchesKey(r.key))throw new IllegalStateException("village contents "+key);
+            look(actor,center.add(0,26,23),center);look(viewer,center.add(23,23,-16),center);
+            odds=new RegionalOdds(w,r,plaza);
+        }
+        if(t>=10&&t<210)odds.sample();
+        if(t==125){
+            var traders=w.getEntitiesByClass(Actors.Friend.class,new Box(plaza).expand(24),f->f.school==101+route);
+            if(traders.size()!=1)throw new IllegalStateException("elders "+r+" "+traders.size());
+            elder=traders.getFirst();
+            var center=plaza.toCenterPos();
+            var d=center.subtract(elder.getPos()).multiply(1,0,1).normalize();
+            var side=new Vec3d(-d.z,0,d.x);
+            look(actor,center.add(d.multiply(31)).add(side.multiply(14)).add(0,21,0),center.add(0,1.5,0));
+            look(viewer,center.add(d.multiply(-23)).add(side.multiply(24)).add(0,26,0),center);
+        }
+        if(t==195)slate(400+district,r.village);
+        if(t==260){
+            slate(-1,"enter");
+            odds.report();
+            var d=plaza.toCenterPos().subtract(elder.getPos()).multiply(1,0,1).normalize();
+            var side=new Vec3d(-d.z,0,d.x);
+            for(var p:List.of(actor,viewer)){
+                var eye=elder.getPos().add(d.multiply(1.9)).add(side.multiply(p==actor?-.78:.78)).add(0,1.62,0);
+                look(p,eye,elder.getEyePos());
+                p.changeGameMode(GameMode.SURVIVAL);
+                p.getInventory().clear();
+                p.getInventory().setStack(7,new net.minecraft.item.ItemStack(Gear.item("silver_tael"),12));
+                p.getInventory().setStack(8,new net.minecraft.item.ItemStack(Gear.item("gold_tael"),2));
+                p.currentScreenHandler.sendContentUpdates();
+            }
+        }
+        if(t==295)slate(410+district,Integer.toString(elder.getId()));
+        if(t==390){
+            for(var p:List.of(actor,viewer)){
+                var inv=p.getInventory();
+                var item=p==actor?r.herb:r.books.get(1);
+                int silver=inv.count(Gear.item("silver_tael")),gold=inv.count(Gear.item("gold_tael"));
+                System.out.println("LIVE_TRADE "+r+" "+p.getGameProfile().getName()+" "+item+" "+inv.count(Gear.item(item))+" "+silver+" "+gold);
+                if(inv.count(Gear.item(item))!=1||silver!=(p==actor?9:12)||gold!=(p==actor?2:1))throw new IllegalStateException("purchase "+r);
+            }
+            slate(-1,"travel");district++;until=time+1;
+        }
+    }
     private void step(MinecraftServer server){
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            if(gallery){
+            if(regions){
+                w.setTimeOfDay(2400);w.setWeather(60000,0,false,false);
+                w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,server);
+                w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false,server);
+            }else if(gallery){
                 viewer=actor;
                 stage(w);
                 look(viewer,new Vec3d(-2.8,y+2.25,5.55),new Vec3d(.5,y+.85,3.15));
@@ -302,6 +387,7 @@ public final class Field implements ModInitializer {
             }
             until=70;
         }
+        if(regions){district(w,time-until);return;}
         if(alchemy){laboratory(w,time-70);return;}
         if(target!=null&&index<=57&&time==began+36)afterMelee=target.getHealth();
         if(time<until)return;

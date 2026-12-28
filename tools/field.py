@@ -6,6 +6,7 @@ from imageio_ffmpeg import get_ffmpeg_exe
 root=Path('out/field').resolve()
 root.mkdir(exist_ok=False)
 processes={}
+regions=os.getenv('MURIM_REGIONS')=='true'
 alchemy=os.getenv('MURIM_ALCHEMY')=='true'
 gallery=os.getenv('MURIM_GALLERY')=='true'
 tour=gallery or os.getenv('MURIM_TOUR')=='true'
@@ -33,7 +34,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
+            length=(3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -65,11 +66,11 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour else 'Distance:2').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','640','--height','360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
@@ -83,7 +84,10 @@ bobView:false
         print('GALLERY',len(types),'missing',missing)
         if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
-    if alchemy:
+    if regions:
+        from verify_regions import check
+        check(root)
+    elif alchemy:
         from verify_alchemy import check
         check(root)
     elif not gallery:
@@ -95,6 +99,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

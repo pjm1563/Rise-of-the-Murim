@@ -13,6 +13,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      MURIM_REGIONS: ${{ contains(github.event.head_commit.message, '[regions]') }}
       MURIM_GALLERY: ${{ contains(github.event.head_commit.message, '[gallery]') }}
       MURIM_ALCHEMY: ${{ contains(github.event.head_commit.message, '[alchemy]') }}
       MURIM_FOCUS: ${{ contains(github.event.head_commit.message, '[seals]') }}

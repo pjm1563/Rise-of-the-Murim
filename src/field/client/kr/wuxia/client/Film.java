@@ -16,6 +16,7 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean regions=Boolean.getBoolean("murim.regions");
     private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
     private static final boolean tour=Boolean.getBoolean("murim.tour");
     private static final boolean camera=Boolean.getBoolean("murim.camera");
@@ -98,6 +99,13 @@ public final class Film implements ClientModInitializer {
     }
     @Override public void onInitializeClient(){
         try{Files.createDirectories(dir);}catch(IOException ex){throw new UncheckedIOException(ex);}
+        if(regions){
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+                if(screen instanceof StallScreen)net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr,draw,mx,my,delta)->{
+                    draw.draw();capture();
+                });
+            });
+        }
         if(alchemy){
             net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack,context,type,lines)->{
                 if(index<300||index>302)return;
@@ -127,6 +135,23 @@ public final class Film implements ClientModInitializer {
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
             }
+            if(regions){
+                if(index<410||index>=414)return;
+                tick++;
+                if(tick==8){
+                    var npc=c.world.getEntityById(Integer.parseInt(shot));
+                    if(npc==null)throw new IllegalStateException("missing elder");
+                    c.interactionManager.interactEntity(c.player,npc,Hand.MAIN_HAND);
+                }
+                if(tick==28&&c.currentScreen instanceof StallScreen screen){
+                    var rows=screen.children().stream().filter(e->e instanceof ButtonWidget).map(e->(ButtonWidget)e).toList();
+                    var button=rows.get(camera?4:0);
+                    System.out.println("ELDER_UI "+index+" "+screen.getTitle().getString()+" "+rows.size()+" "+button.active);
+                    if(button.active)button.onPress();
+                }
+                if(tick==73&&c.currentScreen instanceof StallScreen screen)screen.close();
+                return;
+            }
             if(alchemy){
                 if(camera||index<310||index>314)return;
                 tick++;
@@ -151,7 +176,7 @@ public final class Film implements ClientModInitializer {
             }
             if(index<63&&!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
-        if(camera||tour)WorldRenderEvents.END.register(ctx->{if(!alchemy||index>=310)capture();});
-        else HudRenderCallback.EVENT.register((d,t)->{if(!alchemy||index>=310){d.draw();capture();}});
+        if(camera||tour)WorldRenderEvents.END.register(ctx->{if(regions?index<410:!alchemy||index>=310)capture();});
+        else HudRenderCallback.EVENT.register((d,t)->{if(regions?index<410:!alchemy||index>=310){d.draw();capture();}});
     }
 }

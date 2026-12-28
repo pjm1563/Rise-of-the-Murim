@@ -329,6 +329,42 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void elderMarket(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pupil"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var inv=p.getInventory();
+        for(var r:Region.ALL){
+            int route=Market.TOWNS.length+r.ordinal();
+            var npc=Actors.FRIENDS.get("sect_master_npc").create(w);
+            npc.school=101+route;npc.setPosition(p.getPos().add(0,0,2));w.spawnEntity(npc);
+            var offers=Market.offers(route,false);
+            ctx.assertTrue(offers.size()==7&&Market.offers(route,true).isEmpty()&&Hint.POINTS[Market.FIRST_SITE+route].equals(r.village),"route "+route);
+            Market.open(p,npc,false);
+            ctx.assertTrue(!Market.purchase(p,7)&&!Market.purchase(p,-1),"elder invalid index");
+            for(int i=0;i<offers.size();i++){
+                var row=offers.get(i);
+                var currency=Gear.item(row.currency());
+                inv.clear();
+                inv.setStack(1,new net.minecraft.item.ItemStack(currency,row.price()-1));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()-1,"insufficient funds");
+                inv.setStack(1,new net.minecraft.item.ItemStack(currency,row.price()+1));
+                npc.setPosition(p.getPos().add(0,0,8));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()+1,"out of reach");
+                npc.setPosition(p.getPos().add(0,0,2));
+                for(int slot=0;slot<36;slot++)if(slot!=1)inv.setStack(slot,new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE,64));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()+1,"no room");
+                inv.removeStack(0);
+                ctx.assertTrue(Market.purchase(p,i)&&inv.count(currency)==1&&inv.count(row.product().getItem())==1,row.item());
+                if(i>=3)ctx.assertTrue(inv.getStack(0).get(Manual.DATA).equals(new Manual(Manual.number(r.books.get(i-3)),0)),"elder grade");
+            }
+            npc.discard();
+            ctx.assertTrue(!Market.purchase(p,0),"removed elder");
+            System.out.println("ELDER_OK "+r+" "+offers.size());
+        }
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void trade(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Buyer"));

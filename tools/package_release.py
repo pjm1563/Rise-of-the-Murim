@@ -38,10 +38,10 @@ with zipfile.ZipFile(jar) as z:
             key=file.relative_to(root/'src/main/resources').as_posix()
             verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',3),('textures/entity/',13),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',7),('textures/entity/',13),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('recipe/',32),('advancement/recipes/',32),('loot_table/entities/',6),('structure/',34),('worldgen/biome/',4),('worldgen/template_pool/',34),
-                         ('worldgen/structure/',34),('worldgen/structure_set/',34)]:
+    for prefix,count in [('recipe/',32),('advancement/recipes/',32),('loot_table/entities/',6),('structure/',38),('worldgen/biome/',4),('worldgen/template_pool/',38),
+                         ('worldgen/structure/',38),('worldgen/structure_set/',38)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
     for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:
         verify('kr/wuxia/effect/'+cls+'.class' in names,cls)
