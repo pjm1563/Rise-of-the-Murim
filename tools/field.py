@@ -20,7 +20,10 @@ def wait_for(names,token,timeout):
     while time.monotonic()<end:
         if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
         for name,proc in processes.items():
-            if proc.poll() is not None and 'FILM_DONE' not in (root/(name+'.log')).read_text(errors='replace'):
+            log=(root/(name+'.log')).read_text(errors='replace')
+            if regions and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
+                raise RuntimeError(name+' lost session')
+            if proc.poll() is not None and 'FILM_DONE' not in log:
                 raise RuntimeError(name+' stopped unexpectedly')
         time.sleep(2)
     raise TimeoutError(token)
@@ -66,7 +69,7 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('Distance:5','Distance:5' if tour else 'Distance:3'))
+'''.replace('Distance:6','Distance:6' if tour else 'Distance:4' if regions else 'Distance:2').replace('Distance:5','Distance:5'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
@@ -99,6 +102,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

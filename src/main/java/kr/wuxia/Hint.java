@@ -3,6 +3,7 @@ package kr.wuxia;
 import net.minecraft.registry.*;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -21,15 +22,44 @@ final class Hint {
     static final class Search {
         final int index,spacing;
         final boolean scroll;
+        final Region region;
+        final RandomSpreadStructurePlacement spread;
         final BlockPos origin;
         final TagKey<Structure> tag;
         int tested,x,z,dx=1,dz;
         Search(int index,boolean scroll,ServerPlayerEntity p){
-            this.index=index;this.scroll=scroll;origin=p.getBlockPos();
+            this(index,scroll,p.getBlockPos(),p.getServerWorld());
+        }
+        Search(int index,boolean scroll,BlockPos origin,ServerWorld world){
+            this.index=index;this.scroll=scroll;this.origin=origin;
+            int district=index-Market.FIRST_SITE-Market.TOWNS.length;
+            region=district<0?null:Region.ALL[district];
             var key=id(POINTS[index]);
             tag=TagKey.of(RegistryKeys.STRUCTURE,key);
-            var set=p.getRegistryManager().get(RegistryKeys.STRUCTURE_SET).get(key);
-            spacing=set!=null&&set.placement() instanceof RandomSpreadStructurePlacement spread?spread.getSpacing()*16:0;
+            var set=world.getRegistryManager().get(RegistryKeys.STRUCTURE_SET).get(key);
+            spread=set!=null&&set.placement() instanceof RandomSpreadStructurePlacement s?s:null;
+            spacing=spread==null?0:spread.getSpacing()*16;
+        }
+        boolean more(){return spacing>0&&tested<(region==null?81:9409);}
+        private boolean possible(ServerWorld world,BlockPos origin){
+            if(spread==null)return true;
+            var chunk=spread.getStartChunk(world.getSeed(),origin.getX()>>4,origin.getZ()>>4);
+            int x=chunk.getCenterX(),z=chunk.getCenterZ();
+            if(world.getGeneratorStoredBiome(x>>2,24,z>>2).matchesKey(region.key))return true;
+            for(int dx=-17;dx<=17;dx+=34)for(int dz=-17;dz<=17;dz+=34){
+                if(world.getGeneratorStoredBiome((x+dx)>>2,24,(z+dz)>>2).matchesKey(region.key))return true;
+            }
+            return false;
+        }
+        BlockPos scan(ServerWorld world){
+            if(region==null)return world.locateStructure(tag,next(),0,false);
+            long start=System.nanoTime();
+            for(int i=0;i<64&&more();i++){
+                var candidate=next();
+                if(possible(world,candidate))return world.locateStructure(tag,candidate,0,false);
+                if(System.nanoTime()-start>6_000_000L)break;
+            }
+            return null;
         }
         BlockPos next(){
             BlockPos candidate=origin.add(x*spacing,0,z*spacing);
@@ -76,8 +106,8 @@ final class Hint {
         if(p==null||p.getWorld().getRegistryKey()!=World.OVERWORLD)return;
         BlockPos pos=found.get(n);
         if(pos==null||!pos.isWithinDistance(p.getBlockPos(),4800)){
-            pos=server.getOverworld().locateStructure(search.tag,search.next(),0,false);
-            if(pos==null&&search.spacing>0&&search.tested<(n>=Market.FIRST_SITE+Market.TOWNS.length?625:81)){queue.put(owner,search);return;}
+            pos=search.scan(server.getOverworld());
+            if(pos==null&&search.more()){queue.put(owner,search);return;}
             if(pos!=null)found.put(n,pos);
         }
         if(pos==null){

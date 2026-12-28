@@ -283,9 +283,11 @@ public final class Field implements ModInitializer {
     private RegionalOdds odds;
     private BlockPos plaza;
     private int district;
+    private Hint.Search search;
     private Actors.Friend elder;
     private void district(ServerWorld w,int t){
         if(t<0)return;
+        if(viewer.isDisconnected())throw new IllegalStateException("witness disconnected");
         if(district==Region.ALL.length){
             slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;
         }
@@ -294,8 +296,14 @@ public final class Field implements ModInitializer {
         if(t==0){
             actor.changeGameMode(GameMode.SPECTATOR);viewer.changeGameMode(GameMode.SPECTATOR);
             var key=id(r.village);
-            var found=w.locateStructure(TagKey.of(RegistryKeys.STRUCTURE,key),BlockPos.ORIGIN,48,false);
-            if(found==null)throw new IllegalStateException("not located "+key);
+            if(search==null)search=new Hint.Search(Market.FIRST_SITE+route,false,BlockPos.ORIGIN,w);
+            var found=search.scan(w);
+            if(found==null){
+                if(!search.more())throw new IllegalStateException("not located "+key);
+                until=time+1;return;
+            }
+            System.out.println("ROUTE "+r+" candidates="+search.tested);
+            search=null;
             var start=w.getChunk(found).getStructureStart(w.getRegistryManager().get(RegistryKeys.STRUCTURE).get(key));
             if(start==null||!start.hasChildren())throw new IllegalStateException("no start "+found);
             var box=start.getChildren().getFirst().getBoundingBox();
