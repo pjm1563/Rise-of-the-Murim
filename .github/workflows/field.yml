@@ -13,6 +13,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      BENCH: ${{ contains(github.event.head_commit.message, '[bench]') }}
       MURIM_MARTIAL: ${{ contains(github.event.head_commit.message, '[martial]') }}
       MURIM_WONDERS: ${{ contains(github.event.head_commit.message, '[wonders]') }}
       MURIM_REGIONS: ${{ contains(github.event.head_commit.message, '[regions]') }}
@@ -36,13 +37,17 @@ jobs:
       - name: Play on loopback and record
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
-          xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          if [ "$BENCH" = true ]; then
+            MURIM_JOURNEY=sync xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          else
+            xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          fi
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: field
           path: |
-            out/field/*.log
+            out/field*/*.log
             out/field/*.mp4
             out/field/*.tsv
             out/field/*.png

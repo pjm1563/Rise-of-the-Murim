@@ -3,7 +3,8 @@ import os, json, subprocess, time
 from pathlib import Path
 from imageio_ffmpeg import get_ffmpeg_exe
 
-root=Path('out/field').resolve()
+journey=os.getenv('MURIM_JOURNEY','')
+root=Path('out/field'+journey).resolve()
 root.mkdir(exist_ok=False)
 processes={}
 martial=os.getenv('MURIM_MARTIAL')=='true'
@@ -11,7 +12,7 @@ wonders=os.getenv('MURIM_WONDERS')=='true'
 regions=os.getenv('MURIM_REGIONS')=='true'
 alchemy=os.getenv('MURIM_ALCHEMY')=='true'
 gallery=os.getenv('MURIM_GALLERY')=='true'
-tour=gallery or os.getenv('MURIM_TOUR')=='true'
+tour=bool(journey) or gallery or os.getenv('MURIM_TOUR')=='true'
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
@@ -23,7 +24,7 @@ def wait_for(names,token,timeout):
         if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
         for name,proc in processes.items():
             log=(root/(name+'.log')).read_text(errors='replace')
-            if (martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
+            if (journey or martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
                 raise RuntimeError(name+' lost session')
             if proc.poll() is not None and 'FILM_DONE' not in log:
                 raise RuntimeError(name+' stopped unexpectedly')
@@ -75,7 +76,7 @@ bobView:false
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
@@ -89,7 +90,9 @@ bobView:false
         print('GALLERY',len(types),'missing',missing)
         if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
-    if martial or wonders:
+    if journey:
+        assert host.count('JOURNEY ')==5
+    elif martial or wonders:
         import re
         if martial:
             assert len(re.findall('MARTIAL_HIT ',host))==13
@@ -126,6 +129,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

@@ -497,13 +497,15 @@ public final class Field implements ModInitializer {
         }
         if(t==130){slate(-1,"travel");index++;until=time+1;}
     }
+    private final Journey journey=new Journey();
     private void step(MinecraftServer server){
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            if(regions||wonders){
+            if(!Journey.mode.isEmpty())viewer=actor;
+            else if(regions||wonders){
                 w.setTimeOfDay(2400);w.setWeather(60000,0,false,false);
                 w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,server);
                 w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false,server);
@@ -523,6 +525,12 @@ public final class Field implements ModInitializer {
                 if(Boolean.getBoolean("murim.focus"))index=49;
             }
             until=70;
+        }
+        if(!Journey.mode.isEmpty()){
+            if(journey.tick(actor,time)){
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+            }
+            return;
         }
         if(martial){martial(w,time-until);return;}
         if(wonders){wonders(w,time-until);return;}
@@ -581,6 +589,7 @@ public final class Field implements ModInitializer {
             if("Swordsman".equals(name)||"Witness".equals(name))ready.add(name);
             System.out.println("READY "+name);
         });
+        if(!Journey.mode.isEmpty())ServerTickEvents.START_SERVER_TICK.register(s->journey.start=System.nanoTime());
         ServerTickEvents.END_SERVER_TICK.register(this::step);
     }
 }
