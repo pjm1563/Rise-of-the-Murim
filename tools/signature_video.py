@@ -8,7 +8,7 @@ frames=timeline('Swordsman')
 full=len(entries)//3*66
 text=header(1440,450)
 text+=label(0,full,22,25,'병기별 무공 도감',23,gold,4)
-text+=label(0,full,720,25,'검객의 길    /    1.1.2',22,ivory)
+text+=label(0,full,720,25,'검객의 길    /    1.1.3',22,ivory)
 text+=label(0,full,22,422,'목인 앞 이펙트 단독 재생    ·    실제 게임 녹화    ·    0.5배속',19,slate,4)
 text+=label(0,full,1418,422,'Minecraft Java 1.21.1    /    Fabric',19,slate,6)
 parts=[]
@@ -28,4 +28,4 @@ for i in range(19):
     run(*args,'-filter_complex',graph,'-map','[v]','-an','-frames:v','33','-c:v','libx264','-preset','veryfast','-crf','15',clip)
     parts.append('file '+clip)
 Path('parts.txt').write_text('\n'.join(parts),encoding='utf8')
-encode(['-f','concat','-safe','1','-i','parts.txt'],'[0:v]setpts=2*PTS,fps=20,tpad=stop_mode=clone:stop_duration=0.15,pad=1440:450:0:90:color=0x0b1b20,drawbox=x=479:y=90:w=2:h=270:c=0xc7b48b:t=fill,drawbox=x=959:y=90:w=2:h=270:c=0xc7b48b:t=fill','Murim-Signatures-1.1.2',text,full)
+encode(['-f','concat','-safe','1','-i','parts.txt'],'[0:v]setpts=2*PTS,fps=20,tpad=stop_mode=clone:stop_duration=0.15,pad=1440:450:0:90:color=0x0b1b20,drawbox=x=479:y=90:w=2:h=270:c=0xc7b48b:t=fill,drawbox=x=959:y=90:w=2:h=270:c=0xc7b48b:t=fill','Murim-Signatures-1.1.3',text,full)
