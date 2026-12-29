@@ -37,14 +37,16 @@ final class RegionalFlora extends Feature<DefaultFeatureConfig> {
         var origin=ctx.getOrigin();
         var rng=ctx.getRandom();
         int startX=origin.getX()&~15,startZ=origin.getZ()&~15;
+        var terrain=w.getChunk(startX>>4,startZ>>4,net.minecraft.world.chunk.ChunkStatus.EMPTY,true);
+        if(terrain==null)return false;
         boolean changed=false;
         var top=new BlockPos.Mutable();var soil=new BlockPos.Mutable();
         for(int x=0;x<16;x++)for(int z=0;z<16;z++){
-            int surface=w.getTopY(Heightmap.Type.WORLD_SURFACE_WG,startX+x,startZ+z);
+            int surface=terrain.sampleHeightmap(Heightmap.Type.WORLD_SURFACE_WG,x,z)+1;
             if(surface<63)continue;
             top.set(startX+x,surface,startZ+z);soil.set(startX+x,surface-1,startZ+z);
-            var floor=w.getBlockState(soil);
-            if(!ground(floor)||!w.isAir(top))continue;
+            var floor=terrain.getBlockState(soil);
+            if(!ground(floor)||!terrain.getBlockState(top).isAir())continue;
             var biome=w.getBiome(top);
             Region region=null;
             for(var r:Region.ALL)if(biome.matchesKey(r.key)){region=r;break;}

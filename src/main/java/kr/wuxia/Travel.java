@@ -15,6 +15,7 @@ final class Travel {
     private final ServerPlayerEntity owner;
     private final ServerWorld from,to;
     private final BlockPos position;
+    private final net.minecraft.util.math.Vec3d origin;
     private final ChunkPos chunk;
     private final long deadline;
     private boolean loading;
@@ -35,7 +36,6 @@ final class Travel {
         queue.put(p.getUuid(),t);
         msg(p,"§b목적지를 준비합니다. 4블록 밖으로 움직이면 취소됩니다.");
     }
-    private final net.minecraft.util.math.Vec3d origin;
     private void release(){
         if(loading)to.getChunkManager().removeTicket(TICKET,chunk,2,owner.getId());
     }

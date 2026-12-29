@@ -9,6 +9,57 @@ import net.minecraft.entity.attribute.EntityAttributes;
 
 public class Checks implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void contracts(TestContext ctx){
+        var w=ctx.getWorld();var regs=w.getRegistryManager();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pilgrim"));
+        var d=Wuxia.get(p).data;var j=d.journal;
+        ctx.assertTrue(Journal.act(p,"take",1)==0&&d.choose(1),"choose a discipline first");
+        ctx.assertTrue(Journal.act(p,"take",1)==1&&Journal.act(p,"take",3)==0,"one active contract");
+        ctx.assertTrue(Journal.act(p,"claim",1)==0&&Journal.act(p,"cancel",1)==1,"no early rewards");
+        var bandit=Actors.ENEMIES.get("bandit_warrior").create(w);
+        Journal.killed(bandit,p);
+        ctx.assertTrue(j.count==0&&Journal.act(p,"take",1)==1,"optional");
+        for(int i=0;i<5;i++)Journal.killed(bandit,p);
+        ctx.assertTrue(j.count==4&&Journal.act(p,"cancel",1)==0,"cap");
+        ctx.assertTrue(Journal.act(p,"claim",1)==1&&Journal.act(p,"claim",1)==0&&Journal.act(p,"take",1)==0,"cooldown");
+        ctx.assertTrue(p.getInventory().count(Gear.item("silver_tael"))==4&&d.contribution==2&&d.xp==12,"single payout");
+        Journal.act(p,"take",2);
+        for(int i=0;i<599;i++)j.focus(p);
+        ctx.assertTrue(j.count==29&&Journal.act(p,"claim",2)==0,"meditation time");
+        j.focus(p);
+        ctx.assertTrue(Journal.act(p,"claim",2)==1&&Journal.act(p,"take",3)==1,"meditation");
+        j.visit(p,6);j.visit(p,6);
+        var copy=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        ctx.assertTrue(copy.active==3&&copy.count==1&&copy.visited==64&&copy.cooldown[0]==Wuxia.clock(p)+24000,"restore");
+        j.visit(p,7);
+        ctx.assertTrue(Journal.act(p,"claim",3)==1&&p.getInventory().count(Gear.item("gold_tael"))==1,"two distinct shrines");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void mastery(TestContext ctx){
+        var w=ctx.getWorld();var regs=w.getRegistryManager();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pupil"));
+        var d=Wuxia.get(p).data;var j=d.journal;d.choose(1);
+        var spec=((Gear)Gear.item("heaven_sword")).spec;
+        var other=((Gear)Gear.item("qinggang_sword")).spec;
+        var dummy=Actors.FRIENDS.get("training_dummy").create(w);
+        var hostile=Actors.ENEMIES.get("bandit_warrior").create(w);
+        Journal.act(p,"take",4);
+        j.weapons.put("heaven_sword",10);
+        j.practice(p,dummy,spec);
+        ctx.assertTrue(j.score("heaven_sword")==10&&j.count==0&&j.factor(other)==1,"dummy cap");
+        float damage=Combat.power(p,spec,10,false);
+        ctx.assertTrue(Math.abs(damage-10.2)<.001,"rank bonus");
+        var trained=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        trained.practice(p,hostile,spec);trained.practice(p,hostile,spec);
+        ctx.assertTrue(trained.score("heaven_sword")==11&&trained.count==1,"one hit per window");
+        j.weapons.put("heaven_sword",999);j.weapons.put("invalid",42);
+        var capped=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        ctx.assertTrue(capped.score("heaven_sword")==300&&capped.score("invalid")==0&&Math.abs(capped.factor(spec)-1.1)<.001,"max rank");
+        for(var job:Journal.JOBS)ctx.assertTrue(Gear.item(job.item)!=null,"registered reward "+job);
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void directionalGuard(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Guard"));
