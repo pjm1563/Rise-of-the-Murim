@@ -369,18 +369,7 @@ public final class Field implements ModInitializer {
             var side=new Vec3d(-d.z,0,d.x);
             look(actor,center.add(d.multiply(24)).add(side.multiply(11)).add(0,27,0),center.add(0,1.5,0));
             look(viewer,center.add(d.multiply(-15)).add(side.multiply(18)).add(0,33,0),center);
-            if(natural){
-                var side=new Vec3d(-direction.z,0,direction.x);
-                if(index==7){
-                    look(actor,center.add(direction.multiply(-35)).add(side.multiply(13)).add(0,32,0),center.add(0,13,0));
-                    look(viewer,center.add(direction.multiply(-12)).add(0,10,0),center.add(direction.multiply(13)).add(0,14,0));
-                }else{
-                    var point=center.add(0,index==1?2.6:15.6,0);
-                    look(actor,point.add(direction.multiply(9)).add(0,2,0),point);
-                    look(viewer,point.add(direction.multiply(-4.4)).add(side.multiply(1.2)),point);
-                }
-            }
-            warmup=System.nanoTime()+(natural?8_000_000_000L:24_000_000_000L);
+            warmup=System.nanoTime()+24_000_000_000L;
         }
         if(t==195)slate(400+district,r.village);
         if(t==260){
