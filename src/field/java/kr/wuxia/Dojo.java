@@ -25,7 +25,12 @@ final class Dojo {
             d.school=g.spec==null?1:g.spec.type();d.sect=0;d.books=(1L<<Arts.foundation(d.school))|(1L<<35);d.attackEnd=d.moveEnd=0;
             d.energy(index>=10&&index<13?15:60);d.spirit(40);p.setHealth(index==12?8:p.getMaxHealth());
             p.setStackInHand(Hand.MAIN_HAND,index==14?net.minecraft.item.Items.DIAMOND_SWORD.getDefaultStack():g.getDefaultStack());s.dirty=true;
-            if(index==18)Field.look(f.viewer(),new net.minecraft.util.math.Vec3d(-2.9,y+1.45,2.75),new net.minecraft.util.math.Vec3d(.5,y+1.04,1.25));
+            if(index==18){
+                p.equipStack(net.minecraft.entity.EquipmentSlot.CHEST,Gear.item("huashan_chestplate").getDefaultStack());
+                p.equipStack(net.minecraft.entity.EquipmentSlot.LEGS,Gear.item("huashan_leggings").getDefaultStack());
+                p.equipStack(net.minecraft.entity.EquipmentSlot.FEET,Gear.item("huashan_boots").getDefaultStack());
+                Field.look(f.viewer(),new net.minecraft.util.math.Vec3d(-2.9,y+1.45,2.75),new net.minecraft.util.math.Vec3d(.5,y+1.04,1.25));
+            }
             if(index==19){
                 d.books|=1L<<34;
                 Field.look(f.viewer(),new net.minecraft.util.math.Vec3d(-3.1,y+2.18,4.95),new net.minecraft.util.math.Vec3d(.5,y+.79,2.4));

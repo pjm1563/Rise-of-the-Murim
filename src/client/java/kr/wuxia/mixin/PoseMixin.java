@@ -16,11 +16,12 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value=PlayerEntityModel.class,priority=950)
-abstract class PoseMixin {
+abstract class PoseMixin implements JointRig.Owner {
+    @Override public JointRig wuxia$segments(){return wuxia$rig;}
     @Shadow @Final private boolean thinArms;
     @Unique private JointRig wuxia$rig;
     @Inject(method="getBodyParts",at=@At("RETURN"),cancellable=true)
-    private void wuxia$segments(CallbackInfoReturnable<Iterable<ModelPart>> ci){
+    private void wuxia$parts(CallbackInfoReturnable<Iterable<ModelPart>> ci){
         if(wuxia$rig!=null&&wuxia$rig.active)ci.setReturnValue(wuxia$rig.body(ci.getReturnValue()));
     }
     @Inject(method="setArmAngle",at=@At("TAIL"))
@@ -79,5 +80,6 @@ abstract class PoseMixin {
         m.jacket.copyTransform(m.body);
         m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
         m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);
+        wuxia$rig.follow(m,p,a);
     }
 }

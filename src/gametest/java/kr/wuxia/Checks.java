@@ -989,6 +989,23 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void bindingPacket(TestContext ctx){
+        var w=ctx.getWorld();
+        var ids=new java.util.ArrayList<Integer>();
+        for(int id=1;id<=12;id++)ids.add(103*id);
+        var packet=new Wire.Bonds(w.getRegistryKey().getValue(),new net.minecraft.util.math.Vec3d(-4.25,90,17.125),false,ids);
+        ids.clear();
+        var b=new net.minecraft.network.RegistryByteBuf(io.netty.buffer.Unpooled.buffer(),w.getRegistryManager());
+        try{
+            Wire.Bonds.CODEC.encode(b,packet);
+            ctx.assertTrue(packet.targets().size()==12&&packet.equals(Wire.Bonds.CODEC.decode(b))&&!b.isReadable(),"bound target packet");
+            b.clear();b.writeIdentifier(packet.dimension());b.writeDouble(0);b.writeDouble(0);b.writeDouble(0);b.writeBoolean(true);b.writeByte(13);
+            try{Wire.Bonds.CODEC.decode(b);ctx.assertTrue(false,"binding overflow");}
+            catch(IllegalArgumentException expected){}
+        }finally{b.release();}
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void effectPackets(TestContext ctx){
         var world=ctx.getWorld();
         var pos=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();

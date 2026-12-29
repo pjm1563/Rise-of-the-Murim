@@ -68,6 +68,23 @@ public final class Film implements ClientModInitializer {
         if((index==815?kind>=33&&kind<=35:layer!=null&&layer.isActive())&&rendered.add(index+" body"))
             System.out.println("BODY_DRAW "+index+" "+p.getMainHandStack().getItem());
     }
+    private static net.minecraft.client.model.ModelPart sleeve,pants;
+    public static void joints(JointRig rig,net.minecraft.client.render.entity.model.PlayerEntityModel<?> model,
+                              net.minecraft.client.network.AbstractClientPlayerEntity p,float elapsed){
+        if(!dedicated||!camera||index<800||index>818||!p.getGameProfile().getName().equals("Swordsman"))return;
+        if(sleeve==null){
+            sleeve=Clothes.bake(net.minecraft.entity.EquipmentSlot.CHEST,"huashan_set").rightArm;
+            pants=Clothes.bake(net.minecraft.entity.EquipmentSlot.LEGS,"huashan_set").rightLeg;
+        }
+        JointRig.dress(sleeve,0,rig);JointRig.dress(pants,2,rig);
+        var elbow=sleeve.getChild("hinge");
+        var hand=elbow.getChild("palm");
+        var knee=pants.getChild("hinge");
+        if(!Float.isFinite(elbow.pitch+hand.pitch+knee.pitch+model.leftArm.pitch))throw new IllegalStateException("invalid skeleton");
+        boolean swing=elapsed>=.02f&&elapsed<.5f;
+        if(Math.abs(knee.pitch)>.02f&&Math.abs(elbow.pitch)>.055f&&rendered.add(index+" joints "+swing))
+            System.out.println("JOINT_DRAW "+index+" "+swing+" "+model.rightArm.pitch+" "+elbow.pitch+" "+hand.pitch+" "+model.rightLeg.pitch+" "+knee.pitch);
+    }
     public static void effect(String type){
         if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
     }

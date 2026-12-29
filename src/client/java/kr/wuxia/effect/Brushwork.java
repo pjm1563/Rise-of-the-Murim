@@ -64,7 +64,7 @@ final class Brushwork {
         float from=sweep*(-1+2*Math.max(0,(t-.32f)/.68f));
         float to=sweep*(-.32f+1.32f*Math.min(1,t*3.8f));
         float radius=(heavy?.95f:.79f)+t*.19f;
-        float weight=heavy?.31f:flow?.083f:type==SLASH_CRESCENT?.205f:.146f;
+        float weight=heavy?.31f:plum?.196f:flow?.083f:type==SLASH_CRESCENT?.205f:.146f;
         int count=fine?22:12;
         float wave=flow?.094f:0;
         stack.scale(dir,1,1);
@@ -99,7 +99,7 @@ final class Brushwork {
                     if(plum&&(i==3||i==8||i==11)){
                         for(int k=0;k<5;k++){
                             float phase=2*PI*k/5+t+i;
-                            petal(b,m,x,y,z,phase,len*1.23f,len*.55f,white,accent,true);
+                            petal(b,m,x,y,z,phase,len*1.04f,len*.48f,white,accent,true);
                             petal(b,m,x,y,z+.014f,phase+.54f,len*.41f,len*.09f,gold,accent,false);
                         }
                     }else if(plum||type==SLASH_BAMBOO)

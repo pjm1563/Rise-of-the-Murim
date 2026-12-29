@@ -14,6 +14,16 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class JointRig {
+    public interface Owner { JointRig wuxia$segments(); }
+    public static void dress(ModelPart upper,int index,JointRig rig){
+        var lower=upper.getChild("hinge");
+        var pose=rig!=null&&rig.active?rig.limbs[index]:null;
+        if(pose==null)lower.resetTransform();else lower.copyTransform(pose.lower);
+        if(index<2){
+            var glove=lower.getChild("palm");
+            if(pose==null)glove.resetTransform();else glove.copyTransform(pose.palm);
+        }
+    }
     private static final float RAD=(float)Math.PI/180;
     private static final Map<String,float[][][]> clips=load();
     private static Map<String,float[][][]> load(){
@@ -194,11 +204,42 @@ public final class JointRig {
             support(sign);
             (mirrored?m.rightArm:m.leftArm).copyTransform(limbs[mirrored?0:1].upper);
         }
+        finish(m);
+        return true;
+    }
+    public void follow(PlayerEntityModel<?> m,AbstractClientPlayerEntity p,MotionTrack motion){
+        var grip=Grip.of(p.getMainHandStack());
+        if(grip==null||p.hasVehicle()||p.isClimbing()||p.isTouchingWater()||p.isInSwimmingPose()||p.isSpectator()
+            ||p.isUsingItem()&&!Gear.guarding(p))return;
+        active=true;mirrored=p.getMainArm()==Arm.LEFT;
+        paired=grip.paired()&&p.getOffHandStack().isEmpty();
+        float weight=Math.min(1,Math.abs(motion.weight));
+        for(int i=0;i<4;i++){
+            var part=switch(i){case 0->m.rightArm;case 1->m.leftArm;case 2->m.rightLeg;default->m.leftLeg;};
+            var limb=limbs[i];
+            var lower=limb.lower;lower.resetTransform();
+            if(i<2){
+                boolean primary=(i==1)==mirrored;
+                boolean free=primary||p.getOffHandStack().isEmpty();
+                float flex=Gear.guarding(p)?.94f:grip==Grip.TALISMAN?.76f:grip==Grip.FIST?.7f:.53f;
+                lower.pitch=free?-flex*(1-.65f*weight):0;
+                part.pitch-=lower.pitch*.62f;
+                float roll=primary?motion.roll*.22f:0;
+                limb.wrist(primary?weight*.41f:0,0,roll);
+                hands[i].identity();
+            }else{
+                lower.pitch=.16f+weight*.16f+(p.isSneaking()?.47f:0);
+                part.pitch-=lower.pitch*.5f;
+            }
+            limb.upper.copyTransform(part);limb.upper.visible=part.visible;
+        }
+        finish(m);
+    }
+    private void finish(PlayerEntityModel<?> m){
         m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
         m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
         m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);
         limbs[4].copy(m.rightSleeve,limbs[0]);limbs[5].copy(m.leftSleeve,limbs[1]);
         limbs[6].copy(m.rightPants,limbs[2]);limbs[7].copy(m.leftPants,limbs[3]);
-        return true;
     }
 }

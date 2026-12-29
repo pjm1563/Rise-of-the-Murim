@@ -130,7 +130,10 @@ bobView:false
                 for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY'),(816,'SLASH_BAMBOO'),(817,'SLASH_SUNSET'),(818,'SLASH_PLUM'),(819,'BOUND_TALISMAN_BIND')]:
                     assert f'DRAW_FX {n} {fx}' in log,(name,n,fx)
                 if name=='Witness':
-                    for n in [*range(800,810),815,816,817,818]:assert f'BODY_DRAW {n} ' in log,n
+                    for n in [*range(800,810),815,816,817,818]:
+                        assert f'BODY_DRAW {n} ' in log,n
+                        assert f'JOINT_DRAW {n} true ' in log,n
+                        assert f'JOINT_DRAW {n} false ' in log,n
             print('DUAL_RENDER_OK',len(effects)+5)
     elif hunt:
         assert 'HUNT_OK' in host
@@ -180,6 +183,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['BODY_DRAW ','BURST ','TRAVEL_CANCEL_OK','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['JOINT_DRAW ','BODY_DRAW ','BURST ','TRAVEL_CANCEL_OK','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

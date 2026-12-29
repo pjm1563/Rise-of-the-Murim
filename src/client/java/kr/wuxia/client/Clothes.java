@@ -45,6 +45,13 @@ final class Clothes implements ArmorRenderer {
         for(int sign:new int[]{-1,1}){
             String side=sign<0?"right":"left";
             if(slot==EquipmentSlot.CHEST){
+                var fabric=new Dilation(.65f);
+                var shoulder=root.addChild(side+"_arm",ModelPartBuilder.create().uv(40,16).mirrored(sign>0)
+                    .cuboid(sign-2,-2,-2,4,6,4,fabric),ModelTransform.pivot(sign*5,2,0));
+                var elbow=shoulder.addChild("hinge",ModelPartBuilder.create().uv(40,22).mirrored(sign>0)
+                    .cuboid(-2,0,-2,4,4,4,fabric),ModelTransform.pivot(sign,4,0));
+                elbow.addChild("palm",ModelPartBuilder.create().uv(40,26).mirrored(sign>0)
+                    .cuboid(-2,0,-2,4,2,4,fabric),ModelTransform.pivot(0,4,0));
                 if(style.equals("demonic_set"))
                     root.getChild(side+"_arm").addChild("spike",ModelPartBuilder.create().uv(34,0).cuboid(-.72f,-3,-.8f,1.44f,3,1.6f),
                         ModelTransform.of(sign*1.67f,-2,0,0,0,.7853982f*sign));
@@ -54,18 +61,25 @@ final class Clothes implements ArmorRenderer {
                 if(style.equals("tang_set"))
                     for(int j=0;j<3;j++)root.getChild(side+"_arm").addChild("needle"+j,ModelPartBuilder.create().uv(34,0)
                         .cuboid(-.21f,-1.5f,-.32f,.42f,3,.64f),ModelTransform.pivot(sign+j-.95f,3,-2.94f));
-                root.getChild(side+"_arm").addChild("cuff",ModelPartBuilder.create().uv(0,0)
-                    .cuboid(-3,0,-3,6,4,6,new Dilation(.16f)),ModelTransform.pivot(sign,5,0));
+                elbow.addChild("cuff",ModelPartBuilder.create().uv(0,0)
+                    .cuboid(-3,0,-3,6,4,6,new Dilation(.16f)),ModelTransform.pivot(0,.24f,0));
                 root.getChild("body").addChild(side+"_panel",ModelPartBuilder.create().uv(26,0)
                     .cuboid(-2,0,0,4,7,1),ModelTransform.pivot(2.1f*sign,10.8f,2.85f));
                 root.getChild("body").addChild(side+"_sash",ModelPartBuilder.create().uv(38,0)
                     .cuboid(-.5f,0,-1,1,5,1),ModelTransform.pivot(.65f*sign,9,-2.83f));
+            }else if(slot==EquipmentSlot.LEGS){
+                var cloth=new Dilation(.43f);
+                var thigh=root.addChild(side+"_leg",ModelPartBuilder.create().uv(0,16).mirrored(sign>0)
+                    .cuboid(-2,0,-2,4,6,4,cloth),ModelTransform.pivot(sign*1.9f,12,0));
+                thigh.addChild("hinge",ModelPartBuilder.create().uv(0,22).mirrored(sign>0)
+                    .cuboid(-2,0,-2,4,6,4,cloth),ModelTransform.pivot(0,6,0));
             }else if(slot==EquipmentSlot.FEET){
-                var leg=root.addChild(side+"_leg",ModelPartBuilder.create().uv(0,21)
-                    .cuboid(-2,5,-2,4,7,4,new Dilation(.85f)),ModelTransform.pivot(sign*1.9f,12,0));
+                var thigh=root.addChild(side+"_leg",ModelPartBuilder.create(),ModelTransform.pivot(sign*1.9f,12,0));
+                var leg=thigh.addChild("hinge",ModelPartBuilder.create().uv(0,21)
+                    .cuboid(-2,-1,-2,4,7,4,new Dilation(.85f)),ModelTransform.pivot(0,6,0));
                 leg.addChild("wing",ModelPartBuilder.create().uv(26,0).cuboid(-.5f,-3,0,1,3,4)
-                    .uv(39,0).cuboid(-.48f,-4,3,1,2,2),ModelTransform.pivot(sign*2.8f,9,.4f));
-                leg.addChild("toe",ModelPartBuilder.create().uv(0,0).cuboid(-2,0,-1,4,2,2),ModelTransform.pivot(0,10,-2.5f));
+                    .uv(39,0).cuboid(-.48f,-4,3,1,2,2),ModelTransform.pivot(sign*2.8f,3,.4f));
+                leg.addChild("toe",ModelPartBuilder.create().uv(0,0).cuboid(-2,0,-1,4,2,2),ModelTransform.pivot(0,4,-2.5f));
             }
         }
         if(slot==EquipmentSlot.CHEST && style.equals("shaolin_set"))
@@ -105,12 +119,20 @@ final class Clothes implements ArmorRenderer {
         if(model==null){
             model=bake(slot,style);
             if(robe||slot==EquipmentSlot.FEET){
-                left=robe?model.body.getChild("left_panel"):model.leftLeg.getChild("wing");
-                right=robe?model.body.getChild("right_panel"):model.rightLeg.getChild("wing");
+                left=robe?model.body.getChild("left_panel"):model.leftLeg.getChild("hinge").getChild("wing");
+                right=robe?model.body.getChild("right_panel"):model.rightLeg.getChild("hinge").getChild("wing");
                 if(!robe)left.visible=right.visible=!style.endsWith("_set");
             }
         }
         base.copyBipedStateTo(model);model.setVisible(false);
+        var rig=base instanceof JointRig.Owner owner?owner.wuxia$segments():null;
+        if(robe){
+            JointRig.dress(model.rightArm,0,rig);
+            JointRig.dress(model.leftArm,1,rig);
+        }else if(slot==EquipmentSlot.LEGS||slot==EquipmentSlot.FEET){
+            JointRig.dress(model.rightLeg,2,rig);
+            JointRig.dress(model.leftLeg,3,rig);
+        }
         float stride=Math.min(.96f,Math.abs(base.rightLeg.pitch-base.leftLeg.pitch)*.42f);
         float flutter=MathHelper.sin((e.age+e.getId())*.31f)*.055f;
         if(robe){
