@@ -52,7 +52,7 @@ final class Brushwork {
         boolean heavy=type==SLASH_HEAVY||type==SLASH_SUNDER||type==SLASH_OVERLORD;
         boolean flow=type==SLASH_RIVER||type==SLASH_SILK;
         boolean frost=type==SLASH_GLACIAL||type==SLASH_FROST||type==SLASH_MOON;
-        boolean plum=type==SLASH_PLUM;
+        boolean plum=type==SLASH_PLUM||type==SKILL_BLOSSOMS;
         boolean fire=type==SLASH_SUNSET||type==SLASH_BLOOD||type==SLASH_ECLIPSE||type==SLASH_SUN||type==SLASH_SUNDER;
         boolean fan=type==SLASH_FAN;
         boolean twin=type==SLASH_TWIN;
@@ -105,6 +105,21 @@ final class Brushwork {
                 }
             }
             stack.pop();
+        }
+    }
+
+    static void scatter(VertexConsumer b,Matrix4f m,MurimEffectType type,float t,int color){
+        boolean poison=type==THROW_POISON||type==THROW_VIPER||type==THROW_SOUL||type==SKILL_RAIN;
+        boolean spin=type==THROW_SHURIKEN||type==TRAIL_SHURIKEN;
+        boolean flower=type==THROW_PLUM;
+        int spokes=spin?4:flower?5:poison?3:8;
+        int core=(color&0xff000000)|(poison?0x653784:flower?0xe13065:0xfffbd8);
+        for(int i=0;i<spokes;i++){
+            float angle=2*PI*i/spokes+(spin?10:poison?-4:1.4f)*t;
+            float r=poison?.08f+.1f*t:spin?.065f:flower?.035f:.09f+.31f*t;
+            float len=(spin?.22f:poison?.16f:.18f)*(1-.45f*t);
+            petal(b,m,r*cos(angle),r*sin(angle),poison?-t*.55f:0,angle+(spin?.83f:poison?1.25f:0),
+                len,len*(flower?.59f:spin?.26f:.145f),color,core,flower);
         }
     }
 

@@ -130,7 +130,10 @@ enum Technique {
         boolean ground=fx.form==MurimEffectType.Form.WAVE||fx.form==MurimEffectType.Form.SEAL;
         var grip=Grip.of(p.getMainHandStack());
         var origin=ground?p.getPos():grip==null?p.getEyePos().add(p.getRotationVec(1)):FocusPoint.tip(p,grip,false);
-        MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),ground?0:p.getPitch(),ground?range*2:Math.min(3,range*.62));
+        if(this==chain_whip&&grip==Grip.WHIP)
+            MurimEffectManager.swing(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),Math.max(.025,origin.distanceTo(FocusPoint.hand(p,false))),
+                p.getMainArm()==net.minecraft.util.Arm.RIGHT?3:-3);
+        else MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),ground?0:p.getPitch(),ground?range*2:Math.min(3,range*.62));
         return true;
     }
     boolean strike(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float power){

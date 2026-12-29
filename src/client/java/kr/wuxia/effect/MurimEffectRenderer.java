@@ -133,6 +133,17 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             }
             m.pop();return;
         }
+        if(detail==2&&switch(type){
+            case THROW_SHURIKEN,TRAIL_SHURIKEN,THROW_PLUM,THROW_POISON,THROW_VIPER,THROW_SOUL,SKILL_RAIN,
+                SLASH_KNUCKLE,SLASH_VAJRA,SLASH_ICE_FIST,SLASH_GAUNTLET->true;
+            default->false;
+        }){
+            m.push();aim(m,e);
+            float r=Math.min(1.6f,e.scale()*type.size);
+            m.scale(r,r,r);
+            Brushwork.scatter(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),type,t,color);
+            m.pop();
+        }
         if(!e.seal().isEmpty()&&form!=Form.MARK){
             aim(m,e);
             boolean fan=type==SKILL_BARRAGE;
@@ -163,7 +174,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             }
             m.pop();return;
         }
-        boolean blade=form==Form.ARC||form==Form.SWEEP;
+        boolean blade=form==Form.ARC||form==Form.SWEEP||e.stroke()!=0&&(type==THROW_DAGGER||type==THROW_VIPER);
         boolean spear=type==SLASH_SPEAR||type==SLASH_STORM;
         boolean whip=type==SLASH_WHIP&&e.stroke()!=0;
         if(whip||detail>0&&(blade||spear)){
