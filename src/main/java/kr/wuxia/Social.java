@@ -135,16 +135,20 @@ final class Social {
         var pos=BlockPos.fromLong(dest.pos());s.nextTravel=clock(p)+60;
         for(ServerWorld w:p.getServer().getWorlds())if(w.getRegistryKey().getValue().toString().equals(dest.dim())){
             if(!w.getWorldBorder().contains(pos))break;
-            for(int dy:new int[]{0,1,-1,2,-2,3,-3}){
-                var q=pos.up(dy);
-                if(!w.getBlockState(q.down()).isSideSolidFullSquare(w,q.down(),net.minecraft.util.math.Direction.UP)
-                    ||!w.isAir(q)||!w.isAir(q.up()))continue;
-                var before=point(p);
-                if(p.teleport(w,q.getX()+.5,q.getY(),q.getZ()+.5,Set.of(),p.getYaw(),p.getPitch())){
-                    get(p).data.remember("back",before);get(p).nextTravel=clock(p)+60;p.fallDistance=0;
-                    msg(p,"§a이동했습니다. /back 으로 돌아갈 수 있습니다.");
-                }return;
-            }
+            Travel.request(p,w,pos);return;
+        }
+        msg(p,"§c이동할 수 없는 지역입니다.");
+    }
+    static void arrive(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
+        for(int dy:new int[]{0,1,-1,2,-2,3,-3}){
+            var q=pos.up(dy);
+            if(!w.getBlockState(q.down()).isSideSolidFullSquare(w,q.down(),net.minecraft.util.math.Direction.UP)
+                ||!w.isAir(q)||!w.isAir(q.up()))continue;
+            var before=point(p);
+            if(p.teleport(w,q.getX()+.5,q.getY(),q.getZ()+.5,Set.of(),p.getYaw(),p.getPitch())){
+                get(p).data.remember("back",before);get(p).nextTravel=clock(p)+60;p.fallDistance=0;
+                msg(p,"§a이동했습니다. /back 으로 돌아갈 수 있습니다.");
+            }return;
         }
         msg(p,"§c안전하게 설 곳이 없습니다.");
     }

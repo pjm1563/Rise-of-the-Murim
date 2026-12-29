@@ -38,9 +38,13 @@ final class RegionalFlora extends Feature<DefaultFeatureConfig> {
         var rng=ctx.getRandom();
         int startX=origin.getX()&~15,startZ=origin.getZ()&~15;
         boolean changed=false;
+        var top=new BlockPos.Mutable();var soil=new BlockPos.Mutable();
         for(int x=0;x<16;x++)for(int z=0;z<16;z++){
-            var top=w.getTopPosition(Heightmap.Type.WORLD_SURFACE_WG,new BlockPos(startX+x,0,startZ+z));
-            if(top.getY()<63||!w.isAir(top)||!ground(w.getBlockState(top.down())))continue;
+            int surface=w.getTopY(Heightmap.Type.WORLD_SURFACE_WG,startX+x,startZ+z);
+            if(surface<63)continue;
+            top.set(startX+x,surface,startZ+z);soil.set(startX+x,surface-1,startZ+z);
+            var floor=w.getBlockState(soil);
+            if(!ground(floor)||!w.isAir(top))continue;
             var biome=w.getBiome(top);
             Region region=null;
             for(var r:Region.ALL)if(biome.matchesKey(r.key)){region=r;break;}
@@ -48,7 +52,7 @@ final class RegionalFlora extends Feature<DefaultFeatureConfig> {
             boolean north=region==Region.NORTH,demon=region==Region.DEMON;
             if(north||demon){
                 var tile=north?Blocks.SNOW_BLOCK:rng.nextInt(6)==0?Blocks.COARSE_DIRT:Blocks.RED_TERRACOTTA;
-                setBlockState(w,top.down(),tile.getDefaultState());
+                if(!floor.isOf(tile))setBlockState(w,soil,tile.getDefaultState());
                 changed=true;
                 if(rng.nextInt(north?175:120)==0){
                     int height=3+rng.nextInt(6);

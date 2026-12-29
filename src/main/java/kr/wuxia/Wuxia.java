@@ -227,9 +227,10 @@ public final class Wuxia implements ModInitializer {
                     java.util.Arrays.fill(s.bolts,null);
                 }
             }
+            Travel.tick(server);
             if(now%3==0)Hint.pump(server);
             if(now%20==0)Social.expire(now);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();});
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();Travel.reset();});
     }
 }

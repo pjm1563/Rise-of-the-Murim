@@ -30,8 +30,8 @@ final class Journey {
             var spot=new Profile.Spot("minecraft:overworld",pos.asLong());
             Wuxia.get(p).nextTravel=0;
             requested=System.nanoTime();
-            if(mode.equals("sync"))w.getBlockState(pos.down());
-            Social.move(p,spot);
+            if(mode.equals("sync"))Social.arrive(p,w,pos);
+            else Social.move(p,spot);
             call=System.nanoTime()-requested;
         }
         long now=System.nanoTime();

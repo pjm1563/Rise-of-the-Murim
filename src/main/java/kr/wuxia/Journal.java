@@ -50,7 +50,8 @@ public final class Journal {
     void save(NbtCompound n){
         var values=new NbtCompound();
         weapons.forEach(values::putInt);
-        n.put("weapons",values);n.putLongArray("questTimers",cooldown);
+        if(!values.isEmpty())n.put("weapons",values);
+        for(long t:cooldown)if(t>0){n.putLongArray("questTimers",cooldown.clone());break;}
         if(active!=0){
             n.putInt("contract",active);n.putInt("steps",count);n.putInt("visited",visited);
         }
