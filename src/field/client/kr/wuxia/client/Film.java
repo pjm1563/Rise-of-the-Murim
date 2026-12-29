@@ -243,6 +243,7 @@ public final class Film implements ClientModInitializer {
                     if(tick==20)WuxiaClient.send(209);
                 }else{
                     if(tick==16||tick==34||tick==52)WuxiaClient.send(205);
+                    if(tick==68&&(index<806||index==809||index==815))WuxiaClient.send(18);
                     if(tick==66&&(index==806||index==807||index==808))c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
                 }
                 return;

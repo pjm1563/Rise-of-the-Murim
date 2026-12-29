@@ -389,6 +389,9 @@ public class Checks implements FabricGameTest {
         }
         long weapons=Gear.ALL.values().stream().filter(item->item instanceof Gear g&&g.spec!=null).count();
         ctx.assertTrue(tested>=49&&tested+TalismanType.values().length==weapons,"weapon coverage "+tested+"/"+weapons);
+        var unique=java.util.EnumSet.noneOf(kr.wuxia.effect.MurimEffectType.class);
+        for(var item:Gear.ALL.values())if(item instanceof Gear g&&g.spec!=null)
+            ctx.assertTrue(unique.add(g.technique.fx),"shared weapon effect "+g.key);
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
