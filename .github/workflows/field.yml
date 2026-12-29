@@ -44,12 +44,11 @@ jobs:
           python3 -m pip install --quiet imageio-ffmpeg
           if [ "$REMOTE" = true ] && [ "$BENCH" = true ]; then
             files=(src/main/java/kr/wuxia/{Travel,Social,SectStructure}.java)
+            MURIM_JOURNEY=after xvfb-run -a python3 tools/field.py
             for f in "${files[@]}"; do git show "7f0e897:$f" > "$f"; done
             bash gradlew --no-daemon -PfieldChecks runClient runServer
             MURIM_JOURNEY=before xvfb-run -a python3 tools/field.py
             for f in "${files[@]}"; do git show "HEAD:$f" > "$f"; done
-            bash gradlew --no-daemon -PfieldChecks runClient runServer
-            MURIM_JOURNEY=after xvfb-run -a python3 tools/field.py
           elif [ "$REMOTE" = true ]; then
             xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
           elif [ "$BENCH" = true ]; then

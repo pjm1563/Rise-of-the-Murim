@@ -28,8 +28,10 @@ jobs:
       - name: Client models, poses and screens
         run: |
           export ALSOFT_DRIVERS=null
+          mkdir -p run
+          echo 'lang:ko_kr' > run/options.txt
           timeout 240 xvfb-run -a bash gradlew -PclientChecks runClient
-          test -s run/settings.png && test -s run/training.png && test -s run/arts.png && test -s run/traits.png
+          test -s run/quests.png && test -s run/settings.png && test -s run/training.png && test -s run/arts.png && test -s run/traits.png
       - uses: actions/upload-artifact@v6
         if: always()
         with:
