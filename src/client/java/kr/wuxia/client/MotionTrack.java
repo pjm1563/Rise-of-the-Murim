@@ -12,6 +12,10 @@ public final class MotionTrack {
     private int start,kind,chain,lastSwing=-100;
     private int attack=-100,beat;
     void comboCue(int action,int age){attack=age;beat=(action-60)%3;}
+    public int extension(int age){
+        int elapsed=age-attack;
+        return elapsed<2||elapsed>9?0:elapsed<4||elapsed>6?1:2;
+    }
     public float punch(AbstractClientPlayerEntity p,float delta,int arm){
         float t=p.age-attack+delta;
         if(t>12)return p.getHandSwingProgress(delta)*(arm==0?1:0);

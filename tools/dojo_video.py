@@ -1,0 +1,25 @@
+from film_titles import timeline,header,label,encode,Path,gold,jade,ivory,slate,re,lang
+a,b=timeline('Swordsman'),timeline('Witness')
+raw=Path('Swordsman.log').read_text('utf8',errors='replace')
+assert a==b and len(a)==14
+checks=re.findall(r'DOJO_CHECK (\w+) (\d+) (\d+) (\d+) (\d+) (true|false)',raw)
+assert len(checks)==14
+subs=header(1280,536)
+notes=['검   /   올려 베기 · 횡베기 · 내려치기','도   /   넓은 칼날과 회전 베기','쌍검   /   양손 교차 연격','권갑   /   잽 · 스트레이트 · 돌진 올려치기',
+       '창   /   중간 파지와 직선 찌르기','단검   /   짧은 거리의 연속 베기','부적   /   세로 파지와 진법 투척','표창   /   회전과 부채꼴 투척',
+       '철선   /   부채꼴 관통 검기','사슬편   /   연속 타격과 회수','환단   /   입가로 들어 올려 삼키기','약주   /   호리병을 기울여 마시기','음식   /   씹어 먹기','회피 보법   /   왼쪽 Alt']
+for i,(key,damage,maximum,count,qi,passed) in enumerate(checks):
+    assert passed=='true',key
+    start,length=a[800+i]
+    end=start+length
+    right='회피 내공 12' if i==13 else '복용 완료    ·    남은 수량 '+count if i>=10 else ('투척 잔탄' if i==7 else '남은 내구도')+f'     {int(maximum)-int(damage)}  /  {maximum}'
+    for x,y,title,size,color,anchor in [
+        (24,28,'무림 연무장',23,jade,4),(640,28,lang['item.wuxia_rpg.'+key],30,gold,5),(1256,28,f'{i+1:02}    /    14',21,slate,6),
+        (320,69,'1인칭    /    주 손 장착',21,ivory,5),(960,69,'3인칭    /    다른 클라이언트',21,ivory,5),
+        (24,476,notes[i],23,jade,4),(1256,476,right,23,gold,6),
+        (24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.1.0',18,slate,4),
+        (1256,509,'로컬 멀티플레이    ·    자동 조작    ·    서버 실측',18,slate,6)]:
+        subs+=label(start,end,x,y,title,size,color,anchor)
+graph='[0:v][1:v]hstack,pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xc7b48b:t=fill'
+encode(['-i','Swordsman.mp4','-i','Witness.mp4'],graph,'Murim-Dojo',subs,end)
+print(end,end/20)

@@ -11,6 +11,7 @@ import net.minecraft.util.Arm;
 
 public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
     public static final Identifier TWIN=Wuxia.id("hand/twin");
+    public static final Identifier BEND=Wuxia.id("hand/whip_1"),EXTEND=Wuxia.id("hand/whip_2");
     private static final Identifier ID=Wuxia.id("combat");
     private static final String[] beats={"first","second","third"};
     private static final float[][] rest={{-29,-9,13,-18},{-21,-15,19,-30},{-38,-16,18,-38},{-70,5,14,-62},{-34,1,9,-45},
@@ -22,7 +23,7 @@ public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
     private final dev.kosmx.playerAnim.api.layered.modifier.MirrorModifier flip=new dev.kosmx.playerAnim.api.layered.modifier.MirrorModifier();
     public static float shake;
     public static void init(){
-        ModelLoadingPlugin.register(ctx->ctx.addModels(TWIN));
+        ModelLoadingPlugin.register(ctx->ctx.addModels(TWIN,BEND,EXTEND));
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ID,1500,p->new BattleLayer());
     }
     public static BattleLayer get(AbstractClientPlayerEntity p){

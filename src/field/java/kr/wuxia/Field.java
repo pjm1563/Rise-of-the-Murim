@@ -535,6 +535,7 @@ public final class Field implements ModInitializer {
             return;
         }
         if(Dojo.enabled){
+            if(time==16)look(viewer,new Vec3d(-1.46,y+1.36,2.41),new Vec3d(.5,y+1.08,1.05));
             if(dojo.tick(this,time-70,y,actor,dummy)){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
             }

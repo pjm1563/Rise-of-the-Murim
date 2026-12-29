@@ -33,7 +33,7 @@ abstract class HandMixin {
                 boolean fist=grip==kr.wuxia.Grip.FIST;
                 float strike=track.punch(p,delta,i);
                 float guard=kr.wuxia.Gear.guarding(p)?1:0;
-                m.translate(sign*((fist?.38:.46)-strike*.25-guard*.13)+track.sway,(fist?-.31:-.36)+track.bob+.11*strike+.15*guard-equip*.47,-.72-strike*.36);
+                m.translate(sign*(.46-strike*.25-guard*.13)+track.sway,(fist?-.31:-.36)+track.bob+.11*strike+.15*guard-equip*.47,-.72-strike*.36);
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sign*(fist?12:21)*strike));
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-strike*(fist?11:55)));
             }else{
