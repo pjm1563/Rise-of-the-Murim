@@ -233,11 +233,12 @@ public final class Wuxia implements ModInitializer {
                     java.util.Arrays.fill(s.bolts,null);
                 }
             }
+            kr.wuxia.effect.EffectBatch.flush();
             Travel.tick(server);
             if(now%3==0&&(!Travel.busy()||now%30==0))Hint.pump(server);
             Travel.endTick();
             if(now%20==0)Social.expire(now);
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();Travel.reset();});
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();Travel.reset();kr.wuxia.effect.EffectBatch.reset();});
     }
 }

@@ -96,6 +96,7 @@ public final class Wire {
     }
     static void register(){
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(kr.wuxia.effect.EffectBatch.ID,kr.wuxia.effect.EffectBatch.CODEC);
         PayloadTypeRegistry.playS2C().register(Number.ID,Number.CODEC);
         PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);

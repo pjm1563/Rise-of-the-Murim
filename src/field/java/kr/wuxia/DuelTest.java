@@ -11,6 +11,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
 
 final class DuelTest {
+    private final BurstTrial trial=new BurstTrial();
     private Actors.Enemy boss;
     private int seen;
     private boolean acquired;
@@ -44,7 +45,7 @@ final class DuelTest {
                 f.slate(-1,"load");
             }
             if(time==632)f.slate(822,"jianghu_fortress");
-            return time>=732;
+            return time>=732&&trial.step(f,time-732,p);
         }
         int t=time%220;
         boolean frost=time>=220;

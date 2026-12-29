@@ -82,6 +82,7 @@ final class Travel {
         lastArrival=clock(owner);
         if(Social.arrive(owner,to,position))get(owner).nextTravel=requested+60;
     }
+    static boolean pending(UUID id){return queue.containsKey(id);}
     static void cancel(UUID id){
         if(preview!=null&&id.equals(preview.owner.getUuid()))clearPreview();
         var t=queue.remove(id);

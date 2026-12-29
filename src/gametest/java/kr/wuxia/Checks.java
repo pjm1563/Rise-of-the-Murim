@@ -962,6 +962,29 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void effectPackets(TestContext ctx){
+        var world=ctx.getWorld();
+        var pos=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();
+        var marks=new java.util.ArrayList<kr.wuxia.effect.EffectBatch.Mark>();
+        for(int i=0;i<kr.wuxia.effect.EffectBatch.MAX;i++)
+            marks.add(new kr.wuxia.effect.EffectBatch.Mark(kr.wuxia.effect.MurimEffectType.SLASH_BAMBOO,
+                pos.add(i/64.0,.25,-.5),-73.6f,11.3f,.81f,i%7-3));
+        var batch=new kr.wuxia.effect.EffectBatch(world.getRegistryKey().getValue(),marks);
+        marks.clear();
+        var buffer=new net.minecraft.network.RegistryByteBuf(io.netty.buffer.Unpooled.buffer(),world.getRegistryManager());
+        try{
+            kr.wuxia.effect.EffectBatch.CODEC.encode(buffer,batch);
+            var packet=kr.wuxia.effect.EffectBatch.CODEC.decode(buffer);
+            ctx.assertTrue(packet.equals(batch)&&buffer.readableBytes()==0,"batch round trip");
+            var e=packet.marks().getFirst().entity(world);
+            ctx.assertTrue(e.stroke()==-3&&Math.abs(e.getX()-pos.x)<.0001&&!e.canHit(),"local shape");
+            buffer.clear();buffer.writeIdentifier(batch.dimension());buffer.writeByte(97);
+            try{kr.wuxia.effect.EffectBatch.CODEC.decode(buffer);ctx.assertTrue(false,"oversized packet");}
+            catch(IllegalArgumentException expected){}
+        }finally{buffer.release();}
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void effectLifecycle(TestContext ctx){
         var world=ctx.getWorld();
         var here=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();

@@ -120,6 +120,7 @@ bobView:false
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
         assert len(checks)==(18 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
+            assert host.count("BURST ")==4 and "TRAVEL_CANCEL_OK" in host
             assert host.count("aggro=true mask=31 hp=")==2
             for line in host.splitlines():
                 if "CHAMPION " in line:assert 0<float(line.split("actor=")[-1])<20,line
@@ -179,6 +180,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['BODY_DRAW ','BURST ','TRAVEL_CANCEL_OK','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

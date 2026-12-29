@@ -32,11 +32,13 @@ public final class MurimEffectManager {
     private static boolean create(MurimEffectType type,World level,Vec3d pos,float yaw,float pitch,double scale,ItemStack item,int anchor,int life,int stroke){
         if(!(level instanceof ServerWorld world)||type==null||pos==null||!Double.isFinite(pos.lengthSquared())
             ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Double.isFinite(scale)||scale<=0)return false;
-        var entity=new MurimEffectEntity(ENTITY,world);
-        entity.configure(type,Math.clamp((float)scale,.025f,24f));
-        if(stroke!=0)entity.stroke(stroke);
+        var mark=new EffectBatch.Mark(type,pos,yaw,pitch,Math.clamp((float)scale,.025f,24f),stroke);
+        if(item.isEmpty()&&anchor<0&&life==0&&switch(type.form){
+            case STREAK,SPARK,HIT,SHARD,STAR,NEEDLE,ARC,SWEEP->true;
+            default->stroke!=0;
+        }&&EffectBatch.queue(world,mark))return true;
+        var entity=mark.entity(world);
         if(!item.isEmpty())entity.pin(item,anchor,life);
-        entity.refreshPositionAndAngles(pos.x,pos.y,pos.z,yaw,pitch);
         return world.spawnEntity(entity);
     }
 }

@@ -45,6 +45,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });
         EntityRendererRegistry.register(kr.wuxia.effect.MurimEffectManager.ENTITY,kr.wuxia.effect.MurimEffectRenderer::new);
+        kr.wuxia.effect.LocalEffects.register();
         BattleLayer.init();
         EntityRendererRegistry.register(kr.wuxia.StarProjectile.TYPE,StarRenderer::new);
         Options.load();settings=key("settings",GLFW.GLFW_KEY_O);

@@ -643,6 +643,7 @@ public final class Field implements ModInitializer {
         if(Journey.remote)net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((w,c)->{
             if(time>=90&&time<600&&w.getRegistryKey()==World.OVERWORLD)journey.loaded.add(c.getPos().toLong());
         });
+        if(Dojo.enabled)ServerTickEvents.START_SERVER_TICK.register(s->BurstTrial.started=System.nanoTime());
         if(!Journey.mode.isEmpty())ServerTickEvents.START_SERVER_TICK.register(s->journey.start=System.nanoTime());
         ServerTickEvents.END_SERVER_TICK.register(this::step);
     }
