@@ -81,6 +81,7 @@ final class InkSheets {
         boolean blade=fx.form==MurimEffectType.Form.ARC||fx.form==MurimEffectType.Form.SWEEP;
         int tint=blade?0x808080+((fx.rgb&0xfefefe)>>1):0xffffff;
         float fade=Math.min(1,(1-t)*4);
+        if(fx==MurimEffectType.SLASH_PLUM||fx==MurimEffectType.SKILL_BLOSSOMS)fade*=.34f;
         int ink=(int)((blade?124:204)*fade)<<24|tint;
         if(quality>=2&&score!=null&&scores.containsKey(score)){
             int f=(int)((e.age+delta)*3);

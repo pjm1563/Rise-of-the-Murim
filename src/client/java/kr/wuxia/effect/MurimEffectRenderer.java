@@ -177,7 +177,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         boolean blade=form==Form.ARC||form==Form.SWEEP||e.stroke()!=0&&(type==THROW_DAGGER||type==THROW_VIPER);
         boolean spear=type==SLASH_SPEAR||type==SLASH_STORM;
         boolean whip=type==SLASH_WHIP&&e.stroke()!=0;
-        if(whip||detail>0&&(blade||spear)){
+        if(whip||type==SLASH_PLUM||type==SKILL_BLOSSOMS||detail>0&&(blade||spear)){
             m.push();aim(m,e);
             float r=whip?1:e.scale()*type.size;
             m.scale(r,r,r);

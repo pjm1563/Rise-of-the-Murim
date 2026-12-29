@@ -6,7 +6,7 @@ from export_models import models
 root=Path(__file__).resolve().parents[1]
 release=root/'release'
 release.mkdir(exist_ok=True)
-tag='1.21.1-1.1.3'
+tag='1.21.1-1.1.4'
 jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
 asset='assets/wuxia_rpg/'
 data='data/wuxia_rpg/'
@@ -26,7 +26,7 @@ with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
-    verify(meta['id']=='wuxia_rpg' and meta['version']=='1.1.3' and meta['entrypoints']=={
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='1.1.4' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
     verify(meta['license']=='All-Rights-Reserved' and all(matches(root/n,z.read(n)) for n in ('License.md','THIRD_PARTY_LICENSES.md')),'license')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())

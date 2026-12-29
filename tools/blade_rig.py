@@ -45,11 +45,18 @@ def generate(key,step,weight,elbow,tilt,flair):
     base=pose((1,8,0),(3,6,-2),(-4,-14,2),(6,-8,flair),(elbow,0,0),(-tilt,-3,-6),
               (8,3,3),(-9,0,0),support,(31 if pair else 42 if heavy else 22,0,0),(-tilt,3,6) if pair else zero,(-3,-3,-4),(-6,0,0))
     if heavy:base[3]=(9,21,2)
-    if step==0:arm,finish=(20,-43,52),(99,43,-31)
+    if step==0:arm,finish=(96,-38,37),(24,39,-18)
     elif step==1:arm,finish=(91,42,-28),(47,-59,52)
     else:arm,finish=(135,-16,16),(20,18,-8)
-    if key=='saber' and step==0:arm,finish=(9,-53,39),(116,32,-24)
-    if key=='dagger':arm,finish=(45,arm[1]*.72,arm[2]*.7),(finish[0]*.86,finish[1]*.75,finish[2]*.6)
+    if key=='saber' and step==0:arm,finish=(91,-51,40),(22,45,-22)
+    if heavy:
+        arm,finish=[((79,-26,17),(35,40,-11)),((69,32,-13),(42,-24,16)),((116,3,6),(19,28,-2))][step]
+    if key=='dagger':arm,finish=(67,arm[1]*.72,arm[2]*.7),(finish[0]*.86,finish[1]*.75,finish[2]*.6)
+    if key=='fist':base[3]=(21,-7,12);base[8]=(24,9,-13);base[9]=(51,0,0)
+    if key=='talisman':base[3]=(17,-8,10);base[5]=(-4,0,6)
+    if key=='spear':base[3]=(13,6,10)
+    if key=='whip':base[3]=(8,-11,16)
+    if heavy:base[3]=(13,26,4);base[4]=(40,0,0)
     if key=='spear':arm,finish=(7,-29,24),(60,1,4)
     if key=='fist':arm,finish=(32,-20,18),(97 if step==2 else 68,5,5)
     if key in ('talisman','star','fan','whip'):
@@ -64,8 +71,25 @@ def generate(key,step,weight,elbow,tilt,flair):
         hit[3]=((55,3,6),(52,2,-6),(69,0,3))[step]
         hit[5]=((-88,0,-7),(-87,3,9),(-99,0,-3))[step]
         end[5]=((-80,-4,-20),(-65,4,20),(-78,-3,-11))[step]
+    if key=='sword' or key=='saber' or heavy:
+        for frame,curve in zip((wind,hit,end),((elbow+11,4,-3),(17,-3,3),(26,0,4))):
+            frame[4]=curve
+        if step==0:
+            hit[3]=(62,6,8);hit[5]=(-71,4,-4);end[5]=(-60,6,-16)
+        elif step==1:
+            hit[3]=(58,0,-4);end[3]=(44,-42,30)
+    if key in ('spear','fist','talisman','star','whip','fan'):
+        hit[5]=(-tilt-8,0,-7*power)
+        end[5]=(-tilt-13,5*sign,-13*power)
+    if key=='fist':
+        wind[4]=(56,0,0);hit[4]=(7,0,0);end[4]=(18,0,0)
+        for frame in (wind,hit,end):
+            frame[8]=(23,18,-12);frame[9]=(51,0,0);frame[10]=(0,0,-3)
+            if step==1:
+                for a,b in ((3,8),(4,9),(5,10)):
+                    frame[a],frame[b]=[(p,-y,-z) for p,y,z in (frame[b],frame[a])]
     for frame in (wind,hit,end):
-        if pair or key=='fist':
+        if pair:
             other=frame[3];frame[8]=(other[0]*.84,-other[1],-other[2]);frame[9]=frame[4];frame[10]=(frame[5][0],-frame[5][1],-frame[5][2])
         if heavy or key=='spear':
             frame[8]=(frame[3][0]*.93,-26,-8);frame[9]=(frame[4][0]+9,0,0)
@@ -93,7 +117,7 @@ def generate(key,step,weight,elbow,tilt,flair):
             idle[entry['name']]={'rotation':{str(t):dict(post=list(q),lerp_mode='catmullrom') for t,q in [(0,a),(1.2,b),(2.4,a)]}}
         anim['animation.murim.'+key+'.idle']=dict(loop=True,animation_length=2.4,bones=idle)
     nick=key+'_'+('first','second','third')[step]
-    anim['animation.murim.'+key+'.'+('rise','cut','down')[step]]=dict(loop=False,animation_length=.55,bones=bones)
+    anim['animation.murim.'+key+'.'+('diagonal','cut','down')[step]]=dict(loop=False,animation_length=.55,bones=bones)
     clips[nick]=rows
     moves=[]
     for tick in range(12):

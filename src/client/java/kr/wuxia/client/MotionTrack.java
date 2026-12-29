@@ -95,6 +95,9 @@ public final class MotionTrack {
     private ItemStack prop=ItemStack.EMPTY;
     public void start(int action,int tick,int rawId){
         kind=action;start=tick;
+        if(action>=HEAVY&&action<=DOWNCUT){
+            attack=tick;beat=action-HEAVY;kind=0;
+        }
         prop=rawId>0 && Item.byRawId(rawId) instanceof Gear g?g.getDefaultStack():ItemStack.EMPTY;
     }
     public ItemStack display(int tick,ItemStack held){
@@ -142,6 +145,10 @@ public final class MotionTrack {
         float t=time+(.13f*(tempo-1.6f))*MathHelper.sin(time*3.141593f);
         pose(form,t,false);
         float hit=smooth((t-.25f)/.26f)*weight;
+        if(beat==0&&form==SABER){
+            pitch+=.96f*hit-.24f*weight;
+            roll+=.17f*weight-.26f*hit;
+        }
         if(beat==1){
             yaw=-yaw;roll=-roll;twist=-twist;
             switch(form){
@@ -160,7 +167,7 @@ public final class MotionTrack {
             }
         }
         if(beat==0&&form==SWORD){
-            pitch=-.32f*weight-1.42f*hit;
+            pitch=-1.32f*weight+1.08f*hit;
             yaw=.81f*weight-1.89f*hit;
             roll=.82f*weight-1.75f*hit;
         }

@@ -41,12 +41,13 @@ abstract class PoseMixin {
             if(kind==0)kr.wuxia.client.BattleLayer.stance(m,p,stride,amount);
             a.gait(m,p,stride,amount,time,kind);
         }
+        if(wuxia$rig==null)wuxia$rig=new JointRig(m,thinArms);
+        if(wuxia$rig.pose(m,p,time-p.age,stride,amount,kind,a))return;
         if(kind==0){
             m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
             m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
             m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);
-            if(wuxia$rig==null)wuxia$rig=new JointRig(m,thinArms);
-            wuxia$rig.pose(m,p,time-p.age,kind,a);return;
+            return;
         }
         int sign=p.getMainArm()==Arm.RIGHT?1:-1;
         var arm=sign>0?m.rightArm:m.leftArm;var other=sign>0?m.leftArm:m.rightArm;

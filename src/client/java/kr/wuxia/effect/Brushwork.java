@@ -51,15 +51,15 @@ final class Brushwork {
         int beat=Math.abs(e.stroke()),dir=e.stroke()<0?-1:1;
         boolean heavy=type==SLASH_HEAVY||type==SLASH_SUNDER||type==SLASH_OVERLORD;
         boolean flow=type==SLASH_RIVER||type==SLASH_SILK;
-        boolean frost=type==SLASH_GLACIAL||type==SLASH_FROST||type==SLASH_MOON;
+        boolean frost=type==SKILL_GLACIER||type==SLASH_GLACIAL||type==SLASH_FROST||type==SLASH_MOON;
         boolean plum=type==SLASH_PLUM||type==SKILL_BLOSSOMS;
-        boolean fire=type==SLASH_SUNSET||type==SLASH_BLOOD||type==SLASH_ECLIPSE||type==SLASH_SUN||type==SLASH_SUNDER;
+        boolean fire=type==SKILL_SCYTHE||type==SKILL_DRAGON||type==SLASH_SUNSET||type==SLASH_BLOOD||type==SLASH_ECLIPSE||type==SLASH_SUN||type==SLASH_SUNDER;
         boolean fan=type==SLASH_FAN;
         boolean twin=type==SLASH_TWIN;
         int alpha=color>>>24,white=alpha<<24|0xfffbe9,gold=alpha<<24|0xffdc8e;
         int accent=alpha<<24|(plum?0xf53769:heavy?0xbe692e:fire||type==SLASH_CRESCENT?0xb71936:
             type==SLASH_BAMBOO||twin?0x037264:frost||flow?0x2473bf:color&0xffffff);
-        float tilt=twin?40:heavy?11:type==SLASH_CRESCENT?-56:fan?16:beat==3?-68:beat==2?-19:32;
+        float tilt=twin?39:beat==3?-66:heavy?-12:type==SLASH_CRESCENT?-49:fan?-9:beat==2?-5:plum?-23:-19;
         float sweep=type.form==Form.SWEEP?1.40f:1.18f;
         float from=sweep*(-1+2*Math.max(0,(t-.32f)/.68f));
         float to=sweep*(-.32f+1.32f*Math.min(1,t*3.8f));
@@ -71,7 +71,7 @@ final class Brushwork {
         for(int j=0;j<(twin?2:1);j++){
             stack.push();
             stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(j==0?tilt:-tilt));
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-17));
+            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(plum?-6:-12));
             var m=stack.peek().getPositionMatrix();
             float a=j==0?from:-from,c=j==0?to:-to;
             if(heavy)band(b,m,a,c,radius-.018f,.37f,-.011f,alpha<<24|0x392737,0x180f15,0,0,count);
@@ -94,10 +94,14 @@ final class Brushwork {
                 for(int i=0;i<(plum||frost||fire?13:7);i++){
                     float u=(i*.618034f+.13f)%1,q=a+(c-a)*u;
                     float x=sin(q)*(radius+t*.31f),z=(cos(q)-1)*radius;
-                    float y=(.045f+t*.44f)*sin(8*i+.7f)+(fire?.31f*t:0)-.28f*t*t;
+                    float y=(.045f+t*(plum?.22f:.44f))*sin(8*i+.7f)+(fire?.31f*t:0)-(plum?.68f:.28f)*t*t;
                     float len=(.06f+.05f*(i%3))*(1-.65f*t);
-                    if(plum&&i==3){
-                        for(int k=0;k<5;k++)petal(b,m,x,y,z,2*PI*k/5+t,len*1.32f,len*.61f,white,accent,true);
+                    if(plum&&(i==3||i==8||i==11)){
+                        for(int k=0;k<5;k++){
+                            float phase=2*PI*k/5+t+i;
+                            petal(b,m,x,y,z,phase,len*1.23f,len*.55f,white,accent,true);
+                            petal(b,m,x,y,z+.014f,phase+.54f,len*.41f,len*.09f,gold,accent,false);
+                        }
                     }else if(plum||type==SLASH_BAMBOO)
                         petal(b,m,x,y,z,4*t+5*i,len,plum?len*.53f:len*.17f,color,accent,plum);
                     else if(fire||heavy||frost)petal(b,m,x,y,z,1.57f-q,len*1.66f,len*.19f,frost?color:gold,fire?accent:white,false);
