@@ -1,10 +1,16 @@
-# Rise of the Murim 1.1.1
+# Rise of the Murim 1.1.2
 
 Minecraft Java 1.21.1용 무협 RPG입니다. 다섯 계열에서 무공을 익히고 열두 문파 중 한 곳에 입문합니다. 기존 캐릭터의 계열, 문파, 비급과 숙련은 그대로 이어집니다.
 
 ## 설치
 
-Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [1.1.1 JAR](https://github.com/pjm1563/Rise-of-the-Murim/releases/download/v1.1.1/Rise-of-the-Murim-1.21.1-1.1.1.jar) 하나만 넣습니다. Fabric API 0.116.19와 PlayerAnimator 2.0.1이 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
+Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [1.1.2 JAR](https://github.com/pjm1563/Rise-of-the-Murim/releases/download/v1.1.2/Rise-of-the-Murim-1.21.1-1.1.2.jar) 하나만 넣습니다. Fabric API 0.116.19와 PlayerAnimator 2.0.1이 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
+
+**1.1.2 검객의 길** · [치트 OFF와 ON 명령어 및 의뢰 9개](docs/commands.md) · [보안 지원 범위](SECURITY.md)
+
+검술에 팔꿈치와 손목의 시간차를 주고 착검 시 검을 낮췄습니다. 화산·마교·북해·중원 장로의 복식과 관모를 구분했습니다. 강호성 입문과 팔경 순례를 진행하고, 적양무군 또는 설령수호장 토벌 의뢰를 완료해 **낙일홍련도**와 **청죽유엽검**을 획득하세요. 두 병기는 각각 근거리 화염 베기와 세 갈래 속박 검기를 사용합니다.
+
+[Blockbench 검객 골격](studio/swordsmanship/sword.geo.json)을 열고 [검술 모션](studio/swordsmanship/sword.animation.json)을 불러오세요. [전체 모션 44개](studio/swordsmanship/animation.json)와 [제작용 이펙트](studio/)도 제공합니다. 게임은 일부 검술 동작에 관절 데이터를 직접 적용하고 다른 병기는 PlayerAnimator와 무기별 보정으로 재생합니다.
 
 ## 강호성 · 전투와 수련
 
