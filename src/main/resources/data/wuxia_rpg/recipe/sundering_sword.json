@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"B":{"item":"wuxia_rpg:black_iron_ingot"},"C":{"item":"minecraft:copper_ingot"},"F":{"item":"minecraft:blaze_powder"},"O":{"item":"minecraft:obsidian"},"S":{"item":"minecraft:stick"}},"pattern":[" O ","FBF","CSC"],"result":{"id":"wuxia_rpg:sundering_sword","count":1}}

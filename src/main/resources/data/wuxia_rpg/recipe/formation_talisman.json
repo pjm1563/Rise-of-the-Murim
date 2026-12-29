@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"G":{"item":"minecraft:gold_ingot"},"P":{"item":"minecraft:paper"},"R":{"item":"minecraft:redstone"}},"pattern":[" GP","PRP","PG "],"result":{"id":"wuxia_rpg:formation_talisman","count":1}}

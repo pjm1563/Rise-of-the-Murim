@@ -1,6 +1,8 @@
 package kr.wuxia.effect;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
@@ -12,6 +14,10 @@ public final class MurimEffectEntity extends Entity {
     private static final TrackedData<Integer> TYPE=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Float> SCALE=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.FLOAT);
 
+    private static final TrackedData<ItemStack> SEAL=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.ITEM_STACK);
+    private static final TrackedData<Integer> ANCHOR=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> LIFE=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.INTEGER);
+
     public MurimEffectEntity(EntityType<? extends MurimEffectEntity> type,World world){
         super(type,world);
         noClip=true;
@@ -22,6 +28,19 @@ public final class MurimEffectEntity extends Entity {
     @Override protected void initDataTracker(DataTracker.Builder b){
         b.add(TYPE,0);
         b.add(SCALE,1f);
+        b.add(SEAL,ItemStack.EMPTY);
+        b.add(ANCHOR,-1);
+        b.add(LIFE,0);
+    }
+    void pin(ItemStack item,int anchor,int life){
+        dataTracker.set(SEAL,item.copy());
+        dataTracker.set(ANCHOR,anchor);
+        dataTracker.set(LIFE,Math.clamp(life,1,80));
+    }
+    public ItemStack seal(){return dataTracker.get(SEAL);}
+    private int life(){
+        int limit=dataTracker.get(LIFE);
+        return limit>0?limit:kind().form.life;
     }
     void configure(MurimEffectType kind,float scale){
         dataTracker.set(TYPE,kind.ordinal());
@@ -29,9 +48,14 @@ public final class MurimEffectEntity extends Entity {
     }
     public MurimEffectType kind(){return MurimEffectType.byId(dataTracker.get(TYPE));}
     public float scale(){return dataTracker.get(SCALE);}
-    public float progress(float delta){return Math.clamp((age+delta)/kind().form.life,0f,1f);}
+    public float progress(float delta){return Math.clamp((age+delta)/life(),0f,1f);}
     @Override public void tick(){
-        if(age>=kind().form.life)discard();
+        if(age>=life()){discard();return;}
+        int id=dataTracker.get(ANCHOR);
+        if(id<0)return;
+        var anchor=getWorld().getEntityById(id);
+        if(anchor==null||!anchor.isAlive()||squaredDistanceTo(anchor)>100){discard();return;}
+        setPosition(anchor.getBoundingBox().getCenter().add(Vec3d.fromPolar(0,getYaw()).multiply(anchor.getWidth()*.5+.06)));
     }
     @Override public boolean isAttackable(){return false;}
     @Override public boolean isPushable(){return false;}

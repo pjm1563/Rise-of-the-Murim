@@ -7,6 +7,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 public final class MurimEffectManager {
@@ -20,10 +21,14 @@ public final class MurimEffectManager {
         Registry.register(Registries.ENTITY_TYPE,Wuxia.id("murim_effect"),ENTITY);
     }
     public static boolean spawn(MurimEffectType type,World level,Vec3d pos,float yaw,float pitch,double scale){
+        return spawn(type,level,pos,yaw,pitch,scale,ItemStack.EMPTY,-1,0);
+    }
+    public static boolean spawn(MurimEffectType type,World level,Vec3d pos,float yaw,float pitch,double scale,ItemStack item,int anchor,int life){
         if(!(level instanceof ServerWorld world)||type==null||pos==null||!Double.isFinite(pos.lengthSquared())
             ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Double.isFinite(scale)||scale<=0)return false;
         var entity=new MurimEffectEntity(ENTITY,world);
         entity.configure(type,Math.clamp((float)scale,.025f,24f));
+        if(!item.isEmpty())entity.pin(item,anchor,life);
         entity.refreshPositionAndAngles(pos.x,pos.y,pos.z,yaw,pitch);
         return world.spawnEntity(entity);
     }

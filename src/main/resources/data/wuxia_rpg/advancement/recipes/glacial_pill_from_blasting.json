@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","rewards":{"recipes":["wuxia_rpg:glacial_pill_from_blasting"]},"criteria":{"material":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"wuxia_rpg:unrefined_glacial_pill"}]}}}}

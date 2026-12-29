@@ -13,7 +13,14 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      BENCH: ${{ contains(github.event.head_commit.message, '[bench]') }}
+      MURIM_HUNT: ${{ contains(github.event.head_commit.message, '[hunt]') }}
+      MURIM_MARTIAL: ${{ contains(github.event.head_commit.message, '[martial]') }}
+      MURIM_WONDERS: ${{ contains(github.event.head_commit.message, '[wonders]') }}
+      MURIM_REGIONS: ${{ contains(github.event.head_commit.message, '[regions]') }}
       MURIM_GALLERY: ${{ contains(github.event.head_commit.message, '[gallery]') }}
+      MURIM_ALCHEMY: ${{ contains(github.event.head_commit.message, '[alchemy]') }}
+      MURIM_FOCUS: ${{ contains(github.event.head_commit.message, '[seals]') }}
       MURIM_DUEL: ${{ contains(github.event.head_commit.message, '[duel]') }}
       MURIM_TOUR: ${{ contains(github.event.head_commit.message, '[tour]') }}
       LP_NUM_THREADS: "2"
@@ -31,13 +38,19 @@ jobs:
       - name: Play on loopback and record
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
-          xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          if [ "$BENCH" = true ]; then
+            MURIM_JOURNEY=sync xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+            MURIM_JOURNEY=async xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+            python3 tools/compare_journeys.py
+          else
+            xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          fi
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: field
           path: |
-            out/field/*.log
+            out/field*/*.log
             out/field/*.mp4
             out/field/*.tsv
             out/field/*.png

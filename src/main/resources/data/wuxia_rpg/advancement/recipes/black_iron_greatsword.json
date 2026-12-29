@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","rewards":{"recipes":["wuxia_rpg:black_iron_greatsword"]},"criteria":{"material":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"wuxia_rpg:black_iron_ingot"}]}}}}

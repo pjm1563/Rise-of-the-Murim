@@ -1,7 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.11.8'
 }
-version = '0.6.0'
+version = '0.10.0'
 group = 'kr.wuxia'
 layout.buildDirectory = layout.projectDirectory.dir('out')
 base { archivesName = "Rise-of-the-Murim-1.21.1" }
@@ -88,7 +88,7 @@ tasks.withType(AbstractArchiveTask).configureEach {
     includeEmptyDirs = false
 }
 processResources {
-    include 'fabric.mod.json', 'assets/wuxia_rpg/**', 'data/wuxia_rpg/**', 'wuxia_rpg.mixins.json', 'catalog.tsv'
+    include 'fabric.mod.json', 'assets/wuxia_rpg/**', 'data/wuxia_rpg/**', 'data/minecraft/tags/worldgen/biome/is_overworld.json', 'wuxia_rpg.mixins.json', 'catalog.tsv'
     exclude '**/*.bak', '**/*.psd', '**/*.bbmodel', '**/test/**', '**/.DS_Store', '**/*.md'
     exclude '**/tags/worldgen/structure/*_patch.json', '**/tags/worldgen/structure/*_vein.json',
         '**/tags/worldgen/structure/martial_stele.json', '**/tags/worldgen/structure/inn.json',

@@ -81,7 +81,8 @@ final class Clothes implements ArmorRenderer {
         texture=Wuxia.id("textures/models/armor/"+key+"_layer_1.png");
         alternatives=key.equals("sect_robe")?new Clothes[]{
             new Clothes("sect_robe_1","huashan_set"),new Clothes("sect_robe_2","demonic_set"),
-            new Clothes("sect_robe_3","shaolin_set"),new Clothes("sect_robe_4","tang_set")}:null;
+            new Clothes("sect_robe_3","shaolin_set"),new Clothes("sect_robe_4","tang_set"),
+            new Clothes("sect_robe_5","demonic_set"),new Clothes("sect_robe_6","hermit_set"),new Clothes("sect_robe_7","shaolin_set")}:null;
     }
     static void register(){
         for(String key:new String[]{"sect_robe","qingfeng_boots","qianzhi_boots"})

@@ -26,8 +26,8 @@ const {images,items}=JSON.parse(document.querySelector('#catalog').textContent);
 const el=id=>document.getElementById(id);
 let group=0,blob,projectUrl;
 function icon(node,item){
- const [url,w,h]=images[item.group-1],s=Math.min((w-12)/7,(h-12)/7),d=s*.915;
- const x=(w-7*s)/2+s*(item.index%7+.475)-d/2,y=(h-7*s)/2+s*(Math.floor(item.index/7)+.475)-d/2;
+ const [url,w,h]=images[item.group-1],s=Math.min((w-12)/8,(h-12)/8),d=s*.915;
+ const x=(w-8*s)/2+s*(item.index%8+.475)-d/2,y=(h-8*s)/2+s*(Math.floor(item.index/8)+.475)-d/2;
  node.style.backgroundImage='url('+url+')';
  node.style.backgroundSize=(w/d*100)+'% '+(h/d*100)+'%';
  node.style.backgroundPosition=(100*x/(w-d))+'% '+(100*y/(h-d))+'%';
@@ -49,7 +49,7 @@ function openItem(item){
 function show(){
  const query=el('find').value.toLowerCase().trim();
  const hits=items.filter(i=>(!group||i.group===group)&&(i.label+' '+i.kind+' '+i.key).toLowerCase().includes(query));
- el('total').textContent=hits.length+'종 / 140종';el('grid').replaceChildren();
+ el('total').textContent=hits.length+'종 / 171종';el('grid').replaceChildren();
  for(const [n,b] of [...el('tabs').children].entries())b.classList.toggle('on',group===n);
  for(const item of hits){
   const b=document.createElement('button');b.className='tile';

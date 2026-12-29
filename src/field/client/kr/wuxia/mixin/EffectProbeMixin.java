@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value=MurimEffectRenderer.class,remap=false)
 abstract class EffectProbeMixin {
-    @Inject(method="render(Lkr/wuxia/effect/MurimEffectEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("TAIL"))
+    @Inject(method="render(Lkr/wuxia/effect/MurimEffectEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",at=@At("RETURN"))
     private void drawn(MurimEffectEntity e,float yaw,float delta,MatrixStack m,VertexConsumerProvider out,int light,CallbackInfo ci){
         Film.effect(e.kind().name());
     }

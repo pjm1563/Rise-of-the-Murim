@@ -73,7 +73,7 @@ final class Bolt implements Predicate<Entity> {
             if(hit==null)break;
             LivingEntity target=(LivingEntity)hit.getEntity();volley.targets[volley.size++]=target.getId();count++;
             if(seal){
-                TalismanType.attach(owner,technique,spec,power,target,target.getBoundingBox().getCenter());
+                TalismanType.attach(owner,technique,spec,power,TalismanType.Contact.body(owner,target));
                 return discard();
             }
             if(technique!=null)technique.strike(owner,target,spec,power);
@@ -86,15 +86,19 @@ final class Bolt implements Predicate<Entity> {
         }
         if(wall.getType()!=HitResult.Type.MISS||remaining<=0){
             if(seal){
-                var at=wall.getType()==HitResult.Type.MISS?end:end.add(Vec3d.of(wall.getSide().getVector()).multiply(.06));
-                TalismanType.attach(owner,technique,spec,power,null,at);
+                var hit=wall.getType()==HitResult.Type.MISS?new TalismanType.Contact(null,end,yaw+180,0):TalismanType.Contact.surface(wall,yaw);
+                TalismanType.attach(owner,technique,spec,power,hit);
             }
             return discard();
         }
         pos=end;
         if(last.squaredDistanceTo(pos)>=1){
             MurimEffectType type=seal?TALISMAN_FLIGHT:technique!=null?technique.fx:spec==Arts.NEEDLE?SKILL_RAIN:spec==Combat.PALM?SKILL_PALM:spec.cold()?SLASH_FROST:SLASH_NORMAL;
-            MurimEffectManager.spawn(type,world,pos,yaw,pitch,spec.type()==4?.95:1.32);
+            if(seal||type==SKILL_BARRAGE||type==THROW_SHADOW||type==THROW_VIPER||type==THROW_SOUL||type==THROW_DAGGER||type==THROW_SHURIKEN){
+                String prop=seal?technique.name():type==SKILL_BARRAGE||type==THROW_SOUL?"poison_needle":
+                    type==THROW_SHURIKEN?"shuriken":type==THROW_SHADOW?"flying_dart":technique.name();
+                MurimEffectManager.spawn(type,world,pos,yaw,pitch,.78,Gear.item(prop).getDefaultStack(),-1,seal||type==SKILL_BARRAGE?5:4);
+            }else MurimEffectManager.spawn(type,world,pos,yaw,pitch,spec.type()==4?.95:1.32);
             last=pos;
         }
         return true;

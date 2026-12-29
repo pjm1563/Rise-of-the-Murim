@@ -63,9 +63,24 @@ enum Technique {
     binding_talisman("봉인부",1,0,1.35,19,TALISMAN_BIND,Effect.SEAL),
     detonation_talisman("기폭부",1,0,1.35,19,TALISMAN_DETONATE,Effect.SEAL),
     healing_talisman("호신치유부",1,0,1.35,19,TALISMAN_HEAL,Effect.SEAL),
+    flash("벽력섬공",0,48,0,4,SKILL_FLASH,Effect.BURN),
+    river("유수검의",0,88,0,5,SLASH_RIVER,Effect.ICE),
+    sonic("천음사자후",0,42,0,7,SKILL_SONIC,Effect.STUN),
+    black_iron_greatsword("현철붕산",0,102,0,4.8,SLASH_HEAVY,Effect.LAUNCH),
+    sundering_sword("벽력파쇄",0,70,0,4.5,SLASH_SUNDER,Effect.BURN),
+    glacier_dragon_sword("빙룡출수",1,0,1.32,26,SLASH_GLACIAL,Effect.ICE),
+    brahma_bell("범종진파",0,55,0,5,SKILL_SONIC,Effect.STUN),
+    venom_dagger("독아",1,0,2.5,20,THROW_VIPER,Effect.VENOM),
+    shadow_dart("삼영비표",3,13,1.95,20,THROW_SHADOW,Effect.DART),
+    soul_launcher("쇄혼연침",3,5,2.6,29,THROW_SOUL,Effect.POISON),
+    formation_talisman("진법부",1,0,1.3,20,TALISMAN_FORMATION,Effect.SEAL),
+    thunderstrike_talisman("뇌격부",1,0,1.6,24,TALISMAN_STRIKE,Effect.SEAL),
+    crescent_saber("단월승참",0,75,0,4.2,SLASH_CRESCENT,Effect.LAUNCH),
+    flowing_sword("청운유영",0,117,0,5.2,SLASH_SILK,Effect.SNARE),
+    twin_swords("비취쌍섬",2,12,1.55,17,SLASH_TWIN,Effect.PIERCE),
     fog("오독연무",0,180,0,4.5,SKILL_FOG,Effect.FOG);
 
-    enum Effect {SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
+    enum Effect {STUN,SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
     final String title;
     final int shots;
     final double angle,speed,range;
@@ -102,6 +117,12 @@ enum Technique {
             strike(p,(LivingEntity)entity,spec,power);
             if(++hits>=6)break;
         }
+        if(effect==Effect.STUN){
+            MurimEffectManager.spawn(fx,p.getWorld(),p.getEyePos(),p.getYaw(),0,range);
+            return true;
+        }
+        if(this==flash||this==sundering_sword)for(int i=-1;i<=1;i++)
+            MurimEffectManager.spawn(SKILL_FLASH,p.getWorld(),p.getPos().add(front.rotateY(i*.49f).multiply(2.45)).add(0,1,0),p.getYaw(),0,2);
         boolean ground=fx.form==MurimEffectType.Form.WAVE||fx.form==MurimEffectType.Form.SEAL;
         var origin=ground?p.getPos():p.getPos().add(front.multiply(1.35)).add(0,1.05,0);
         MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),0,ground?range*2:Math.min(3,range*.62));
@@ -114,6 +135,11 @@ enum Technique {
         if(!Combat.hit(p,target,spec,power,Gear.ALL.containsKey(name())?"@"+name():title,fx))return false;
         if(this==shuriken||this==fan)MurimEffectManager.spawn(THROW_FRAGMENT,p.getWorld(),target.getBoundingBox().getCenter(),p.getYaw(),0,1.12);
         switch(effect){
+            case STUN -> {
+                int duration=this==sonic?40:15;
+                if(target instanceof Staggered mob)mob.wuxia$stun(duration);
+                target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,duration,8,false,false,true));
+            }
             case PUSH,LAUNCH -> target.takeKnockback(effect==Effect.PUSH?.85:1.55,p.getX()-target.getX(),p.getZ()-target.getZ());
             case WEAK,FOG -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,80,0,false,false,true));
             case ICE,FROST -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80,effect==Effect.ICE?3:1,false,false,true));
@@ -122,7 +148,7 @@ enum Technique {
             case SNARE -> target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,50,2,false,false,true));
             default -> {}
         }
-        if(spec.type()==4&&(effect==Effect.POISON||effect==Effect.VENOM||effect==Effect.FOG||d.passive()==23||
+        if(spec.type()==4&&effect!=Effect.STUN&&(effect==Effect.POISON||effect==Effect.VENOM||effect==Effect.FOG||d.passive()==23||
             p.getRandom().nextFloat()<(d.sect==4?.65f:.35f)))
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,d.sect==8?120:70,d.passive()==23?1:0,false,false,true));
         if(this==thunder_talisman)MurimEffectManager.spawn(TALISMAN_THUNDER,p.getWorld(),target.getPos(),p.getYaw(),0,2.3);

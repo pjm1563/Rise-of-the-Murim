@@ -10,7 +10,7 @@ public final class Wire {
     private Wire(){}
     public record Motion(int actor,int kind,int prop) implements CustomPayload {
         public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12,
-            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31;
+            SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31,PRESS=32,HEAVY=33,BACKSWING=34,DOWNCUT=35,UPCUT=36,SILK=37,TWIN=38,BELL=39,LAUNCHER=40;
         public static final Id<Motion> ID=new Id<>(Wuxia.id("motion"));
         public static final PacketCodec<RegistryByteBuf,Motion> CODEC=PacketCodec.of((v,b)->{
             b.writeVarInt(v.actor);b.writeByte(v.kind);
@@ -49,6 +49,14 @@ public final class Wire {
                       b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()));
         public Id<Hud> getId(){return ID;}
     }
+    public record Ledger(int active,int count,int lock,String weapon,int mastery) implements CustomPayload {
+        public static final Id<Ledger> ID=new Id<>(Wuxia.id("ledger"));
+        static final PacketCodec<RegistryByteBuf,Ledger> CODEC=PacketCodec.of((v,b)->{
+            b.writeByte(v.active);b.writeVarInt(v.count);b.writeVarInt(v.lock);
+            b.writeString(v.weapon,64);b.writeVarInt(v.mastery);
+        },b->new Ledger(b.readUnsignedByte(),b.readVarInt(),b.readVarInt(),b.readString(64),b.readVarInt()));
+        public Id<Ledger> getId(){return ID;}
+    }
     public record Ranks(byte[] values) implements CustomPayload {
         public static final Id<Ranks> ID=new Id<>(Wuxia.id("ranks"));
         static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->b.writeByteArray(v.values),b->new Ranks(b.readByteArray(Manual.COUNT)));
@@ -85,6 +93,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
         PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ledger.ID,Ledger.CODEC);
         PayloadTypeRegistry.playS2C().register(Ranks.ID,Ranks.CODEC);
         PayloadTypeRegistry.playS2C().register(Bounds.ID,Bounds.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));

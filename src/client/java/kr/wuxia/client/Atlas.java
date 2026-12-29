@@ -2,6 +2,7 @@ package kr.wuxia.client;
 
 import kr.wuxia.Wire;
 import kr.wuxia.Market;
+import kr.wuxia.Wonders;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -63,7 +64,12 @@ final class Atlas {
             int a=x+(p.x-px)/scale,b=y+(p.z-pz)/scale;
             if(a<west||a>=east||b<north||b>=south)continue;
             d.fill(a-2,b-2,a+3,b+3,0xffffb954);
-            if(r>50)d.drawTextWithShadow(c.textRenderer,p.name,a+4,b-4,0xffffedc1);
+            if(r>50){
+                String label=p.name;
+                for(var region:kr.wuxia.Region.values())if(region.village.equals(label))label=region.town;
+                label=Wonders.label(label);
+                d.drawTextWithShadow(c.textRenderer,label,a+4,b-4,0xffffedc1);
+            }
         }
         d.fill(x-2,y-2,x+3,y+3,0xffffffff);
         float yaw=c.player.getYaw()*.01745329f;
@@ -74,11 +80,27 @@ final class Atlas {
     }
     static final class Full extends Screen {
         Full(){super(Text.literal("강호 지도  ·  휠로 확대 / 축소  ·  ESC 닫기"));}
+        private boolean places;
         @Override protected void init(){
+            addDrawableChild(new Ink.Button(6,5,62,18,places?"장터 지도":"기연 지도",()->{
+                places=!places;clearChildren();init();
+            }));
+            if(places){
+                int size=Math.min(95,(width-8)/4);
+                for(int i=0;i<Wonders.NAMES.length;i++){
+                    int n=i;
+                    addDrawableChild(new Ink.Button((width-4*size)/2+size*(i%4),height-42+i/4*20,size-2,18,Wonders.NAMES[i],()->{
+                        WuxiaClient.send(228+n);close();
+                    }));
+                }
+                return;
+            }
             int w=Math.min(82,(width-10)/5);
-            for(int i=0;i<Market.TOWNS.length;i++){
+            for(int i=0;i<Market.routes();i++){
                 int index=i;
-                addDrawableChild(new Ink.Button((width-w*5)/2+w*i,height-22,w-2,18,Market.TOWNS[i],()->{
+                boolean regional=i>=Market.TOWNS.length;
+                int x=regional?(width-w*4)/2+w*(i-Market.TOWNS.length):(width-w*5)/2+w*i;
+                addDrawableChild(new Ink.Button(x,height-(regional?42:22),w-2,18,Market.name(i),()->{
                     WuxiaClient.send(210+index);close();
                 }));
             }
@@ -88,9 +110,9 @@ final class Atlas {
             var a=WuxiaClient.atlas;a.zoom=Math.clamp(v>0?a.zoom/2:a.zoom*2,1,128);return true;
         }
         @Override public void render(DrawContext d,int x,int y,float delta){
-            super.render(d,x,y,delta);int r=Math.min(width,height)/2-27;
+            super.render(d,x,y,delta);int r=Math.min(width,height)/2-46;
             var a=WuxiaClient.atlas;a.draw(d,client,width/2,height/2,r,a.zoom);
-            d.drawCenteredTextWithShadow(textRenderer,title,width/2,6,0xffffeabc);
+            d.drawCenteredTextWithShadow(textRenderer,width<420?Text.literal(places?"기연 지도":"강호 지도"):title,width/2,6,0xffffeabc);
         }
     }
 }

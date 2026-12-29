@@ -9,6 +9,57 @@ import net.minecraft.entity.attribute.EntityAttributes;
 
 public class Checks implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void contracts(TestContext ctx){
+        var w=ctx.getWorld();var regs=w.getRegistryManager();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pilgrim"));
+        var d=Wuxia.get(p).data;var j=d.journal;
+        ctx.assertTrue(Journal.act(p,"take",1)==0&&d.choose(1),"choose a discipline first");
+        ctx.assertTrue(Journal.act(p,"take",1)==1&&Journal.act(p,"take",3)==0,"one active contract");
+        ctx.assertTrue(Journal.act(p,"claim",1)==0&&Journal.act(p,"cancel",1)==1,"no early rewards");
+        var bandit=Actors.ENEMIES.get("bandit_warrior").create(w);
+        Journal.killed(bandit,p);
+        ctx.assertTrue(j.count==0&&Journal.act(p,"take",1)==1,"optional");
+        for(int i=0;i<5;i++)Journal.killed(bandit,p);
+        ctx.assertTrue(j.count==4&&Journal.act(p,"cancel",1)==0,"cap");
+        ctx.assertTrue(Journal.act(p,"claim",1)==1&&Journal.act(p,"claim",1)==0&&Journal.act(p,"take",1)==0,"cooldown");
+        ctx.assertTrue(p.getInventory().count(Gear.item("silver_tael"))==4&&d.contribution==2&&d.xp==12,"single payout");
+        Journal.act(p,"take",2);
+        for(int i=0;i<599;i++)j.focus(p);
+        ctx.assertTrue(j.count==29&&Journal.act(p,"claim",2)==0,"meditation time");
+        j.focus(p);
+        ctx.assertTrue(Journal.act(p,"claim",2)==1&&Journal.act(p,"take",3)==1,"meditation");
+        j.visit(p,6);j.visit(p,6);
+        var copy=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        ctx.assertTrue(copy.active==3&&copy.count==1&&copy.visited==64&&copy.cooldown[0]==Wuxia.clock(p)+24000,"restore");
+        j.visit(p,7);
+        ctx.assertTrue(Journal.act(p,"claim",3)==1&&p.getInventory().count(Gear.item("gold_tael"))==1,"two distinct shrines");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void mastery(TestContext ctx){
+        var w=ctx.getWorld();var regs=w.getRegistryManager();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pupil"));
+        var d=Wuxia.get(p).data;var j=d.journal;d.choose(1);
+        var spec=((Gear)Gear.item("heaven_sword")).spec;
+        var other=((Gear)Gear.item("qinggang_sword")).spec;
+        var dummy=Actors.FRIENDS.get("training_dummy").create(w);
+        var hostile=Actors.ENEMIES.get("bandit_warrior").create(w);
+        Journal.act(p,"take",4);
+        j.weapons.put("heaven_sword",10);
+        j.practice(p,dummy,spec);
+        ctx.assertTrue(j.score("heaven_sword")==10&&j.count==0&&j.factor(other)==1,"dummy cap");
+        float damage=Combat.power(p,spec,10,false);
+        ctx.assertTrue(Math.abs(damage-10.2)<.001,"rank bonus");
+        var trained=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        trained.practice(p,hostile,spec);trained.practice(p,hostile,spec);
+        ctx.assertTrue(trained.score("heaven_sword")==11&&trained.count==1,"one hit per window");
+        j.weapons.put("heaven_sword",999);j.weapons.put("invalid",42);
+        var capped=Profile.read(d.writeNbt(new NbtCompound(),regs),regs).journal;
+        ctx.assertTrue(capped.score("heaven_sword")==300&&capped.score("invalid")==0&&Math.abs(capped.factor(spec)-1.1)<.001,"max rank");
+        for(var job:Journal.JOBS)ctx.assertTrue(Gear.item(job.item)!=null,"registered reward "+job);
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void directionalGuard(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Guard"));
@@ -79,7 +130,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(nbt.getSize().getX()>0,id.toString());
             count++;
         }
-        ctx.assertTrue(count==34,"all sites");
+        ctx.assertTrue(count==46,"all sites");
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -227,7 +278,7 @@ public class Checks implements FabricGameTest {
             System.out.println("DAMAGE_OK "+g.key+" "+delta);
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
-        ctx.assertTrue(tested==35,"all weapons");
+        ctx.assertTrue(tested==45,"all weapons");
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
@@ -254,8 +305,9 @@ public class Checks implements FabricGameTest {
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Sect"));
         p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
         var s=Wuxia.get(p);var d=s.data;
-        for(int sect=1;sect<=9;sect++){
-            int school=Wuxia.lineage(sect),book=14+2*sect;
+        for(int sect=1;sect<=12;sect++){
+            int school=Wuxia.lineage(sect),book=Arts.secret(sect);
+            p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
             d.school=school;d.sect=0;d.books=(1L<<Arts.foundation(school))|(3L<<book);d.slots=0;
             ctx.assertTrue(!d.equip(0,book)&&d.join(sect)&&d.equip(0,book)&&d.equip(2,book+1),"sect "+sect);
             p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item(Wuxia.START[school]).getDefaultStack());
@@ -314,6 +366,57 @@ public class Checks implements FabricGameTest {
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void regionalClimate(TestContext ctx){
+        var w=ctx.getWorld();
+        var source=w.getChunkManager().getChunkGenerator().getBiomeSource();
+        var list=w.getRegistryManager().get(RegistryKeys.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).get(net.minecraft.util.Identifier.ofVanilla("overworld"));
+        var biomes=list.getEntries().getEntries().stream().map(pair->pair.getSecond()).distinct().toList();
+        System.out.println("CLIMATE source="+source.getClass()+" size="+biomes.size());
+        for(var r:Region.ALL){
+            boolean present=biomes.stream().anyMatch(b->b.matchesKey(r.key));
+            System.out.println("CLIMATE "+r.key.getValue()+" "+present);
+            ctx.assertTrue(present,"missing from overworld "+r.key);
+        }
+        ctx.assertTrue(biomes.stream().anyMatch(b->b.matchesKey(net.minecraft.world.biome.BiomeKeys.PLAINS)),"lost vanilla plains");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void elderMarket(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pupil"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var inv=p.getInventory();
+        for(var r:Region.ALL){
+            int route=Market.TOWNS.length+r.ordinal();
+            var npc=Actors.FRIENDS.get("sect_master_npc").create(w);
+            npc.school=101+route;npc.setPosition(p.getPos().add(0,0,2));w.spawnEntity(npc);
+            var offers=Market.offers(route,false);
+            ctx.assertTrue(offers.size()==7&&Market.offers(route,true).isEmpty()&&Hint.POINTS[Market.FIRST_SITE+route].equals(r.village),"route "+route);
+            Market.open(p,npc,false);
+            ctx.assertTrue(!Market.purchase(p,7)&&!Market.purchase(p,-1),"elder invalid index");
+            for(int i=0;i<offers.size();i++){
+                var row=offers.get(i);
+                var currency=Gear.item(row.currency());
+                inv.clear();
+                inv.setStack(1,new net.minecraft.item.ItemStack(currency,row.price()-1));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()-1,"insufficient funds");
+                inv.setStack(1,new net.minecraft.item.ItemStack(currency,row.price()+1));
+                npc.setPosition(p.getPos().add(0,0,8));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()+1,"out of reach");
+                npc.setPosition(p.getPos().add(0,0,2));
+                for(int slot=0;slot<36;slot++)if(slot!=1)inv.setStack(slot,new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE,64));
+                ctx.assertTrue(!Market.purchase(p,i)&&inv.count(currency)==row.price()+1,"no room");
+                inv.removeStack(0);
+                ctx.assertTrue(Market.purchase(p,i)&&inv.count(currency)==1&&inv.count(row.product().getItem())==1,row.item());
+                if(i>=3)ctx.assertTrue(inv.getStack(0).get(Manual.DATA).equals(new Manual(Manual.number(r.books.get(i-3)),0)),"elder grade");
+            }
+            npc.discard();
+            ctx.assertTrue(!Market.purchase(p,0),"removed elder");
+            System.out.println("ELDER_OK "+r+" "+offers.size());
+        }
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void trade(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Buyer"));
@@ -343,6 +446,52 @@ public class Checks implements FabricGameTest {
         ctx.assertTrue(total==70,"regional price lists");
         System.out.println("TRADE_OK "+total);
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void wildIngredients(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Forager"));
+        var pos=ctx.getAbsolutePos(new BlockPos(1,1,1));
+        for(var r:Region.ALL){
+            var block=RegionalFlora.HERBS.get(r);
+            var drops=net.minecraft.block.Block.getDroppedStacks(block.getDefaultState(),w,pos,null,p,net.minecraft.item.ItemStack.EMPTY);
+            ctx.assertTrue(drops.size()==1&&drops.getFirst().isOf(Gear.item(r.herb)),"ingredient "+r);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void sectChests(TestContext ctx){
+        var w=ctx.getWorld();
+        var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+            .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,net.minecraft.util.math.Vec3d.ZERO)
+            .build(net.minecraft.loot.context.LootContextTypes.CHEST);
+        String[][] sites={{"huashan_sect"},{"demonic_citadel"},{"north_palace","ice_cavern"},{"inn"}};
+        for(var r:Region.ALL){
+            var names=new java.util.ArrayList<>(java.util.List.of(sites[r.ordinal()]));
+            names.add(r.village);
+            for(String name:names){
+                var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,Wuxia.id("chests/"+name));
+                var table=w.getServer().getReloadableRegistries().getLootTable(key);
+                int manuals=0;
+                for(long seed=1;seed<=2000;seed++){
+                    int herbs=0,books=0;
+                    for(var stack:table.generateLoot(params,seed)){
+                        var item=Registries.ITEM.getId(stack.getItem()).getPath();
+                        if(item.equals(r.herb))herbs+=stack.getCount();
+                        if(item.endsWith("_manual")){
+                            var m=stack.get(Manual.DATA);
+                            ctx.assertTrue(r.books.contains(item)&&m!=null&&m.art()==Manual.number(item),"foreign book "+name+" "+item);
+                            books++;manuals++;
+                        }
+                        for(var other:Region.ALL)if(other!=r)ctx.assertTrue(!item.equals(other.herb)&&!item.equals(other.secondary),"foreign ingredient "+name);
+                    }
+                    ctx.assertTrue(books<=1&&herbs>=1&&herbs<=3,"chest "+name);
+                }
+                ctx.assertTrue(manuals>10&&manuals<90,"unexpected rates "+name+" "+manuals);
+                System.out.println("SECT_CHEST "+name+" "+manuals);
+            }
+        }
+        ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void wildChests(TestContext ctx){
@@ -485,6 +634,65 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void directSeal(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Sealer"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var hand=net.minecraft.util.Hand.MAIN_HAND;
+        var s=Wuxia.get(p);var d=s.data;
+        var g=(Gear)Gear.item("binding_talisman");
+        p.setStackInHand(hand,g.getDefaultStack());
+        d.school=5;d.spirit(40);
+        var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+        mob.setAiDisabled(true);mob.setPosition(p.getPos().add(0,0,2.6));w.spawnEntity(mob);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"locked school");
+        d.books=1L<<34;
+        p.setSneaking(true);
+        ctx.assertTrue(TalismanType.onBody(p,hand,mob)==net.minecraft.util.ActionResult.PASS,"guard");
+        p.setSneaking(false);
+        TalismanType.onBody(p,net.minecraft.util.Hand.OFF_HAND,mob);
+        ctx.assertTrue(s.seal==null,"offhand");
+        mob.setPosition(p.getPos().add(0,0,7));
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"out of reach");
+        mob.setPosition(p.getPos().add(0,0,2.6));
+        var pos=p.getBlockPos().add(0,1,1);
+        w.setBlockState(pos,net.minecraft.block.Blocks.STONE.getDefaultState());
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"target behind wall");
+        var ray=w.raycast(new net.minecraft.world.RaycastContext(p.getEyePos(),pos.toCenterPos(),
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.NONE,p));
+        var forged=new net.minecraft.util.hit.BlockHitResult(ray.getPos(),ray.getSide().getOpposite(),pos,false);
+        TalismanType.onBlock(p,hand,forged);
+        ctx.assertTrue(s.seal==null&&d.spirit==40,"wrong face");
+        TalismanType.onBlock(p,hand,ray);
+        ctx.assertTrue(s.seal!=null&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"direct wall");
+        var original=s.seal;
+        Combat.cast(p,g.spec);TalismanType.onBlock(p,hand,ray);
+        ctx.assertTrue(s.seal==original&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"shared cooldown");
+        for(int t=0;t<4;t++)s.seal.tick(p);
+        ctx.assertTrue(mob.getHealth()==mob.getMaxHealth(),"closed wall");
+        w.setBlockState(pos,net.minecraft.block.Blocks.AIR.getDefaultState());
+        s.seal=null;d.attackEnd=0;d.spirit(0);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal==null,"empty spirit");
+        d.spirit(40);
+        TalismanType.onBody(p,hand,mob);
+        ctx.assertTrue(s.seal!=null&&d.spirit==26&&java.util.Arrays.stream(s.bolts).allMatch(java.util.Objects::isNull),"direct target");
+        var marks=w.getEntitiesByClass(kr.wuxia.effect.MurimEffectEntity.class,mob.getBoundingBox().expand(.8),e->e.seal().isOf(g));
+        ctx.assertTrue(!marks.isEmpty(),"paper model");
+        var mark=marks.getFirst();double old=mark.getX();
+        mob.setPosition(mob.getPos().add(1,0,0));mark.tick();
+        ctx.assertTrue(Math.abs(mark.getX()-old-1)<.01,"paper follows target");
+        for(int t=0;t<4;t++)s.seal.tick(p);
+        ctx.assertTrue(mob.getHealth()<mob.getMaxHealth(),"binding damage");
+        mob.discard();mark.tick();ctx.assertTrue(mark.isRemoved(),"anchor cleanup");
+        s.seal=null;
+        System.out.println("DIRECT_OK wall body tracking cooldown guard");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void gradedManuals(TestContext ctx){
         var w=ctx.getWorld();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Reader"));
@@ -523,7 +731,7 @@ public class Checks implements FabricGameTest {
                 }
             }
         }
-        ctx.assertTrue(kits.size()==13&&weapons==41&&pills==11&&pages.size()==180,"contents "+weapons+" "+pills+" "+pages.size());
+        ctx.assertTrue(kits.size()==13&&weapons==53&&pills==21&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
         var commands=w.getServer().getCommandManager();
         commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
@@ -558,6 +766,89 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void alchemyRecipes(TestContext ctx){
+        var w=ctx.getWorld();
+        String[] ingredients={"thousand_year_lingzhi honey_bottle wheat","plum_essence blaze_powder honey_bottle",
+            "blood_lotus demonic_blood_crystal ghast_tear","thousand_year_snow_ginseng frost_jade snowball",
+            "white_jade thousand_year_lingzhi blood_lotus amethyst_shard"};
+        var here=ctx.getAbsolutePos(new BlockPos(2,1,2));
+        for(var pill:Elixir.values()){
+            var stacks=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+            for(String name:ingredients[pill.ordinal()].split(" ")){
+                var material=Gear.ALL.getOrDefault(name,Registries.ITEM.get(net.minecraft.util.Identifier.ofVanilla(name)));
+                stacks.add(material.getDefaultStack());
+            }
+            var input=net.minecraft.recipe.input.CraftingRecipeInput.create(stacks.size()==4?2:3,stacks.size()==4?2:1,stacks);
+            var recipe=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,input,w).orElseThrow();
+            var raw=recipe.value().craft(input,w.getRegistryManager());
+            ctx.assertTrue(Elixir.input(raw)==pill&&raw.getCount()==1,"knead "+pill);
+            for(var block:new net.minecraft.block.Block[]{net.minecraft.block.Blocks.FURNACE,net.minecraft.block.Blocks.BLAST_FURNACE}){
+                w.setBlockState(here,block.getDefaultState());
+                var oven=(net.minecraft.block.entity.AbstractFurnaceBlockEntity)w.getBlockEntity(here);
+                oven.setStack(0,raw.copy());
+                oven.setStack(1,new net.minecraft.item.ItemStack(net.minecraft.item.Items.COAL,5));
+                for(int t=1;t<pill.ticks;t++)net.minecraft.block.entity.AbstractFurnaceBlockEntity.tick(w,here,w.getBlockState(here),oven);
+                ctx.assertTrue(oven.getStack(2).isEmpty()&&oven.getStack(0).isOf(raw.getItem()),"early "+pill+" "+block);
+                net.minecraft.block.entity.AbstractFurnaceBlockEntity.tick(w,here,w.getBlockState(here),oven);
+                ctx.assertTrue(oven.getStack(0).isEmpty()&&oven.getStack(2).isOf(Gear.item(pill.key))&&oven.getStack(2).getCount()==1,
+                    "late "+pill+" "+block);
+                System.out.println("COOK_OK "+pill+" "+block+" "+pill.ticks);
+                oven.clear();w.setBlockState(here,net.minecraft.block.Blocks.AIR.getDefaultState());
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void alchemyDoses(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Alchemist"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(1,1,1)),0,0);
+        var d=Wuxia.get(p).data;
+        d.choose(1);d.energy(0);p.setHealth(3);
+        for(var pill:Elixir.values()){
+            var raw=Gear.item(pill.raw).getDefaultStack();
+            ((Gear)raw.getItem()).consume(p,raw);
+            ctx.assertTrue(raw.getCount()==1&&d.restorations==0&&d.marrow==0&&p.getHealth()==3,"raw "+pill);
+        }
+        double attack=p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+        var recovery=new net.minecraft.item.ItemStack(Gear.item(Elixir.RESTORATION.key),4);
+        var marrow=new net.minecraft.item.ItemStack(Gear.item(Elixir.MARROW.key),4);
+        for(int i=0;i<4;i++){
+            ((Gear)recovery.getItem()).consume(p,recovery);
+            if(i==0)ctx.assertTrue(p.getHealth()==15&&d.qi==40&&d.cap()==70,"restoration");
+            ((Gear)marrow.getItem()).consume(p,marrow);
+        }
+        Gear.restore(p,d);
+        ctx.assertTrue(recovery.getCount()==1&&marrow.getCount()==1&&d.cap()==90&&p.getMaxHealth()==26&&
+            p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)==attack+3,"permanent caps");
+        var copy=Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager());
+        ctx.assertTrue(copy.cap()==90&&copy.marrow==3,"save bonuses");
+        for(var pill:new Elixir[]{Elixir.SOLAR,Elixir.FROST,Elixir.BLOOD}){
+            var doses=new net.minecraft.item.ItemStack(Gear.item(pill.key),2);
+            ((Gear)doses.getItem()).consume(p,doses);((Gear)doses.getItem()).consume(p,doses);
+            ctx.assertTrue(doses.getCount()==1&&p.hasStatusEffect(pill.effect),"no duplicate "+pill);
+            if(pill!=Elixir.BLOOD){
+                var active=pill==Elixir.SOLAR?Technique.fire_talisman:Technique.ice_talisman;
+                var other=pill==Elixir.FROST?Technique.fire_talisman:Technique.ice_talisman;
+                ctx.assertTrue(p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.FIRE_RESISTANCE)&&
+                    Elixir.amplify(p,active.fx,10)==13&&Elixir.amplify(p,other.fx,10)==10,"element "+pill);
+                if(pill==Elixir.FROST)ctx.assertTrue(p.getArmor()==4,"ice armor");
+            }else{
+                ctx.assertTrue(Math.abs(Elixir.amplify(p,Technique.dagger.fx,10)-13.5)<.01&&
+                    Math.abs(p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)-(attack+3)*1.35)<.001,"blood attack");
+            }
+            p.clearStatusEffects();
+            ctx.assertTrue(!Elixir.blood(p)&&p.getArmor()==0&&p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)==attack+3,"cleanup");
+        }
+        var seen=new java.util.HashSet<String>();
+        for(var kit:Practice.kits())for(var stack:kit.get(net.minecraft.component.DataComponentTypes.CONTAINER).iterateNonEmpty())
+            if(stack.getItem() instanceof Gear g&&Elixir.find(g.key)!=null)seen.add(g.key);
+        ctx.assertTrue(seen.size()==10,"testall");
+        System.out.println("PILLS_OK 10 cap="+d.cap()+" maxHp="+p.getMaxHealth());
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void effectLifecycle(TestContext ctx){
         var world=ctx.getWorld();
         var here=ctx.getAbsolutePos(new BlockPos(2,1,2)).toCenterPos();
@@ -580,19 +871,104 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void wonderRewards(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Wanderer"));
+        var s=Wuxia.get(p);var d=s.data;
+        d.choose(1);
+        for(int i=0;i<8;i++){
+            s.trainingEnd=0;
+            Wonders.train(p,i,p.getBlockPos());
+            int xp=d.xp;
+            Wonders.train(p,i,p.getBlockPos());
+            ctx.assertTrue(xp==d.xp&&(d.wonders&(1<<i))!=0&&d.spots.containsKey(Hint.POINTS[Wonders.FIRST+i]),"first visit "+i);
+        }
+        ctx.assertTrue(Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager()).wonders==255,"discoveries");
+        var boss=Actors.ENEMIES.get("black_water_serpent").create(w);
+        var key=RegistryKey.of(RegistryKeys.LOOT_TABLE,Wuxia.id("entities/black_water_serpent"));
+        var loot=w.getServer().getReloadableRegistries().getLootTable(key);
+        var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+            .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,boss.getPos())
+            .add(net.minecraft.loot.context.LootContextParameters.THIS_ENTITY,boss)
+            .add(net.minecraft.loot.context.LootContextParameters.DAMAGE_SOURCE,w.getDamageSources().playerAttack(p))
+            .build(net.minecraft.loot.context.LootContextTypes.ENTITY);
+        var drops=loot.generateLoot(params,12345L);
+        for(var item:new String[]{"black_water_fang","poison_skill_slab","tang_medal"})
+            ctx.assertTrue(drops.stream().anyMatch(st->st.isOf(Gear.item(item))&&st.hasGlint()),"serpent drop "+item);
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void newSectArts(TestContext ctx){
+        var w=ctx.getWorld();
+        for(int sect=10;sect<=12;sect++){
+            var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Visitor"+sect));
+            p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+            var s=Wuxia.get(p);var d=s.data;
+            int id=Arts.secret(sect);
+            d.choose(Wuxia.lineage(sect));d.books=1L<<Arts.foundation(d.school);
+            var stack=Manual.stack(Arts.get(id).item(),3);
+            ctx.assertTrue(!Manual.learn(p,(Gear)stack.getItem(),stack),"require sect");
+            ctx.assertTrue(Wuxia.enter(p,sect,p.getBlockPos()),"enter "+sect);
+            for(int i=0;i<2;i++){
+                var page=Manual.stack(Arts.get(id+i).item(),3);
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,page);
+                page.use(w,p,net.minecraft.util.Hand.MAIN_HAND);
+                s.nextInput=0;
+                Wuxia.input(p,236+6*(i*2)+id+i-36);
+            }
+            var saved=Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager());
+            ctx.assertTrue(saved.grade(id)==3&&Arts.at(saved.slots,0)==id&&saved.passive()==id+1,"saved manual slots "+sect);
+            var e=Actors.ENEMIES.get("bandit_warrior").create(w);
+            e.setPosition(p.getPos().add(0,0,2));w.spawnEntity(e);
+            if(sect==11){
+                p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item("glacier_dragon_sword").getDefaultStack());
+                s.counterEnd=Wuxia.clock(p)+30;d.energy(20);
+                ctx.assertTrue(Arts.counter(p,e)&&e.getHealth()<24&&d.qi==28&&!Arts.counter(p,e),"single counter");
+            }
+            if(sect==12){
+                Technique.sonic.strike(p,e,((Gear)Gear.item("brahma_bell")).spec,6);
+                var stun=(Staggered)(Object)e;
+                ctx.assertTrue(stun.wuxia$stunned(),"stun start");e.age+=40;
+                ctx.assertTrue(!stun.wuxia$stunned(),"stun end");
+            }
+            e.discard();Wuxia.ONLINE.remove(p.getUuid());
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void arsenalRecipes(TestContext ctx){
+        var w=ctx.getWorld();
+        String[] names={"black_iron_greatsword","sundering_sword","glacier_dragon_sword","brahma_bell","venom_dagger","shadow_dart","soul_launcher","formation_talisman","thunderstrike_talisman","crescent_saber","flowing_sword","twin_swords"};
+        String[] grids={" B  B CSC"," O FBFCSC"," J  I GSG"," S CGCCIC"," X VI  S "," I INI L ","NNNCVCLLL"," GPPRPPG "," QRPPQRP ","  I IIGSR","  Q IWWS ","I IIWIS S"};
+        var ids="BXVJWISCFOGNLPQR";
+        var materials="wuxia_rpg:black_iron_ingot wuxia_rpg:black_water_fang wuxia_rpg:viper_venom_sac wuxia_rpg:frost_jade wuxia_rpg:white_jade minecraft:iron_ingot minecraft:stick minecraft:copper_ingot minecraft:blaze_powder minecraft:obsidian minecraft:gold_ingot minecraft:iron_nugget minecraft:leather minecraft:paper minecraft:amethyst_shard minecraft:redstone".split(" ");
+        for(int i=0;i<names.length;i++){
+            var stacks=new java.util.ArrayList<net.minecraft.item.ItemStack>();
+            for(char letter:grids[i].toCharArray()){
+                stacks.add(letter==' '?net.minecraft.item.ItemStack.EMPTY:Registries.ITEM.get(
+                    net.minecraft.util.Identifier.of(materials[ids.indexOf(letter)])).getDefaultStack());
+            }
+            var input=net.minecraft.recipe.input.CraftingRecipeInput.create(3,3,stacks);
+            var result=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,input,w).orElseThrow();
+            ctx.assertTrue(result.id().equals(Wuxia.id(names[i]))&&result.value().craft(input,w.getRegistryManager()).isOf(Gear.item(names[i])),names[i]);
+            System.out.println("CRAFT_OK "+names[i]);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void registries(TestContext ctx){
         var w=ctx.getWorld();
         for(String site:Hint.POINTS){
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==137,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==168,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }
         for(var type:Actors.ENEMIES.values()){
             var mob=type.create(w);ctx.assertTrue(mob!=null&&mob.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)>0,"enemy");
-            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==250,"boss health");
+            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==(mob.is("black_water_serpent")?260:250),"boss health "+type);
         }
         ctx.complete();
     }

@@ -17,7 +17,7 @@ import net.minecraft.state.property.IntProperty;
 import static kr.wuxia.Wuxia.*;
 
 public final class Relics extends Block {
-    static final IntProperty SCHOOL=IntProperty.of("school",0,12);
+    static final IntProperty SCHOOL=IntProperty.of("school",0,20);
     static Relics altar,seal,furnace;
     Relics(float strength){super(Settings.create().strength(strength,3600000).nonOpaque());}
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){b.add(SCHOOL);}
@@ -33,6 +33,7 @@ public final class Relics extends Block {
         var held=p.getMainHandStack();
         if(this==altar){
             int site=state.get(SCHOOL);
+            if(site>=13)return Wonders.train(p,site-13,pos);
             if(site<=9)enter(p,site,pos);
             else{
                 var session=get(p);var d=session.data;

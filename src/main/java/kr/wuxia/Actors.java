@@ -37,14 +37,16 @@ public final class Actors {
         }
         enemy("bandit_warrior",24,4,.25,8,3);enemy("demonic_footman",36,6,.29,6,2);
         enemy("rogue_assassin",28,5,.28,5,2);enemy("tomb_guardian",45,7,.19,0,1);
+        enemy("black_water_serpent",260,10,.28,0,1);
         enemy("frost_beast",32,5,.31,6,3);enemy("boss_demonic_leader",250,10,.26,0,1);
     }
     static void enemy(String k,int hp,int atk,double speed,int weight,int group){
-        EntityType<Enemy> type=EntityType.Builder.<Enemy>create(Enemy::new,SpawnGroup.MONSTER).dimensions(.65f,1.95f)
+        EntityType<Enemy> type=EntityType.Builder.<Enemy>create(Enemy::new,SpawnGroup.MONSTER).dimensions(k.equals("black_water_serpent")?2.45f:.65f,k.equals("black_water_serpent")?2.5f:1.95f)
             .maxTrackingRange(8).build();
         ENEMIES.put(k,Registry.register(Registries.ENTITY_TYPE,id(k),type));
         var a=HostileEntity.createHostileAttributes().add(GENERIC_MAX_HEALTH,hp).add(GENERIC_ATTACK_DAMAGE,atk)
             .add(GENERIC_MOVEMENT_SPEED,speed).add(GENERIC_FOLLOW_RANGE,28);
+        if(k.equals("black_water_serpent"))a.add(GENERIC_ARMOR,6).add(GENERIC_KNOCKBACK_RESISTANCE,.65);
         if(k.equals("tomb_guardian"))a.add(GENERIC_ARMOR,10).add(GENERIC_KNOCKBACK_RESISTANCE,.85);
         FabricDefaultAttributeRegistry.register(type,a);
         if(weight>0){
@@ -55,7 +57,17 @@ public final class Actors {
     public static final class Friend extends PathAwareEntity {
         int school;long lastTraining;
         public Friend(EntityType<? extends Friend> type,World w){super(type,w);setPersistent();setAiDisabled(true);}
-        public boolean dummy(){return getType()==FRIENDS.get("training_dummy");}
+        public boolean dummy(){return school<200&&getType()==FRIENDS.get("training_dummy");}
+        @Override public boolean canHit(){return school<210&&super.canHit();}
+        @Override public void tick(){
+            super.tick();
+            if(school>=210&&!isInvisible())setInvisible(true);
+            if(school>=210&&school<218&&age%24==0&&getWorld() instanceof ServerWorld w&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304)){
+                var pos=getPos().add(0,.65,0);
+                if(school==211)MurimEffectManager.spawn(SKILL_RELIC,w,pos,0,0,1.8,Gear.item("sword_flight_manual").getDefaultStack(),-1,24);
+                else MurimEffectManager.spawn(school==214?SKILL_MIASMA:school==210?ELIXIR_ICE:SKILL_CLOUD,w,pos,age,0,school==215?17:5);
+            }
+        }
         @Override public boolean isPushable(){return false;}
         @Override public boolean damage(DamageSource src,float amount){
             if(dummy()&&src.getAttacker() instanceof ServerPlayerEntity p){
@@ -66,14 +78,21 @@ public final class Actors {
             return false;
         }
         @Override public void writeCustomDataToNbt(NbtCompound n){super.writeCustomDataToNbt(n);n.putInt("School",school);}
-        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");}
+        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");if(school>=210){setInvisible(true);setNoGravity(true);noClip=true;}}
         @Override protected ActionResult interactMob(PlayerEntity user,Hand hand){
             if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
+                if(school>=200)return ActionResult.PASS;
                 if(dummy())msg(p,"§e무기로 타격해 피해량과 숙련도를 확인하세요.");
                 else if(getType()==FRIENDS.get("sect_master_npc")){
-                    if(school>0&&school<=9&&get(p).data.sect==school&&p.isSneaking()){
+                    if(Market.elder(school)){
+                        var s=get(p);
+                        if(clock(p)>=s.nextNpc&&p.squaredDistanceTo(this)<=36&&p.canSee(this)){
+                            s.nextNpc=clock(p)+10;
+                            Market.open(p,this,false);
+                        }
+                    }else if(school>0&&school<=12&&get(p).data.sect==school&&p.isSneaking()){
                         var d=get(p).data;
-                        for(int id=14+2*school;id<=15+2*school;id++){
+                        for(int id=Arts.secret(school);id<=Arts.secret(school)+1;id++){
                             var manual=Arts.get(id).item();
                             if((d.books&(1L<<id))==0&&!p.getInventory().contains(Gear.item(manual).getDefaultStack()))give(p,manual);
                         }
@@ -86,15 +105,26 @@ public final class Actors {
     }
     public static final class Enemy extends HostileEntity {
         private ServerBossBar bar;
+        private Map<UUID,Integer> fighters;
+        boolean recent(ServerPlayerEntity p){return fighters!=null&&age-fighters.getOrDefault(p.getUuid(),-1000)<=600;}
+        @Override public boolean damage(DamageSource source,float amount){
+            boolean ok=super.damage(source,amount);
+            if(ok&&amount>0&&is("black_water_serpent")&&source.getAttacker() instanceof ServerPlayerEntity p){
+                if(fighters==null)fighters=new HashMap<>();
+                fighters.values().removeIf(t->age-t>600);
+                fighters.put(p.getUuid(),age);
+            }
+            return ok;
+        }
         private int next,retreat;
         private boolean phase;
         private final SoundHelper sounds=new SoundHelper();
         public Enemy(EntityType<? extends Enemy> type,World w){
             super(type,w);
-            if(boss())bar=new ServerBossBar(getName(),BossBar.Color.RED,BossBar.Style.NOTCHED_10);
+            if(boss())bar=new ServerBossBar(getName(),is("black_water_serpent")?BossBar.Color.GREEN:BossBar.Color.RED,BossBar.Style.NOTCHED_10);
         }
         boolean is(String key){return getType()==ENEMIES.get(key);}
-        boolean boss(){return is("boss_demonic_leader");}
+        boolean boss(){return is("boss_demonic_leader")||is("black_water_serpent");}
         @Override protected void initGoals(){
             goalSelector.add(1,new SwimGoal(this));
             goalSelector.add(2,new MeleeAttackGoal(this,1.08,false));
@@ -110,18 +140,42 @@ public final class Actors {
         @Override public boolean tryAttack(Entity target){
             boolean ok=super.tryAttack(target);
             if(ok && target instanceof LivingEntity v && is("frost_beast"))v.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1,false,false,true));
+            if(ok&&is("black_water_serpent")&&target instanceof LivingEntity v)
+                v.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,90,1,false,false,true));
             return ok;
         }
         @Override public void tick(){
             super.tick();
             if(!(getWorld() instanceof ServerWorld w)||!isAlive())return;
             if(bar!=null&&(age&3)==0)bar.setPercent(MathHelper.clamp(getHealth()/getMaxHealth(),0,1));
+            if(((Staggered)(Object)this).wuxia$stunned())return;
+            if(is("black_water_serpent")&&age%14==0&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304))
+                MurimEffectManager.spawn(SKILL_MIASMA,w,getPos().add(0,1.15,0),getYaw(),0,2.7);
+            if(is("black_water_serpent")&&!phase&&getHealth()<=getMaxHealth()*.5f){
+                phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
+                next=Math.min(next,age+15);
+                MurimEffectManager.spawn(SKILL_MIASMA,w,getPos(),getYaw(),0,4.8);
+            }
             LivingEntity t=getTarget();
             if(t==null||!t.isAlive()||age<next||((age+getId())%5)!=0)return;
             next=age+10;
             double dist=squaredDistanceTo(t);
             if(dist>400 || !canSee(t))return;
             Vec3d toward=t.getPos().subtract(getPos()).normalize();
+            if(is("black_water_serpent")){
+                if(dist>16){
+                    next=age+(phase?29:45);
+                    addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
+                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos(),getYaw(),getPitch(),2.2);
+                }else{
+                    next=age+(phase?48:72);
+                    MurimEffectManager.spawn(SKILL_FOG,w,getPos(),getYaw(),0,10);
+                    for(var p:w.getPlayers(p->!p.isSpectator()&&!p.isCreative()&&squaredDistanceTo(p)<25&&canSee(p)))
+                        if(p.damage(getDamageSources().mobAttack(this),phase?9:6))
+                            p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80,phase?1:0,false,false,true));
+                }
+                sounds.play(this,getPos(),ModSounds.HIT,.6f);return;
+            }
             if(boss()&&!phase&&getHealth()<=125){
                 phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
                 for(int i:new int[]{-1,1}){

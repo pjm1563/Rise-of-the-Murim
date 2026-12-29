@@ -13,14 +13,14 @@ final class StallScreen extends Screen {
     private final ItemStack[] icons=new ItemStack[7];
     private int x,y;
     StallScreen(Wire.Stall stall){
-        super(Text.literal(Market.TOWNS[stall.region()]+(stall.forge()?" · 대장간":" · 장터")));
+        super(Text.literal(Market.title(stall.region(),stall.forge())));
         offers=Market.offers(stall.region(),stall.forge());
     }
     @Override protected void init(){
         x=(width-290)/2;y=(height-224)/2;
         for(int i=0;i<offers.size();i++){
             int row=i;
-            icons[i]=Gear.item(offers.get(i).item()).getDefaultStack();
+            icons[i]=offers.get(i).product();
             buy[i]=addDrawableChild(new Ink.Button(x+226,y+43+i*22,49,18,"구매",()->WuxiaClient.send(220+row)));
         }
         tick();

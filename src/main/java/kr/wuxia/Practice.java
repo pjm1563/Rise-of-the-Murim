@@ -16,7 +16,13 @@ import static net.minecraft.server.command.CommandManager.literal;
 
 final class Practice {
     static void register(CommandDispatcher<ServerCommandSource> dispatcher){
-        dispatcher.register(literal("murim")
+        var quest=literal("quest");
+        for(String verb:List.of("take","cancel","claim")){
+            quest.then(literal(verb).then(net.minecraft.server.command.CommandManager.argument("id",
+                com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,Journal.JOBS.length)).executes(ctx->
+                Journal.act(ctx.getSource().getPlayerOrThrow(),verb,com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id")))));
+        }
+        dispatcher.register(literal("murim").then(quest)
             .then(literal("testall").requires(src->src.hasPermissionLevel(2)).executes(c->grant(c.getSource().getPlayerOrThrow())))
             .then(literal("hitbox")
                 .executes(c->{var p=c.getSource().getPlayerOrThrow();return debug(p,!get(p).debug);})
@@ -62,7 +68,7 @@ final class Practice {
             if(g.kind.equals("pill"))pills.add(value.getDefaultStack());
         }
         pack(boxes,"무림 병기와 부적",Items.BLACK_SHULKER_BOX,arms);
-        pack(boxes,"영약",Items.GREEN_SHULKER_BOX,pills);
+        pack(boxes,"영약 · 미정련과 완성 영단",Items.GREEN_SHULKER_BOX,pills);
         Item[] dyes={Items.WHITE_SHULKER_BOX,Items.CYAN_SHULKER_BOX,Items.PURPLE_SHULKER_BOX,Items.YELLOW_SHULKER_BOX,Items.RED_SHULKER_BOX};
         for(int grade=0;grade<5;grade++){
             List<ItemStack> pages=new ArrayList<>();

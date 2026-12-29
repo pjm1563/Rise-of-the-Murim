@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"C":{"item":"minecraft:copper_ingot"},"L":{"item":"minecraft:leather"},"N":{"item":"minecraft:iron_nugget"},"V":{"item":"wuxia_rpg:viper_venom_sac"}},"pattern":["NNN","CVC","LLL"],"result":{"id":"wuxia_rpg:soul_launcher","count":1}}

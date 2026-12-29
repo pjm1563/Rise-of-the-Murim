@@ -17,7 +17,14 @@ abstract class PoseMixin {
         if(!(entity instanceof AbstractClientPlayerEntity p)||p.isSleeping()||p.isFallFlying()||p.isSwimming())return;
         var m=(PlayerEntityModel<?>)(Object)this;
         var a=((MotionTrack.Owner)p).wuxia$track();
-        if(a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress)==0)return;
+        if(a.drawingArms)return;
+        int kind=a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress);
+        if(time>0)a.gait(m,p,stride,amount,time,kind);
+        if(kind==0){
+            m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
+            m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
+            m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);return;
+        }
         int sign=p.getMainArm()==Arm.RIGHT?1:-1;
         var arm=sign>0?m.rightArm:m.leftArm;var other=sign>0?m.leftArm:m.rightArm;
         arm.pitch=arm.pitch*(1-a.weight)+a.pitch-.24f*a.weight;
@@ -29,6 +36,19 @@ abstract class PoseMixin {
         if(p.getOffHandStack().isEmpty()){
             other.pitch=other.pitch*(1-a.weight)-a.off;
             other.yaw=-sign*a.off*.39f;other.roll=-sign*a.roll*.4f;
+        }
+        if(kr.wuxia.Gear.form(p.getMainHandStack())==kr.wuxia.Wire.Motion.HEAVY&&p.getOffHandStack().isEmpty()){
+            arm.pivotX=-sign*5*net.minecraft.util.math.MathHelper.cos(a.twist);
+            other.pivotX=-arm.pivotX;
+            arm.pivotZ=socket-a.reach;
+            other.pivotZ=-socket;
+            var grip=new org.joml.Vector3f(-sign,10,1.55f).rotateX(arm.pitch).rotateY(arm.yaw).rotateZ(arm.roll);
+            grip.add(arm.pivotX-other.pivotX,arm.pivotY-other.pivotY,arm.pivotZ-other.pivotZ);
+            other.yaw=0;
+            other.pitch=(float)Math.atan2(grip.z,grip.y);
+            other.roll=-(float)Math.atan2(grip.x,Math.hypot(grip.y,grip.z));
+            float adjust=net.minecraft.util.math.MathHelper.clamp(1-10.3f/Math.max(1,grip.length()),-.135f,.135f);
+            other.pivotX+=grip.x*adjust;other.pivotY+=grip.y*adjust;other.pivotZ+=grip.z*adjust;
         }
         m.body.yaw+=sign*a.twist;m.body.pitch+=a.lean;
         if(!p.hasVehicle()){m.rightLeg.pitch+=a.step*sign;m.leftLeg.pitch-=a.step*sign;}

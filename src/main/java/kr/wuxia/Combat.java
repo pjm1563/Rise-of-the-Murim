@@ -40,7 +40,8 @@ final class Combat {
         if(spirit&&s.data.spirit<amount){msg(p,"§d영력이 부족합니다.");return false;}
         return true;
     }
-    static void cast(ServerPlayerEntity p,Gear.Spec spec){
+    static void cast(ServerPlayerEntity p,Gear.Spec spec){cast(p,spec,null);}
+    static void cast(ServerPlayerEntity p,Gear.Spec spec,TalismanType.Contact contact){
         var s=get(p);var d=s.data;
         boolean palm=spec==PALM;
         if(palm){
@@ -60,35 +61,38 @@ final class Combat {
             float power=spec.type()==3?spec.power()+4:spec.power();
             power=Manual.power(d,Arts.foundation(d.school),power);
             if(weapon.technique==Technique.shuriken)power*=1+Manual.bonus(d.grade(35))/200f;
-            if(!weapon.technique.launch(p,spec,power))return;
+            if(contact!=null){
+                if(weapon.technique.effect!=Technique.Effect.SEAL||s.seal!=null)return;
+                TalismanType.attach(p,weapon.technique,spec,power,contact);
+            }else if(!weapon.technique.launch(p,spec,power))return;
             Manual.aura(p,Math.max(Manual.foundation(d),weapon.technique==Technique.shuriken?d.grade(35):0));
         }
         if(spec.type()==5)d.spirit(d.spirit-cost);else d.energy(d.qi-cost);
         d.attackEnd=clock(p)+(spec.type()==3?60:spec.cool());s.dirty=true;
-        Wire.cue(p,palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
+        Wire.cue(p,contact!=null?Wire.Motion.PRESS:palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
         if(palm)MurimEffectManager.spawn(SKILL_PALM,p.getWorld(),p.getEyePos().add(p.getRotationVec(1)),p.getYaw(),p.getPitch(),1.1);
-        else if(p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
+        else if(contact==null&&p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
             MurimEffectManager.spawn(g.technique.effect==Technique.Effect.SEAL?TALISMAN_FLIGHT:g.technique.fx,p.getWorld(),p.getEyePos().add(p.getRotationVec(1).multiply(1.25)),p.getYaw(),p.getPitch(),1.12);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){
-        return p.getRandom().nextDouble()<w.chance()+(Gear.jade(p)?.06:0);
+        return p.getRandom().nextDouble()<w.chance()+(Gear.jade(p)?.06:0)+(Elixir.blood(p)?.25:0);
     }
     static float power(ServerPlayerEntity p,Gear.Spec w,float base,boolean critical){
         var d=get(p).data;
         if(d.has(0))base++;
         if(d.passive()==19&&p.getHealth()<=p.getMaxHealth()*.5f)base+=2;
-        return (float)((base+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
+        return (float)((base*d.journal.factor(w)+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
     }
     static int conditionBonus(Profile d,LivingEntity target){
-        return (d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
+        return d.passive()==37&&target.isOnFire()?3:(d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
                (d.passive()==31&&target.hasStatusEffect(StatusEffects.POISON))?2:0;
     }
     static boolean hit(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float base,String name,kr.wuxia.effect.MurimEffectType fx){
         if(target instanceof ServerPlayerEntity other && Social.allies(p,other))return false;
         base+=conditionBonus(get(p).data,target);
         boolean critical=crit(p,spec);
-        float damage=power(p,spec,base,critical);
+        float damage=Elixir.amplify(p,fx,power(p,spec,base,critical));
         float before=Practice.health(target);
         if(!target.damage(p.getDamageSources().playerAttack(p),damage)){
             Practice.report(p,name,fx,target,0,false);
@@ -100,6 +104,7 @@ final class Combat {
     }
     static void success(ServerPlayerEntity p,LivingEntity target,float damage,boolean crit,Gear.Spec spec){
         var s=get(p);var d=s.data;long now=clock(p);
+        if(damage>0)d.journal.practice(p,target,spec);
         if(crit&&d.passive()==17)d.energy(d.qi+2);
         if(crit && Gear.jade(p)&&now>=d.jadeEnd){d.energy(d.qi+2);d.jadeEnd=now+30;d.markDirty();}
         if(!(target instanceof Actors.Friend)){

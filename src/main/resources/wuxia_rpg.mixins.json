@@ -1,1 +1,1 @@
-{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","mixins":["MeleeMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","mixins":["MeleeMixin","StaggerMixin","OverworldRegionsMixin"],"injectors":{"defaultRequire":1}}

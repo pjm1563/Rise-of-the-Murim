@@ -16,6 +16,8 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean regions=Boolean.getBoolean("murim.regions");
+    private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
     private static final boolean tour=Boolean.getBoolean("murim.tour");
     private static final boolean camera=Boolean.getBoolean("murim.camera");
     private static final Path dir=Path.of("frames");
@@ -95,8 +97,100 @@ public final class Film implements ClientModInitializer {
             catch(IOException ex){throw new UncheckedIOException(ex);}
         });
     }
+    private static final boolean hunt=Boolean.getBoolean("murim.hunt");
+    private static void huntTick(MinecraftClient c){
+        tick++;
+        var p=c.player;
+        if(index==700||index==704){
+            if(tick==3){
+                var board=new TrainingScreen(4);board.offer=5;c.setScreen(board);
+                org.lwjgl.glfw.GLFW.glfwSetCursorPos(c.getWindow().getHandle(),12,12);
+            }
+            if(tick==30&&c.currentScreen instanceof TrainingScreen board){
+                for(var e:board.children())if(e instanceof ButtonWidget b&&b.getWidth()==171&&b.active){
+                    System.out.println("HUNT_CLICK "+b.getMessage().getString());b.onPress();break;
+                }
+            }
+            if(index==704&&tick==51)c.getNetworkHandler().sendChatCommand("murim quest claim 5");
+            return;
+        }
+        if(c.currentScreen instanceof TrainingScreen)c.setScreen(null);
+        boolean move=false;
+        c.options.sprintKey.setPressed(!camera&&index==701&&tick>10&&tick<43);
+        c.options.jumpKey.setPressed(!camera&&index==701&&tick>=21&&tick<25);
+        c.options.sneakKey.setPressed(!camera&&index==701&&tick>89&&tick<114);
+        c.options.hudHidden=camera&&index==701;
+        if(index==701){
+            if(camera){
+                for(var user:c.world.getPlayers())if(user!=p&&user.getGameProfile().getName().equals("Swordsman")){
+                    var delta=user.getPos().add(0,1,0).subtract(p.getEyePos());
+                    p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                    p.setPitch((float)Math.toDegrees(Math.atan2(-delta.y,delta.horizontalLength())));
+                }
+            }else{
+                move=tick<43||tick>71&&tick<114;
+                if(tick>=51&&tick<=70)p.setYaw((tick-50)*9);
+            }
+        }
+        if(index==702){
+            if(camera&&tick==1)c.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            var mob=c.world.getEntityById(Integer.parseInt(shot));
+            if(mob!=null&&mob.isAlive()){
+                var delta=mob.getBoundingBox().getCenter().subtract(p.getEyePos());
+                p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                p.setPitch((float)Math.toDegrees(Math.atan2(-delta.y,delta.horizontalLength()))+(camera?14:0));
+                double distance=delta.horizontalLength();
+                move=distance>2.85&&tick>65;
+                if(tick>=80&&tick%28==(camera?14:0)&&distance<3.97){
+                    c.interactionManager.attackEntity(p,mob);
+                    p.swingHand(Hand.MAIN_HAND);
+                }
+            }
+        }
+        if(index==703){
+            var items=c.world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,p.getBoundingBox().expand(16),item->item.isAlive());
+            var closest=items.stream().min(java.util.Comparator.comparingDouble(item->p.squaredDistanceTo(item))).orElse(null);
+            if(closest!=null){
+                var delta=closest.getPos().subtract(p.getEyePos());
+                p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                p.setPitch((float)Math.toDegrees(Math.atan2(-delta.y,delta.horizontalLength())));
+                move=tick>(camera?48:28)&&delta.horizontalLength()>.32;
+            }
+        }
+        c.options.forwardKey.setPressed(move);
+    }
     @Override public void onInitializeClient(){
+        if(hunt){
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((c,s,w,h)->{
+                if(s instanceof TrainingScreen)net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(s).register((scr,d,x,y,delta)->{
+                    d.draw();capture();
+                });
+            });
+        }
         try{Files.createDirectories(dir);}catch(IOException ex){throw new UncheckedIOException(ex);}
+        if(regions){
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+                if(screen instanceof StallScreen)org.lwjgl.glfw.GLFW.glfwSetCursorPos(client.getWindow().getHandle(),12,12);
+                if(screen instanceof StallScreen)net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr,draw,mx,my,delta)->{
+                    draw.draw();capture();
+                });
+            });
+        }
+        if(alchemy){
+            net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack,context,type,lines)->{
+                if(index<300||index>302)return;
+                for(var line:lines)if(line.getString().contains("정련 남음"))
+                    System.out.println("LIVE_TIP "+index+" "+line.getString().replaceAll("§.",""));
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+                if(!(screen instanceof net.minecraft.client.gui.screen.ingame.AbstractFurnaceScreen<?> furnace))return;
+                net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((scr,draw,mx,my,delta)->{
+                    var stack=furnace.getScreenHandler().getSlot(0).getStack();
+                    if(!stack.isEmpty())draw.drawItemTooltip(client.textRenderer,stack,width/2-33,height/2-46);
+                    draw.draw();capture();
+                });
+            });
+        }
         ClientPlayNetworking.registerGlobalReceiver(Field.Slate.ID,(v,c)->next(v));
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(!ready){
@@ -107,9 +201,51 @@ public final class Film implements ClientModInitializer {
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
                 if(!camera&&!tour)listen(c);
-                c.options.hudHidden=camera||tour;
+                c.options.hudHidden=!hunt&&(camera||tour);
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
+            }
+            if(hunt){if(index>=700)huntTick(c);return;}
+            if(index>=500&&index<=512){
+                if(camera)return;
+                tick++;
+                if(index==512){
+                    if(tick==13||tick==40||tick==67){
+                        if(c.targetedEntity!=null)c.interactionManager.attackEntity(c.player,c.targetedEntity);
+                        c.player.swingHand(Hand.MAIN_HAND);
+                    }
+                    return;
+                }
+                if(tick==16){
+                    if(index==502)((kr.wuxia.mixin.UseItemProbeMixin)c).wuxia$rightClick();
+                    else WuxiaClient.send(index>=503&&index<=506?16:18);
+                }
+                return;
+            }
+            if(regions){
+                if(index<410||index>=414)return;
+                tick++;
+                if(tick==8){
+                    var npc=c.world.getEntityById(Integer.parseInt(shot));
+                    if(npc==null)throw new IllegalStateException("missing elder");
+                    c.interactionManager.interactEntity(c.player,npc,Hand.MAIN_HAND);
+                }
+                if(tick==17&&c.currentScreen instanceof StallScreen)org.lwjgl.glfw.GLFW.glfwSetCursorPos(c.getWindow().getHandle(),15,15);
+                if(tick==28&&c.currentScreen instanceof StallScreen screen){
+                    var rows=screen.children().stream().filter(e->e instanceof ButtonWidget).map(e->(ButtonWidget)e).toList();
+                    var button=rows.get(camera?4:0);
+                    System.out.println("ELDER_UI "+index+" "+screen.getTitle().getString()+" "+rows.size()+" "+button.active);
+                    if(button.active)button.onPress();
+                }
+                if(tick==73&&c.currentScreen instanceof StallScreen screen)screen.close();
+                return;
+            }
+            if(alchemy){
+                if(camera||index<310||index>314)return;
+                tick++;
+                if(tick==12)c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                if(tick==46&&(index==311||index==312||index==313))WuxiaClient.send(index==313?18:16);
+                return;
             }
             if(camera||index<0||index>=100)return;
             tick++;
@@ -122,9 +258,15 @@ public final class Film implements ClientModInitializer {
                 c.player.swingHand(Hand.MAIN_HAND);
             }
             if(arm&&tick==41)WuxiaClient.send(18);
-            if(!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
+            if(index>=63&&tick==16){
+                System.out.println("RIGHT_CLICK "+index+" "+c.crosshairTarget.getType());
+                ((kr.wuxia.mixin.UseItemProbeMixin)c).wuxia$rightClick();
+            }
+            if(index<63&&!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
-        if(camera||tour)WorldRenderEvents.END.register(ctx->capture());
-        else HudRenderCallback.EVENT.register((d,t)->{d.draw();capture();});
+        if(hunt&&camera)WorldRenderEvents.END.register(ctx->{if(index==701)capture();});
+        if(hunt)HudRenderCallback.EVENT.register((d,t)->{if(MinecraftClient.getInstance().currentScreen==null){d.draw();capture();}});
+        else if(camera||tour)WorldRenderEvents.END.register(ctx->{if(regions?index<410:!alchemy||index>=310)capture();});
+        else HudRenderCallback.EVENT.register((d,t)->{if(regions?index<410:!alchemy||index>=310){d.draw();capture();}});
     }
 }

@@ -12,7 +12,54 @@ public final class MotionTrack {
     private int start,kind,chain,lastSwing=-100;
     private float previousSwing;
     private Item previousItem;
+    private boolean grounded,started;
+    private double lastY;
+    private float air,run,land,vertical,stepPhase,walking;
+    public float bob,sway;
+    private void travel(AbstractClientPlayerEntity p){
+        float dy=started?(float)(p.getY()-lastY):0;
+        boolean ground=p.isOnGround();
+        if(started&&ground&&!grounded&&vertical<-.12f)land=Math.min(1,-vertical*2.8f);
+        lastY=p.getY();started=true;grounded=ground;
+        vertical=MathHelper.clamp(dy,-.6f,.6f);
+        boolean normal=!p.isTouchingWater()&&!p.hasVehicle()&&!p.isClimbing()&&!p.getAbilities().flying&&!p.isFallFlying();
+        float speed=Math.min(1,p.limbAnimator.getSpeed());
+        walking+=(normal&&ground?speed-walking:-walking)*.4f;
+        air+=((normal&&!ground?1:0)-air)*.45f;
+        run+=((p.isSprinting()?walking:0)-run)*.4f;
+        land*=normal?.73f:0;
+        stepPhase+=walking*.62f;
+        bob=.021f*walking*MathHelper.sin(stepPhase*2)-.075f*land+.035f*air;
+        sway=.029f*walking*MathHelper.cos(stepPhase);
+    }
+    public void gait(net.minecraft.client.render.entity.model.PlayerEntityModel<?> m,AbstractClientPlayerEntity p,float stride,float amount,float time,int action){
+        if(p.hasVehicle()||p.isClimbing()||p.isTouchingWater()||p.getAbilities().flying)return;
+        float walk=Math.min(1,amount),wave=MathHelper.cos(stride*.6662f);
+        float side=wave*walk*(1-air),dip=land*.4f;
+        float crouch=p.isSneaking()?1:0;
+        float breathe=MathHelper.sin(time*.095f)*.022f*(1-walk);
+        boolean rest=action==0&&!p.isUsingItem()&&m.handSwingProgress<=0;
+        float freedom=rest?1:.32f;
+        m.body.pitch+=freedom*(.34f*run+dip+.13f*air+breathe);
+        m.body.yaw+=freedom*side*(.12f+.14f*run);
+        m.head.pitch-=freedom*(.12f*run+.38f*dip);
+        m.body.pivotY+=land*1.3f;m.head.pivotY+=land*1.3f;
+        m.rightArm.pivotY+=land*1.3f;m.leftArm.pivotY+=land*1.3f;
+        float strideKick=.22f*run+.21f*crouch;
+        m.rightLeg.pitch+=side*strideKick-air*(.65f+vertical*.72f)+dip;
+        m.leftLeg.pitch-=side*strideKick-air*(.32f-vertical*.7f)-dip;
+        m.rightLeg.roll+=.09f*air+.1f*dip;m.leftLeg.roll-=.09f*air+.1f*dip;
+        if(rest){
+            float spread=air*(.88f-vertical*.65f);
+            m.rightArm.pitch+=.58f*run-.29f*side-.36f*air+breathe;
+            m.leftArm.pitch+=.58f*run+.29f*side-.36f*air+breathe;
+            m.rightArm.roll+=spread+run*.22f+dip*.48f;
+            m.leftArm.roll-=spread+run*.22f+dip*.48f;
+            m.rightArm.pivotZ+=side*1.4f;m.leftArm.pivotZ-=side*1.4f;
+        }
+    }
     void tick(AbstractClientPlayerEntity p){
+        travel(p);
         var held=p.getMainHandStack();
         float swing=p.getHandSwingProgress(1);
         if(p.preferredHand==net.minecraft.util.Hand.OFF_HAND||Gear.form(held)==0)swing=0;
@@ -22,6 +69,7 @@ public final class MotionTrack {
         }
         previousSwing=swing;
     }
+    public boolean drawingArms;
     public float pitch,yaw,roll,twist,off,lean,step,reach,weight;
     private ItemStack prop=ItemStack.EMPTY;
     public void start(int action,int tick,int rawId){
@@ -32,21 +80,25 @@ public final class MotionTrack {
         return !prop.isEmpty() && tick>=start && tick-start<duration(kind)?prop:held;
     }
     public static int duration(int k){
-        return switch(k){case SABER->16;case READ,DRINK->18;case LEAP,STAFF,PALM->13;case SWORD->11;
+        return switch(k){case HEAVY,BACKSWING->21;case DOWNCUT->24;case UPCUT,SILK->15;case TWIN,BELL,LAUNCHER->10;case SABER->16;case READ,DRINK->18;case LEAP,STAFF,PALM->13;case SWORD->11;
             case DASH,FIST,STAR->9;case DART,PARRY->7;
-            case SPEAR,RAIN->10;case 22,23,24,25,26,27,28,29,30,SIGIL->14;case GLAIVE,EMBER->16;case SNOW,ROAR->12;case SPRING,IRON->18;default->0;};
+            case SPEAR,RAIN,PRESS->10;case 22,23,24,25,26,27,28,29,30,SIGIL->14;case GLAIVE,EMBER->16;case SNOW,ROAR->12;case SPRING,IRON->18;default->0;};
     }
     public int sample(AbstractClientPlayerEntity player,float delta,float swing){
         int weapon=Gear.form(player.getMainHandStack());
         boolean block=Gear.guarding(player);
         float age=(player.age-start)+delta;
         int len=duration(kind);
-        if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon) && (!block||kind==PARRY)){
+        if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon||(weapon==HEAVY&&(kind==BACKSWING||kind==DOWNCUT))||(kind==PRESS&&weapon==SIGIL)) && (!block||kind==PARRY)){
             pose(kind,age/len,true);
             if(kind==weapon)grip(player);
             return kind;
         }
         if(block){pose(GUARD,Math.min(1,(player.getItemUseTime()+delta)/3f),true);return GUARD;}
+        if(weapon==HEAVY&&!player.isUsingItem()){
+            if(swing>0)pose(HEAVY+chain,swing,false);else pose(HEAVY,0,false);
+            return HEAVY;
+        }
         if(weapon==0||swing<=0||player.isUsingItem())return 0;
         combo(weapon,chain,swing,Gear.tempo(player.getMainHandStack()));
         grip(player);
@@ -85,7 +137,7 @@ public final class MotionTrack {
     public void pose(int k,float t,boolean skill){
         k=switch(k){case 22->SWORD;case 23,27->EMBER;case 24,29->ROAR;case 25->RAIN;
             case 26->SNOW;case 28->PALM;case 30->SIGIL;default->k;};
-        float prep=switch(k){case SABER,GLAIVE,EMBER->.36f;case DART,STAR,RAIN->.16f;
+        float prep=switch(k){case HEAVY,BACKSWING,DOWNCUT->.33f;case SIGIL->.17f;case SABER,GLAIVE,EMBER->.36f;case DART,STAR,RAIN->.16f;
             case SPRING,IRON->.42f;default->.24f;};
         float raise=smooth(t/prep),strike=smooth((t-prep)/.24f),release=smooth((t-prep-.24f)/(.76f-prep));
         float w=raise-release,drive=strike-release,wind=raise-strike;
@@ -109,8 +161,31 @@ public final class MotionTrack {
                 roll=1.16f*wind-.85f*drive;off=1.4f*w;twist=.71f*wind-.81f*drive;reach=.42f*drive;lean=.28f*drive;}
             case STAR -> {pitch=-.92f*w;yaw=1.23f*wind-.64f*drive;roll=-1.2f*wind+.87f*drive;
                 off=.52f*w;twist=-.49f*wind+.58f*drive;reach=.6f*drive;}
-            case SIGIL -> {pitch=-1.98f*wind-1.35f*drive;yaw=.72f*wind+.12f*drive;roll=.86f*wind-.5f*drive;
-                twist=.27f*wind-.22f*drive;off=1.44f*w;reach=.52f*drive;}
+            case PRESS -> {pitch=-.77f*wind-1.48f*drive;yaw=.58f*wind-.13f*drive;roll=-.38f*wind+.07f*drive;
+                twist=.27f*wind-.3f*drive;off=1.12f*w;reach=.83f*drive-.12f*wind;lean=.24f*drive;step=.24f*drive;}
+            case HEAVY,BACKSWING,DOWNCUT -> {
+                float direction=k==BACKSWING?-1:1;
+                pitch=-1.02f-.24f*wind+.08f*drive;
+                yaw=-.62f+direction*(.58f*wind-.62f*drive);
+                roll=.05f+direction*(.26f*wind-.18f*drive);
+                twist=direction*(.64f*wind-.65f*drive);step=.46f*drive-.24f*wind;
+                if(k==DOWNCUT){pitch=-1.02f-1.34f*wind+.7f*drive;yaw=-.5f;roll=.09f;twist=.22f*wind-.27f*drive;}
+                reach=.34f*drive;lean=.34f*drive-.12f*wind;off=1.43f;weight=1;
+                return;
+            }
+            case SIGIL -> {pitch=-1.02f*wind-1.23f*drive;yaw=1.16f*wind-1.17f*drive;roll=.94f*wind-.82f*drive;
+                twist=.58f*wind-.61f*drive;off=.85f*w;reach=.63f*drive;step=.36f*drive;lean=.21f*drive;}
+            case UPCUT -> {
+                float hold=smooth((t-.5f)/.2f)*w;
+                pitch=-.27f*wind-2.24f*drive+1.08f*hold;yaw=.62f*wind-.79f*drive;
+                roll=.83f*wind-.61f*drive;twist=.48f*wind-.61f*drive;lean=.25f*wind;off=1.13f*w;
+            }
+            case SILK -> {pitch=-1.29f*w+.34f*MathHelper.sin(t*12)*w;yaw=1.28f*wind-1.43f*drive;
+                roll=MathHelper.sin(t*10)*w;twist=.47f*wind-.64f*drive;reach=.28f*w;off=.4f*w;}
+            case TWIN -> {pitch=-1.52f*w;yaw=.85f*wind-1.13f*drive;off=1.1f*w;roll=.91f*wind-.88f*drive;
+                twist=.56f*wind-.52f*drive;reach=.44f*drive;}
+            case BELL -> {pitch=-1.92f*wind-.91f*drive;roll=.53f*wind-.71f*drive;twist=-.25f*drive;off=.99f*w;}
+            case LAUNCHER -> {pitch=-1.29f*w;yaw=-.43f*wind;roll=.56f*w;off=1.2f*w;reach=.7f*drive;twist=-.32f*w;}
             case SNOW -> {pitch=-1.9f*wind-.83f*drive;yaw=-1.25f*wind+1.45f*drive;roll=.88f*wind-1.14f*drive;
                 twist=.65f*wind-.81f*drive;off=.69f*w;reach=.42f*drive;step=.54f*drive;}
             case EMBER -> {pitch=-1.3f*w;yaw=1.38f*wind-1.51f*drive;roll=-1.25f*wind+1.43f*drive;

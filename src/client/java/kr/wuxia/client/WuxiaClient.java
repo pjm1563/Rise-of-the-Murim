@@ -22,6 +22,8 @@ import org.lwjgl.glfw.GLFW;
 public final class WuxiaClient implements ClientModInitializer {
     static KeyBinding dash,map,rest,heal,qi,cycle,settings,training,quick,palm,first,second,weapon;
     static Wire.Hud snapshot;
+    static final Wire.Ledger EMPTY=new Wire.Ledger(0,0,0,"",0);
+    static Wire.Ledger ledger=EMPTY;
     static byte[] grades=new byte[Manual.COUNT];
     static int cooldown,move,elapsed;
     static boolean jumped;
@@ -41,6 +43,13 @@ public final class WuxiaClient implements ClientModInitializer {
         Ink.frame(d,x,8,156,91);
         d.drawTextWithShadow(font,TrainingScreen.RANK[Profile.rank(v.xp())]+"  ·  "+Wuxia.SECTS[v.sect()],x+10,15,Ink.GOLD);
         if((v.flags()&1)!=0)d.drawTextWithShadow(font,"운기",x+120,15,Ink.JADE);
+        var job=Journal.Job.byId(ledger.active());
+        if(job!=null){
+            Ink.frame(d,x,102,156,23);
+            String progress=ledger.count()>=job.target?"보상 수령":ledger.count()+"/"+job.target;
+            d.drawTextWithShadow(font,job.title,x+10,110,Ink.GOLD);
+            d.drawTextWithShadow(font,progress,x+146-font.getWidth(progress),110,Ink.JADE);
+        }
         gauge(d,c,x,29,"체력",(int)Math.ceil(p.getHealth()),(int)Math.ceil(p.getMaxHealth()),0xffdb6356);
         gauge(d,c,x,41,"내공",v.qi(),v.max(),0xff53c2a6);
         gauge(d,c,x,53,"영력",v.spirit(),v.spiritMax(),0xffa191e6);
@@ -58,7 +67,8 @@ public final class WuxiaClient implements ClientModInitializer {
         d.drawTextWithShadow(c.textRenderer,amount,x+146-c.textRenderer.getWidth(amount),y,Ink.PAPER);
     }
     @Override public void onInitializeClient(){
-        HitboxView.register();
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Ledger.ID,(v,c)->ledger=v);
+        HitboxView.register();RefiningTooltip.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });
@@ -84,7 +94,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p)
                 ((MotionTrack.Owner)p).wuxia$track().start(m.kind(),p.age,m.prop());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
+        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;ledger=EMPTY;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(c.player==null||c.world==null)return;
             if(cooldown>0||move>0){cooldown=Math.max(0,cooldown-1);move=Math.max(0,move-1);
@@ -116,26 +126,49 @@ public final class WuxiaClient implements ClientModInitializer {
             var c=MinecraftClient.getInstance();
             if(c.player==null||snapshot==null||c.options.hudHidden||c.currentScreen!=null)return;
             if(c.player.isSpectator())return;
-            hud(draw,c,!Options.hideMap&&Options.left?draw.getScaledWindowWidth()-164:8);
-            int r=Options.radius;
-            if(!Options.hideMap)atlas.draw(draw,c,Options.left?r+10:draw.getScaledWindowWidth()-r-10,r+11,r,4);
+            int space=0;
+            for(var effect:c.player.getStatusEffects()){
+                if(effect.shouldShowIcon())space=Math.max(space,effect.getEffectType().value().isBeneficial()?20:46);
+            }
+            if(space>0&&c.isDemo())space+=15;
+            boolean right=!Options.hideMap&&Options.left;
+            draw.getMatrices().push();
+            if(right)draw.getMatrices().translate(0,space,0);
+            hud(draw,c,right?draw.getScaledWindowWidth()-164:8);
+            draw.getMatrices().pop();
+            if(!Options.hideMap){
+                int top=11+(Options.left?0:space);
+                int r=Math.min(Options.radius,Math.max(16,(draw.getScaledWindowHeight()-top-44)/2));
+                atlas.draw(draw,c,Options.left?r+10:draw.getScaledWindowWidth()-r-10,r+top,r,4);
+            }
         });
         Actors.FRIENDS.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Friend>(c,k)));
-        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Enemy>(c,k)));
+        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->k.equals("black_water_serpent")?new SerpentRenderer(c):new Human<Actors.Enemy>(c,k)));
         Clothes.register();
     }
     static class Human<T extends net.minecraft.entity.mob.MobEntity> extends MobEntityRenderer<T,BipedEntityModel<T>> {
         final Identifier skin;
         Human(net.minecraft.client.render.entity.EntityRendererFactory.Context c,String key){
-            super(c,new BipedEntityModel<>(c.getPart(EntityModelLayers.ZOMBIE)),.45f);
+            super(c,new BipedEntityModel<T>(c.getPart(EntityModelLayers.ZOMBIE)){
+                @Override public void setAngles(T e,float limb,float speed,float age,float head,float pitch){
+                    super.setAngles(e,limb,speed,age,head,pitch);
+                    if(e.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))){
+                        float beat=(float)Math.sin((e.getWorld().getTime()%100+age-e.age)*Math.PI/50);
+                        rightArm.pitch=-1.24f-beat*.6f;rightArm.yaw=-.25f+beat*.72f;
+                        leftArm.pitch=-.82f+beat*.45f;leftArm.roll=-.84f;
+                        body.yaw=beat*.23f;
+                    }
+                }
+            },.45f);
+            addFeature(new net.minecraft.client.render.entity.feature.HeldItemFeatureRenderer<>(this,c.getHeldItemRenderer()));
             skin=Wuxia.id("textures/entity/"+key+".png");
         }
-        @Override public Identifier getTexture(T entity){return skin;}
+        @Override public Identifier getTexture(T entity){return entity.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))?Wuxia.id("textures/entity/ice_disciple.png"):skin;}
     }
     static final class Choose extends Screen {
         Choose(){super(Text.literal("첫 무공을 선택하세요"));}
         @Override protected void init(){
-            String[] names={"검법  ·  화산파 / 북해빙궁","도법  ·  마교 / 풍운도문","권법  ·  소림사 / 개방","암기  ·  당가 / 오독교","부적술  ·  무당파"};
+            String[] names={"검법 · 화산 / 북해 / 벽력 / 모용","도법  ·  마교 / 풍운도문","권법  ·  소림사 / 개방","암기 · 당가 / 오독교 / 천음사","부적술  ·  무당파"};
             for(int i=0;i<5;i++){
                 int n=i+1;
                 addDrawableChild(new Ink.Button(width/2-94,height/2-58+24*i,188,20,names[i],()->{send(n==5?19:n);close();}));

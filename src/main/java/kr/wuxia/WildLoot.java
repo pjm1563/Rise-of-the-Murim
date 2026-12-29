@@ -49,9 +49,9 @@ final class WildLoot {
         }
         total=java.util.Arrays.stream(WEIGHTS).sum();
     }
-    private static LootPool.Builder manuals(){
+    private static LootPool.Builder manuals(java.util.List<String> pages){
         var pool=bonus(total/100000000f);
-        for(int g=0;g<5;g++)if(WEIGHTS[g]>0)for(String key:PAGES)
+        for(int g=0;g<5;g++)if(WEIGHTS[g]>0)for(String key:pages)
             pool.with(ItemEntry.builder(Gear.item(key)).weight(WEIGHTS[g])
                 .apply(SetComponentsLootFunction.builder(Manual.DATA,new Manual(Manual.number(key),g))));
         return pool;
@@ -61,8 +61,15 @@ final class WildLoot {
         LootTableEvents.MODIFY.register((key,builder,source,registries)->{
             var id=key.getValue();
             if(!source.isBuiltin())return;
+            if(id.getNamespace().equals("wuxia_rpg")){
+                var region=Region.chest(id.getPath());
+                if(region!=null){
+                    if(total>0)builder.pool(manuals(region.books));
+                    return;
+                }
+            }
             if(id.getNamespace().equals("wuxia_rpg")&&id.getPath().startsWith("entities/")){
-                if(total>0)builder.pool(manuals());
+                if(total>0)builder.pool(manuals(java.util.List.of(PAGES)));
                 return;
             }
             if(!id.getNamespace().equals("minecraft")||!id.getPath().startsWith("chests/"))return;
@@ -74,7 +81,7 @@ final class WildLoot {
                 .with(ItemEntry.builder(Gear.item("dragon_blood_pill")).weight(2))
                 .with(ItemEntry.builder(Gear.item("immortal_pill")).weight(1))
                 .with(ItemEntry.builder(Gear.item("immortal_elixir")).weight(1)));
-            if(total>0)builder.pool(manuals());
+            if(total>0)builder.pool(manuals(java.util.List.of(PAGES)));
             builder.pool(bonus(.4f).with(ItemEntry.builder(Gear.item("copper_coin"))
                 .apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(2,6)))));
         });

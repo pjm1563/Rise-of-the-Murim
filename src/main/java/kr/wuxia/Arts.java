@@ -50,8 +50,18 @@ public final class Arts {
     private static final Gear.Spec WHEEL=new Gear.Spec(2,0,0,.08,1.6,0,0,0,0,0,10,false,false);
     private static final Gear.Spec SOUND=new Gear.Spec(3,0,0,.05,1.5,0,0,0,0,0,7,false,false);
     private static final Art FAN=new Art("whirlwind_manual","비화표륜","수리검 세 갈래 · 회전 잔상",4,12,32,STAR);
-    public static Art get(int id){return id==35?FAN:id>=8&&id<=33?LIST[id-8]:null;}
+    private static final Art[] SPECIAL={
+        new Art("flash_step_manual","벽력섬공","돌진 후 전방 폭발 · 화상",1,22,84,DASH),
+        new Art("spark_heart_manual","벽력심법","불붙은 적에게 피해 +3",1,0,0,0),
+        new Art("water_will_manual","유수검의","빙결 참격 · 1.5초 반격",1,20,84,SNOW),
+        new Art("tide_heart_manual","유수심법","반격 성공 시 내공 +8",1,0,0,0),
+        new Art("heaven_roar_manual","천음사자후","전방 음파 · 2초 기절",4,21,100,ROAR),
+        new Art("chant_heart_manual","범음심법","초당 내공 회복 +2",4,0,0,0)
+    };
+    public static int secret(int sect){return sect>=10?36+2*(sect-10):14+sect*2;}
+    public static Art get(int id){return id>=36&&id<42?SPECIAL[id-36]:id==35?FAN:id>=8&&id<=33?LIST[id-8]:null;}
     static int bookId(String key){
+        for(int i=0;i<SPECIAL.length;i++)if(SPECIAL[i].item.equals(key))return i+36;
         if(key.equals(FAN.item))return 35;
         for(int i=0;i<LIST.length;i++)if(LIST[i].item.equals(key))return i+8;
         return 0;
@@ -61,8 +71,8 @@ public final class Arts {
         Art a=get(id);
         return a!=null&&school>=1&&school<=5&&(a.school==0||a.school==school);
     }
-    public static int sect(int id){return id<16||id>33?0:(id-14)/2;}
-    public static boolean passive(int id){return id==8||id==9||(id>=16&&id<=33&&(id&1)==1);}
+    public static int sect(int id){return id>=36&&id<42?10+(id-36)/2:id<16||id>33?0:(id-14)/2;}
+    public static boolean passive(int id){return id==8||id==9||id>=37&&id<42&&(id&1)==1||(id>=16&&id<=33&&(id&1)==1);}
     public static int foundation(int school){return school==5?34:school;}
     public static boolean unlocked(int id,int school,int membership,long books){
         return matches(id,school)&&(sect(id)==0||membership==sect(id))&&(books&(1L<<id))!=0&&(get(id).school==0||(books&(1L<<foundation(school)))!=0);
@@ -81,6 +91,23 @@ public final class Arts {
             if(!p.getMainHandStack().isOf(Gear.item("shuriken"))){msg(p,"§e수리검을 드세요.");return;}
             Gear weapon=(Gear)p.getMainHandStack().getItem();
             if(!Technique.fan.launch(p,weapon.spec,Manual.power(d,id,8)))return;
+        }else if(id>=36){
+            var w=(Gear)p.getMainHandStack().getItem();
+            if(id==36){
+                var dir=Vec3d.fromPolar(0,p.getYaw());
+                var pos=p.getPos();
+                for(int i=1;i<=16;i++){
+                    var step=dir.multiply(.25*i);
+                    var box=p.getBoundingBox().offset(step);
+                    if(!p.getWorld().getOtherEntities(p,box.expand(.5),e->e instanceof LivingEntity).isEmpty()||!p.getWorld().isSpaceEmpty(p,box)||!p.getWorld().getWorldBorder().contains(box))break;
+                    pos=p.getPos().add(step);
+                    if((i&3)==1)MurimEffectManager.spawn(TRAIL_FLASH,p.getWorld(),pos.add(0,.7,0),p.getYaw(),0,1.65);
+                }
+                if(!pos.equals(p.getPos()))p.requestTeleport(pos.x,pos.y,pos.z);
+            }
+            if(id==38)s.counterEnd=clock(p)+30;
+            var move=id==36?Technique.flash:id==38?Technique.river:Technique.sonic;
+            move.launch(p,w.spec,Manual.power(d,id,id==36?14:id==38?10:9));
         }else if(id>=16){
             int i=sect(id)-1;
             Gear weapon=(Gear)p.getMainHandStack().getItem();
@@ -121,11 +148,21 @@ public final class Arts {
         };
         var origin=a.cue==SNOW||a.cue==RAIN?p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.6)):p.getPos();
         double size=switch(a.cue){case SNOW->2.7;case EMBER->8;case ROAR->10;case RAIN->1.2;default->2.2;};
-        MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
+        if(id<36)MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
         Manual.aura(p,d.grade(id));
         Wire.cue(p,a.cue);
         s.sound.play(p,p.getPos(),a.school==0?ModSounds.JADE:a.cue==ROAR?ModSounds.HIT:ModSounds.CUT,
             a.cue==ROAR?.65f:a.cue==RAIN?1.45f:1f);
+    }
+    static boolean counter(ServerPlayerEntity p,net.minecraft.entity.Entity attacker){
+        var s=Wuxia.get(p);
+        if(s.counterEnd<=clock(p)||!(attacker instanceof HostileEntity e)||p.squaredDistanceTo(e)>25||
+                !p.canSee(e)||!(p.getMainHandStack().getItem() instanceof Gear g)||g.spec==null||g.spec.type()!=1)return false;
+        s.counterEnd=0;
+        Technique.river.strike(p,e,g.spec,Manual.power(s.data,38,13));
+        if(s.data.passive()==39)s.data.energy(s.data.qi+8);
+        MurimEffectManager.spawn(SLASH_RIVER,p.getWorld(),e.getBoundingBox().getCenter(),p.getYaw(),-15,2.2);
+        Wire.cue(p,SNOW);return true;
     }
     private static void sweep(ServerPlayerEntity p,int cue,int id){
         Gear.Spec spec=cue==SNOW?ARC:cue==EMBER?WHEEL:SOUND;

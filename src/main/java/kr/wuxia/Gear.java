@@ -28,6 +28,8 @@ public final class Gear extends Item {
     record Spec(int type,double damage,double speed,double chance,double mult,double movement,double hp,
                 double armor,int cost,int cool,float power,boolean wood,boolean cold){}
     static final Map<String,Item> ALL=new LinkedHashMap<>();
+    private static final java.util.Map<Spec,String> KEYS=new java.util.IdentityHashMap<>();
+    static String weaponKey(Spec spec){return KEYS.get(spec);}
     final String key,kind;
     final Spec spec;
     final Technique technique;
@@ -41,9 +43,19 @@ public final class Gear extends Item {
     }
     static Spec weapon(String k,String kind){
         return switch(k){
+            case "black_iron_greatsword" -> new Spec(1,11,.88,.08,1.85,0,6,2,20,78,15,false,false);
+            case "sundering_sword" -> new Spec(1,10,1.05,.11,1.8,0,4,1,18,63,12,false,false);
+            case "glacier_dragon_sword" -> new Spec(1,8,1.72,.16,1.75,.04,0,0,14,46,9,false,true);
+            case "brahma_bell" -> new Spec(4,4,1.5,.08,1.6,0,0,1,14,52,7,false,false);
+            case "venom_dagger" -> new Spec(4,6,1.95,.17,1.65,.04,0,0,9,30,7,false,false);
+            case "shadow_dart" -> new Spec(4,4,2.2,.17,1.7,.06,0,0,9,22,6,false,false);
+            case "soul_launcher" -> new Spec(4,3,2.35,.12,1.65,.04,0,0,11,27,5,false,false);
+            case "crescent_saber" -> new Spec(2,8,1.52,.13,1.85,.03,2,0,14,54,10,false,false);
+            case "flowing_sword" -> new Spec(1,7,1.94,.13,1.65,.07,0,0,12,43,8,false,false);
+            case "twin_swords" -> new Spec(1,6,2.22,.21,1.75,.06,0,0,12,30,7,false,false);
             case "dagger" -> new Spec(4,6,1.85,.13,1.65,.03,0,0,11,24,9,false,false);
             case "shuriken" -> new Spec(4,3,2.5,.12,1.6,.07,0,0,4,10,4,false,false);
-            case "fire_talisman","ice_talisman","lightning_talisman","binding_talisman","detonation_talisman","healing_talisman" -> TalismanType.byKey(k).spec();
+            case "formation_talisman","thunderstrike_talisman","fire_talisman","ice_talisman","lightning_talisman","binding_talisman","detonation_talisman","healing_talisman" -> TalismanType.byKey(k).spec();
             case "thunder_talisman" -> new Spec(5,3,1.7,.1,1.55,0,0,0,10,36,7,false,false);
             case "ward_talisman" -> new Spec(5,3.5,1.6,.08,1.5,0,0,1,14,80,6,false,false);
             case "moonfall_sword" -> new Spec(1,7,1.75,.14,1.7,.04,0,0,13,46,6.5f,false,true);
@@ -85,6 +97,7 @@ public final class Gear extends Item {
     }
     Gear(String k,String kind,Spec spec){
         super(kind.equals("manual")?settings(spec,k).component(Manual.DATA,new Manual(Manual.number(k),0)):settings(spec,k));key=k;this.kind=kind;this.spec=spec;
+        if(spec!=null)KEYS.put(spec,k);
         technique=spec==null?null:Technique.valueOf(k);
     }
     public static int style(ItemStack stack){
@@ -93,6 +106,12 @@ public final class Gear extends Item {
     }
     public static int form(ItemStack stack){
         if(!(stack.getItem() instanceof Gear g))return 0;
+        if(g.key.equals("black_iron_greatsword")||g.key.equals("sundering_sword"))return Wire.Motion.HEAVY;
+        if(g.key.equals("crescent_saber"))return Wire.Motion.UPCUT;
+        if(g.key.equals("flowing_sword"))return Wire.Motion.SILK;
+        if(g.key.equals("twin_swords"))return Wire.Motion.TWIN;
+        if(g.key.equals("brahma_bell"))return Wire.Motion.BELL;
+        if(g.key.equals("soul_launcher"))return Wire.Motion.LAUNCHER;
         if(g.key.endsWith("_spear"))return Wire.Motion.SPEAR;
         if(g.key.endsWith("_glaive"))return Wire.Motion.GLAIVE;
         if(g.key.equals("lotus_dart")||g.key.equals("plum_shuriken")||g.key.equals("shuriken"))return Wire.Motion.STAR;
@@ -104,7 +123,7 @@ public final class Gear extends Item {
         return switch(g.technique){
             case dagger->-.39f;
             case shuriken->.42f;
-            case fire_talisman,ice_talisman,lightning_talisman,binding_talisman,detonation_talisman,healing_talisman->(TalismanType.byKey(g.key).ordinal()-2.5f)*.13f;
+            case formation_talisman,thunderstrike_talisman,fire_talisman,ice_talisman,lightning_talisman,binding_talisman,detonation_talisman,healing_talisman->(TalismanType.byKey(g.key).ordinal()-2.5f)*.13f;
             case wooden_sword,traveler_staff,flying_dart,iron_knuckle->0;
             case plum_blossom_sword,lotus_dart,vajra_knuckle,blood_demon_saber->.32f;
             case xuanming_sword,heaven_net_needle,ice_soul_knuckle,black_moon_saber->-.31f;
@@ -185,10 +204,18 @@ public final class Gear extends Item {
                 (n==15?"저항 지속 시간":n==14?"회복량":"위력")+" +"+Manual.bonus(manual.grade())+"%";
             lines.add(Text.literal("§e"+tip));
         }
-        if(!kind.equals("material"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
+        var raw=Elixir.input(stack);
+        if(raw!=null)lines.add(Text.literal("§6화로 · 용광로  "+raw.ticks+"틱 ("+(raw.ticks/20)+"초)"));
+        if(form(stack)==Wire.Motion.HEAVY)lines.add(Text.literal("§6보조 손을 비우면 양손으로 잡습니다."));
+        if(!kind.equals("material")||key.equals("black_water_fang"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
+        if(technique!=null&&technique.effect==Technique.Effect.SEAL)
+            lines.add(Text.literal("§aY 또는 허공 우클릭 · 투척   §6대상·블록 우클릭 · 부착"));
         if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
+    }
+    @Override public boolean hasGlint(ItemStack stack){
+        return key.equals("black_water_fang")||key.equals("poison_skill_slab")||key.equals("tang_medal")||super.hasGlint(stack);
     }
     @Override public TypedActionResult<ItemStack> use(World w,PlayerEntity user,Hand hand){
         var stack=user.getStackInHand(hand);
@@ -253,14 +280,22 @@ public final class Gear extends Item {
         d.markDirty();s.dirty=true;msg(p,"§6체질 다섯 개 중 둘을 선택하세요.");
     }
     void consume(ServerPlayerEntity p,ItemStack stack){
+        if(Elixir.input(stack)!=null){msg(p,"§e미정련 영단은 화로나 용광로에서 정련하세요.");return;}
         if(key.equals("constitution_ticket")){drawTraits(p);return;}
         var s=get(p);var d=s.data;long now=clock(p);
         if(key.equals("selection_book")){Social.guide(p);return;}
         if(key.equals("sect_compass")){if(d.school>0)Hint.request(p,d.school==5?9:d.school+(p.isSneaking()?4:0));return;}
         if(d.school==0){msg(p,"§e먼저 /wuxia guide 로 계열을 선택하세요.");return;}
+        var pill=Elixir.find(key);
+        if(pill!=null){pill.take(p,stack);return;}
         if(kind.equals("manual")){
             if(!Manual.learn(p,this,stack))return;
         }else switch(key){
+            case "poison_skill_slab"->{
+                if(d.school!=4){msg(p,"§e암기 계열 전용 석판입니다.");return;}
+                give(p,"jade_rain_manual");
+            }
+            case "tang_medal"->{d.contribution+=5;msg(p,"§6사천당가 공훈 · 공헌도 +5");}
             case "encounter_scroll"->{
                 if(!Combat.ready(p,s,d.scrollEnd,0)||!Hint.request(p,0))return;
                 d.scrollEnd=now+200;
@@ -300,8 +335,8 @@ public final class Gear extends Item {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1.2f);
     }
     static void restore(ServerPlayerEntity p,Profile d){
-        adjust(p,GENERIC_MAX_HEALTH,"elixir",4*d.pills+2*d.rank()+(d.has(3)?4:0));
-        adjust(p,GENERIC_ATTACK_DAMAGE,"blood",d.herbs);
+        adjust(p,GENERIC_MAX_HEALTH,"elixir",4*d.pills+2*d.marrow+2*d.rank()+(d.has(3)?4:0));
+        adjust(p,GENERIC_ATTACK_DAMAGE,"blood",d.herbs+d.marrow);
     }
     static void adjust(ServerPlayerEntity p,RegistryEntry<EntityAttribute> attr,String key,int amount){
         var a=p.getAttributeInstance(attr);var id=id(key);
@@ -315,6 +350,12 @@ public final class Gear extends Item {
         if(attacker instanceof ServerPlayerEntity p && spec!=null){
             if(spec.type()<=2)MurimEffectManager.spawn(technique.fx,p.getWorld(),p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.5)),p.getYaw(),p.getPitch(),1.35);
             var s=get(p);
+            if(form(stack)==Wire.Motion.HEAVY){
+                if(clock(p)-s.lastHeavy>42)s.heavyBeat=0;
+                s.lastHeavy=clock(p);
+                Wire.cue(p,Wire.Motion.HEAVY+s.heavyBeat);
+                s.heavyBeat=(s.heavyBeat+1)%3;
+            }
             if(spec.type==3){
                 if(clock(p)-s.lastCombo>40)s.combo=0;
                 s.lastCombo=clock(p);

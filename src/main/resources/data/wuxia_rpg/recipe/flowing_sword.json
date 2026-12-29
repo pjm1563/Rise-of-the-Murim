@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"equipment","key":{"I":{"item":"minecraft:iron_ingot"},"Q":{"item":"minecraft:amethyst_shard"},"S":{"item":"minecraft:stick"},"W":{"item":"wuxia_rpg:white_jade"}},"pattern":["  Q"," IW","WS "],"result":{"id":"wuxia_rpg:flowing_sword","count":1}}
