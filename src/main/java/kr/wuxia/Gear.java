@@ -224,7 +224,8 @@ public final class Gear extends Item {
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
         if(technique!=null&&technique.effect==Technique.Effect.SEAL)
             lines.add(Text.literal("§aY 또는 허공 우클릭 · 투척   §6대상·블록 우클릭 · 부착"));
-        if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
+        if(spec!=null&&Grip.of(stack)!=Grip.STAR&&Grip.of(stack)!=Grip.TALISMAN)
+            lines.add(Text.literal("§7"+(Grip.of(stack)==Grip.FAN||Grip.of(stack)==Grip.DAGGER?"잠행 + ":"")+"우클릭 유지 · 전방 방어 (처음 5틱 패링)"));
     }
     @Override public boolean hasGlint(ItemStack stack){
         return key.equals("black_water_fang")||key.equals("poison_skill_slab")||key.equals("tang_medal")||super.hasGlint(stack);

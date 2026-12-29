@@ -24,10 +24,13 @@ final class Combat {
         double dot=dx*front.x+dz*front.z;
         if(dot<=0 || dot*dot<.25*(dx*dx+dz*dz))return false;
         int cost=s.data.passive()==21?3:6;
+        boolean parry=p.getItemUseTime()<=5;
+        if(!parry)Grip.spend(p,amount>=6&&Grip.of(p.getMainHandStack())==Grip.FAN?2:1,false);
+        else if(src.getAttacker() instanceof Staggered enemy)enemy.wuxia$stun(12);
         s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
         MurimEffectManager.spawn(SLASH_SPARK,p.getWorld(),p.getEyePos().add(front.multiply(.7)),p.getYaw(),0,1);
         s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
-        Wire.cue(p,Wire.Motion.PARRY);msg(p,"§b✦ 막기 · 내공 −"+cost);return true;
+        Wire.cue(p,Wire.Motion.PARRY);msg(p,(parry?"§6✦ 튕겨내기":"§b✦ 막기")+" · 내공 −"+cost);return true;
     }
     static boolean ready(ServerPlayerEntity p,Session s,long end,int cost){
         long left=end-clock(p);

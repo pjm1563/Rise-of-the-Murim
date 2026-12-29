@@ -97,6 +97,11 @@ public final class MotionTrack {
     public int sample(AbstractClientPlayerEntity player,float delta,float swing){
         int weapon=Gear.form(player.getMainHandStack());
         boolean block=Gear.guarding(player);
+        float actionTime=player.age-attack+delta;
+        if(actionTime>=0&&actionTime<11&&weapon!=0&&!block){
+            combo(weapon,beat,actionTime/11f,Gear.tempo(player.getMainHandStack()));
+            return weapon;
+        }
         float age=(player.age-start)+delta;
         int len=duration(kind);
         if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon||(weapon==HEAVY&&(kind==BACKSWING||kind==DOWNCUT))||(kind==PRESS&&weapon==SIGIL)) && (!block||kind==PARRY)){
