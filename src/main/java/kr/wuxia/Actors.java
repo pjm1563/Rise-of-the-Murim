@@ -38,14 +38,17 @@ public final class Actors {
         enemy("bandit_warrior",24,4,.25,8,3);enemy("demonic_footman",36,6,.29,6,2);
         enemy("rogue_assassin",28,5,.28,5,2);enemy("tomb_guardian",45,7,.19,0,1);
         enemy("black_water_serpent",260,10,.28,0,1);
+        enemy("scarlet_regent",310,9,.26,0,1);enemy("frost_warden",360,10,.22,0,1);
         enemy("frost_beast",32,5,.31,6,3);enemy("boss_demonic_leader",250,10,.26,0,1);
     }
     static void enemy(String k,int hp,int atk,double speed,int weight,int group){
-        EntityType<Enemy> type=EntityType.Builder.<Enemy>create(Enemy::new,SpawnGroup.MONSTER).dimensions(k.equals("black_water_serpent")?2.45f:.65f,k.equals("black_water_serpent")?2.5f:1.95f)
+        boolean champion=k.equals("scarlet_regent")||k.equals("frost_warden");
+        EntityType<Enemy> type=EntityType.Builder.<Enemy>create(Enemy::new,SpawnGroup.MONSTER).dimensions(k.equals("black_water_serpent")?2.45f:champion?1.28f:.65f,k.equals("black_water_serpent")?2.5f:champion?3.15f:1.95f)
             .maxTrackingRange(8).build();
         ENEMIES.put(k,Registry.register(Registries.ENTITY_TYPE,id(k),type));
         var a=HostileEntity.createHostileAttributes().add(GENERIC_MAX_HEALTH,hp).add(GENERIC_ATTACK_DAMAGE,atk)
             .add(GENERIC_MOVEMENT_SPEED,speed).add(GENERIC_FOLLOW_RANGE,28);
+        if(champion)a.add(GENERIC_ARMOR,k.equals("scarlet_regent")?7:10).add(GENERIC_KNOCKBACK_RESISTANCE,.85);
         if(k.equals("black_water_serpent"))a.add(GENERIC_ARMOR,6).add(GENERIC_KNOCKBACK_RESISTANCE,.65);
         if(k.equals("tomb_guardian"))a.add(GENERIC_ARMOR,10).add(GENERIC_KNOCKBACK_RESISTANCE,.85);
         FabricDefaultAttributeRegistry.register(type,a);
@@ -104,11 +107,23 @@ public final class Actors {
         }
     }
     public static final class Enemy extends HostileEntity {
+        private static final net.minecraft.entity.data.TrackedData<Integer> POSE=net.minecraft.entity.data.DataTracker.registerData(Enemy.class,net.minecraft.entity.data.TrackedDataHandlerRegistry.INTEGER);
+        private Champion duel;
+        @Override protected void initDataTracker(net.minecraft.entity.data.DataTracker.Builder b){
+            super.initDataTracker(b);b.add(POSE,0);
+        }
+        public int posture(){return dataTracker.get(POSE)&7;}
+        public float poseAge(float delta){return Math.max(0,((int)getWorld().getTime()-(dataTracker.get(POSE)>>>3)&0x1fffffff)+delta);}
+        void pose(int value){dataTracker.set(POSE,((int)getWorld().getTime()<<3)|value);}
+        public boolean frost(){return is("frost_warden");}
+        boolean champion(){return frost()||is("scarlet_regent");}
         private ServerBossBar bar;
         private Map<UUID,Integer> fighters;
         boolean recent(ServerPlayerEntity p){return fighters!=null&&age-fighters.getOrDefault(p.getUuid(),-1000)<=600;}
         @Override public boolean damage(DamageSource source,float amount){
+            if(duel!=null&&duel.blocks(source))amount*=.22f;
             boolean ok=super.damage(source,amount);
+            if(ok&&amount>0&&duel!=null&&source.getAttacker() instanceof ServerPlayerEntity p)duel.hit(p);
             if(ok&&amount>0&&is("black_water_serpent")&&source.getAttacker() instanceof ServerPlayerEntity p){
                 if(fighters==null)fighters=new HashMap<>();
                 fighters.values().removeIf(t->age-t>600);
@@ -121,12 +136,14 @@ public final class Actors {
         private final SoundHelper sounds=new SoundHelper();
         public Enemy(EntityType<? extends Enemy> type,World w){
             super(type,w);
-            if(boss())bar=new ServerBossBar(getName(),is("black_water_serpent")?BossBar.Color.GREEN:BossBar.Color.RED,BossBar.Style.NOTCHED_10);
+            if(champion()){duel=new Champion(this);setPersistent();}
+            if(boss())bar=new ServerBossBar(getName(),frost()?BossBar.Color.BLUE:is("black_water_serpent")?BossBar.Color.GREEN:BossBar.Color.RED,BossBar.Style.NOTCHED_10);
         }
         boolean is(String key){return getType()==ENEMIES.get(key);}
-        boolean boss(){return is("boss_demonic_leader")||is("black_water_serpent");}
+        boolean boss(){return champion()||is("boss_demonic_leader")||is("black_water_serpent");}
         @Override protected void initGoals(){
             goalSelector.add(1,new SwimGoal(this));
+            if(champion())return;
             goalSelector.add(2,new MeleeAttackGoal(this,1.08,false));
             goalSelector.add(5,new WanderAroundFarGoal(this,.75));
             targetSelector.add(1,new ActiveTargetGoal<>(this,PlayerEntity.class,true));
@@ -149,6 +166,7 @@ public final class Actors {
             if(!(getWorld() instanceof ServerWorld w)||!isAlive())return;
             if(bar!=null&&(age&3)==0)bar.setPercent(MathHelper.clamp(getHealth()/getMaxHealth(),0,1));
             if(((Staggered)(Object)this).wuxia$stunned())return;
+            if(duel!=null){if(!isAiDisabled())duel.tick(w);return;}
             if(is("black_water_serpent")&&age%14==0&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304))
                 MurimEffectManager.spawn(SKILL_MIASMA,w,getPos().add(0,1.15,0),getYaw(),0,2.7);
             if(is("black_water_serpent")&&!phase&&getHealth()<=getMaxHealth()*.5f){

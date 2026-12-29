@@ -42,7 +42,8 @@ public final class Field implements ModInitializer {
     private ServerPlayerEntity actor,viewer;
     private int y;
     private long warmup;
-    private static void look(ServerPlayerEntity p,Vec3d eye,Vec3d focus){
+    ServerPlayerEntity viewer(){return viewer;}
+    static void look(ServerPlayerEntity p,Vec3d eye,Vec3d focus){
         var d=focus.subtract(eye);
         float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z)),pitch=(float)Math.toDegrees(Math.atan2(-d.y,d.horizontalLength()));
         p.teleport(p.getServerWorld(),eye.x,eye.y-1.62,eye.z,yaw,pitch);

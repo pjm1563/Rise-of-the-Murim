@@ -1020,7 +1020,7 @@ public class Checks implements FabricGameTest {
         }
         for(var type:Actors.ENEMIES.values()){
             var mob=type.create(w);ctx.assertTrue(mob!=null&&mob.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE)>0,"enemy");
-            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==(mob.is("black_water_serpent")?260:250),"boss health "+type);
+            if(mob.boss())ctx.assertTrue(mob.getMaxHealth()==(mob.is("black_water_serpent")?260:mob.frost()?360:mob.champion()?310:250),"boss health "+type);
         }
         ctx.complete();
     }

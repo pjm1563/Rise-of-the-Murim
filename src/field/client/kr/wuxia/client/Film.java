@@ -229,7 +229,9 @@ public final class Film implements ClientModInitializer {
             if(index>=800){
                 ++tick;
                 if(camera)return;
-                if(index==814){
+                if(index>=820){
+                    if(index<822&&(tick==31||tick==64||tick==119||tick==158))WuxiaClient.send(205);
+                }else if(index==814){
                     if(tick==34)c.player.swingHand(Hand.MAIN_HAND);
                 }else if(index>=810&&index<=812){
                     c.options.useKey.setPressed(tick>=19&&tick<58);

@@ -117,7 +117,8 @@ public final class WuxiaClient implements ClientModInitializer {
             ScrollHud.draw(draw,c,space,false);
         });
         Actors.FRIENDS.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Friend>(c,k)));
-        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->k.equals("black_water_serpent")?new SerpentRenderer(c):new Human<Actors.Enemy>(c,k)));
+        Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->k.equals("black_water_serpent")?new SerpentRenderer(c):
+            k.equals("scarlet_regent")||k.equals("frost_warden")?new ChampionRenderer(c,k.equals("frost_warden")):new Human<Actors.Enemy>(c,k)));
         Clothes.register();
     }
     static class Human<T extends net.minecraft.entity.mob.MobEntity> extends MobEntityRenderer<T,BipedEntityModel<T>> {

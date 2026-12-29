@@ -10,10 +10,12 @@ final class Dojo {
     static final boolean enabled=Boolean.getBoolean("murim.dojo");
     static final String[] items={"heaven_sword","crescent_saber","twin_swords","vajra_gauntlet","storm_spear",
         "dagger","formation_talisman","shuriken","war_fan","chain_whip","solar_pill","rice_wine","dumpling","iron_wuxia_sword","diamond_sword","black_iron_greatsword"};
+    private final DuelTest bouts=new DuelTest();
     boolean tick(Field f,int time,int y,ServerPlayerEntity p,LivingEntity dummy){
         if(time<0)return false;
         int index=time/85,t=time%85;
-        if(index==(Boolean.getBoolean("murim.remote")?items.length:14))return true;
+        if(!Boolean.getBoolean("murim.remote")&&index==14)return true;
+        if(index>=items.length)return bouts.tick(f,time-items.length*85,y,p,dummy);
         var s=get(p);var d=s.data;String key=items[index];
         if(t==0){
             p.changeGameMode(GameMode.SURVIVAL);p.stopUsingItem();p.getInventory().clear();p.clearStatusEffects();

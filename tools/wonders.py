@@ -58,6 +58,44 @@ class Site:
         for i in range(n):
             self.box(x-1,y-i,z+i,x+1,y-i,z+i,'stone_bricks')
             self.box(x-1,y+1-i,z+i,x+1,y+4-i,z+i,'air')
+    def tower(self,x,z,r,levels,stone):
+        b=self.b;box=self.box
+        for level in range(levels):
+            y=level*6;k=max(2,r-level//2)
+            box(x-k,y,z-k,x+k,y,z+k,'dark_oak_planks')
+            box(x-k+1,y+1,z-k+1,x+k-1,y+5,z+k-1,'air')
+            for side in (-1,1):
+                for a in range(-k,k+1):
+                    for h in range(1,6):
+                        frame=abs(a)==k or abs(a)==2 or h==5
+                        block='mangrove_log' if frame else 'spruce_planks' if h==1 else 'yellow_stained_glass' if h in (2,3) and a%2 else 'calcite'
+                        b(x+a,y+h,z+side*k,block)
+                        b(x+side*k,y+h,z+a,block)
+                    b(x+a,y+5,z+side*(k+1),stone)
+                    b(x+side*(k+1),y+5,z+a,stone)
+                for t in (-1,1):
+                    b(x+side*(k+1),y+5,z+t*(k+1),stone)
+                    b(x+side*(k+1),y+6,z+t*(k+1),'polished_blackstone')
+                    b(x+side*(k+1),y+4,z+t*(k+1),'shroomlight')
+                    b(x+side*(k+1),y+3,z+t*(k+1),'red_wool')
+            box(x-1,y+1,z+k,x+1,y+3,z+k,'air')
+            b(x+1,y+4,z,'shroomlight')
+            if level>0:
+                box(x-1,y,z+k,x+1,y,z+k+1,'dark_oak_planks')
+                box(x-1,y+1,z+k+1,x+1,y+1,z+k+1,'dark_oak_fence')
+                b(x,y,z-1,'air')
+            if level+1<levels:
+                box(x,y+1,z-2,x,y+5,z-2,'stripped_spruce_log')
+                for h in range(1,7):b(x,y+h,z-1,'ladder@south')
+            if level>0:b(x,y,z-1,'ladder@south');b(x,y,z-2,'stripped_spruce_log')
+        y=levels*6
+        for j in range(k+1):
+            l=k-j
+            box(x-l,y+j,z-l,x+l,y+j,z+l,stone)
+            for a in (-l,l):
+                for t in (-l,l):b(x+a,y+j+1,z+t,'polished_blackstone')
+        box(x,y+k+1,z,x,y+k+2,z,'gold_block')
+        b(x,y+k+3,z,'lightning_rod')
     def make(self):
         i=self.i;b=self.b;box=self.box
         if i==0:
@@ -115,6 +153,8 @@ class Site:
                     if (x*97+z*31)%41==0:b(x,1,z,'sandstone_slab')
             box(19,1,4,27,1,11,'chiseled_sandstone');box(21,2,5,25,2,9,'gilded_blackstone')
             self.relic(23,3,8)
+            box(22,1,22,24,4,24,'air')
+            self.mob(23,1,23,'scarlet_regent')
             self.mob(20,2,10,'sect_master_npc',10,'벽력당 장문인')
         elif i==2:
             for x in range(47):
@@ -134,6 +174,7 @@ class Site:
             self.mob(20,14,11,'sect_master_npc',11,'모용세가 가주')
             self.mob(26,14,11,'sect_master_npc',5,'빙궁주')
             self.relic(23,14,13)
+            self.mob(23,14,23,'frost_warden')
             self.stairs(23,13,33,13)
         elif i in (3,5):
             nodes=[(8,8,33,7),(38,8,38,7),(38,38,32,7),(8,38,25,7)] if i==3 else [(23,22,21,19)]
@@ -227,9 +268,26 @@ class Site:
                     box(x-2,1,z-2,x+2,7,z+2,'stone_bricks')
                     self.hall(x,7,z,3)
             box(20,1,44,26,5,46,'air')
-            self.hall(23,0,11,7);self.hall(23,13,11,5)
+            self.tower(23,9,6,5,'deepslate_tiles')
+            for x,floors,roof in [(10,3,'dark_prismarine'),(36,4,'deepslate_tiles')]:
+                self.tower(x,16,4,floors,roof)
+                lo,hi=(14,17) if x==10 else (29,32)
+                box(lo,6,13,hi,6,15,'spruce_planks')
+                box(lo,7,13,hi,7,13,'dark_oak_fence')
+                box(lo,7,15,hi,7,15,'dark_oak_fence')
+                for u in (lo,hi):box(u,7,14,u,9,14,'air')
+                for dx in (-3,3):
+                    box(x+dx,1,30,x+dx,3,30,'dark_oak_fence');b(x+dx,4,30,'lantern')
+            for z in (19,26,32,39):
+                for x in (20,26):
+                    box(x,1,z,x,3,z,'mangrove_log')
+                    b(x,4,z,'shroomlight');b(x,5,z,'deepslate_tiles')
+            box(21,0,16,25,0,45,'polished_andesite')
+            box(20,6,44,26,7,46,'dark_oak_planks')
+            box(19,8,43,27,8,46,'dark_prismarine')
+            box(21,9,44,25,9,45,'dark_prismarine')
+            for x in (21,25):b(x,5,44,'shroomlight')
             for x in (10,36):
-                self.hall(x,0,16,4)
                 box(x-5,0,23,x+5,0,31,'polished_andesite')
                 for d in (-2,2):self.mob(x+d,1,27)
             for n,x in enumerate((11,17,29,35)):
@@ -241,7 +299,7 @@ class Site:
                 b(x,3,35,'shroomlight')
             self.mob(20,1,11,'blacksmith_npc',101)
             self.mob(26,1,11,'sect_master_npc',4,'사천당가 가주')
-            self.relic(23,1,15)
+            self.relic(23,1,18)
     def serialize(self):
         states={};palette=[];rows=[]
         for pos,(name,tag) in sorted(self.blocks.items(),key=lambda r:(r[0][1],r[0][2],r[0][0])):

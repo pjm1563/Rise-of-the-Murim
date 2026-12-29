@@ -66,12 +66,13 @@ public final class AssetCheck implements ClientModInitializer {
         }
     }
     static final class Preview extends TrainingScreen {
+        final long created=System.currentTimeMillis();
         int frames;
         final kr.wuxia.Wire.Hud data=new kr.wuxia.Wire.Hud(86,135,108,1,1,0,0,10,10,0x3ffffL,10|(14<<6)|(17<<12),32,60,1,31,0);
         @Override public void tick(){update(data,18,26);}
         @Override public void render(DrawContext d,int mx,int my,float delta){
             super.render(d,mx,my,delta);
-            if(++frames!=6)return;
+            if(++frames<6||System.currentTimeMillis()-created<360)return;
             if(page==0&&(!buttons[0].active||!buttons[2].active||progress<=0))throw new AssertionError("training state");
             d.draw();
             try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){

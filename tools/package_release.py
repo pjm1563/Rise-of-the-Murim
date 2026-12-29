@@ -41,9 +41,9 @@ with zipfile.ZipFile(jar) as z:
             key=key.replace('/player_animation/','/player_animations/')
             verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',7),('textures/entity/',14),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',7),('textures/entity/',16),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('recipe/',49),('advancement/recipes/',49),('loot_table/entities/',7),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
+    for prefix,count in [('recipe/',49),('advancement/recipes/',49),('loot_table/entities/',9),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
                          ('worldgen/structure/',46),('worldgen/structure_set/',46)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
     for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:
@@ -59,6 +59,7 @@ with zipfile.ZipFile(jar) as z:
         if n.endswith('.nbt'):verify(gzip.decompress(b)[0]==10,n)
         if n.endswith('.png'):
             size=(18,18) if "/mob_effect/" in n else (256,128) if n.endswith('/effect_atlas.png') else (32,32) if '/entity/effect/' in n else (64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
+            if n.endswith(('/scarlet_regent.png','/frost_warden.png')):size=(64,128)
             if '/textures/gui/jianghu.png' in n:size=(256,256)
             if '/textures/murim/' in n:
                 count=len(json.loads(z.read(asset+'effect/timing.json'))[Path(n).stem])
