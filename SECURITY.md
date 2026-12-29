@@ -6,10 +6,7 @@
 
 | 버전 | 지원 여부 |
 | :--- | :---: |
-| 5.1.x | :white_check_mark: |
-| 5.0.x | :x: |
-| 4.0.x | :white_check_mark: |
-| < 4.0 | :x: |
+| 0.9.0 | :white_check_mark: |
 
 ## 취약점 제보하기 (Reporting a Vulnerability)
 
