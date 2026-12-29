@@ -34,10 +34,15 @@ final class Travel {
         if(t.ready()){Social.arrive(p,w,pos);return;}
         if(queue.size()>=16){msg(p,"§e이동이 혼잡합니다. 잠시 후 다시 시도하세요.");return;}
         queue.put(p.getUuid(),t);
-        msg(p,"§b목적지를 준비합니다. 4블록 밖으로 움직이면 취소됩니다.");
+        p.sendMessage(net.minecraft.text.Text.literal("§b목적지를 준비합니다. 4블록 밖으로 움직이면 취소됩니다.")
+            .append(Social.link("이동 취소","/tpcancel")));
+    }
+    static void cancel(UUID id){
+        var t=queue.remove(id);
+        if(t!=null)t.release();
     }
     private void release(){
-        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,2,owner.getId());
+        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,1,owner.getId());
     }
     static void tick(MinecraftServer server){
         if(queue.isEmpty())return;
@@ -53,7 +58,7 @@ final class Travel {
                 Social.arrive(p,t.to,t.position);
             }else{
                 if(running++<2&&!t.loading){
-                    t.to.getChunkManager().addTicket(TICKET,t.chunk,2,p.getId());
+                    t.to.getChunkManager().addTicket(TICKET,t.chunk,1,p.getId());
                     t.loading=true;
                 }
                 continue;

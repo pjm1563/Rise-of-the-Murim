@@ -32,6 +32,7 @@ def wait_for(names,token,timeout):
         time.sleep(2)
     raise TimeoutError(token)
 def encode(name):
+    if hunt:host=(root/'Swordsman.log').read_text(errors='replace')
     lines=[]
     groups={}
     for f in (root/name/'frames').glob('*.png'):

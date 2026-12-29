@@ -93,7 +93,7 @@ final class Social {
                 if(cmd.equals("tpdeny")||cmd.equals("tpno")){msg(v,"이동 요청이 거절되었습니다.");return 1;}
                 var target=r.here?v:p;move(r.here?p:v,point(target));
             }
-            case "tpcancel"->{requests.values().removeIf(r->r.from.equals(u));msg(p,"이동 요청을 취소했습니다.");}
+            case "tpcancel"->{Travel.cancel(u);requests.values().removeIf(r->r.from.equals(u));msg(p,"이동 요청을 취소했습니다.");}
             case "tptoggle"->{if(!disabled.remove(u))disabled.add(u);requests.remove(u);msg(p,disabled.contains(u)?"수신 끔":"수신 켬");}
             case "spawn"->{var w=p.getServer().getOverworld();move(p,new Profile.Spot("minecraft:overworld",w.getSpawnPos().asLong()));}
             case "back"->move(p,s.data.spots.get("back"));
