@@ -73,6 +73,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });
         EntityRendererRegistry.register(kr.wuxia.effect.MurimEffectManager.ENTITY,kr.wuxia.effect.MurimEffectRenderer::new);
+        BattleLayer.init();
         Options.load();settings=key("settings",GLFW.GLFW_KEY_O);
         dash=key("dash",GLFW.GLFW_KEY_R);map=key("map",GLFW.GLFW_KEY_M);
         training=key("training",GLFW.GLFW_KEY_K);quick=key("quick",GLFW.GLFW_KEY_J);palm=key("palm",GLFW.GLFW_KEY_Z);
@@ -91,8 +92,13 @@ public final class WuxiaClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Wire.Marker.ID,(m,c)->atlas.marker(m));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.ID,(m,c)->{
             var world=c.client().world;
-            if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p)
-                ((MotionTrack.Owner)p).wuxia$track().start(m.kind(),p.age,m.prop());
+            if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p){
+                var track=((MotionTrack.Owner)p).wuxia$track();
+                if(m.kind()>=60){
+                    BattleLayer.cue(p,m.kind());
+                    if(m.kind()<90)track.comboCue(m.kind(),p.age);
+                }else track.start(m.kind(),p.age,m.prop());
+            }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;ledger=EMPTY;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
         ClientTickEvents.END_CLIENT_TICK.register(c->{

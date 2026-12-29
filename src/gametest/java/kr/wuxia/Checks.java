@@ -738,7 +738,7 @@ public class Checks implements FabricGameTest {
         commands.executeWithPrefix(p.getCommandSource().withLevel(2),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==14,"operator grant");
         int filled=(int)p.getInventory().main.stream().filter(st->!st.isEmpty()).count();
-        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+13,"full inventory");
+        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+14,"full inventory");
         System.out.println("MANUAL_OK "+pages.size()+" KITS "+kits.size());
         ctx.complete();
     }

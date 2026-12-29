@@ -19,7 +19,12 @@ abstract class PoseMixin {
         var a=((MotionTrack.Owner)p).wuxia$track();
         if(a.drawingArms)return;
         int kind=a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress);
-        if(time>0)a.gait(m,p,stride,amount,time,kind);
+        var layer=kr.wuxia.client.BattleLayer.get(p);
+        if(layer!=null&&layer.isActive())kind=0;
+        else if(time>0&&kr.wuxia.Grip.of(p.getMainHandStack())!=null){
+            if(kind==0)kr.wuxia.client.BattleLayer.stance(m,p,stride,amount);
+            a.gait(m,p,stride,amount,time,kind);
+        }
         if(kind==0){
             m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
             m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);

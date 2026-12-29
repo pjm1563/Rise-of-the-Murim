@@ -10,6 +10,15 @@ public final class MotionTrack {
     public interface Owner { MotionTrack wuxia$track(); }
     public static final int GUARD=11;
     private int start,kind,chain,lastSwing=-100;
+    private int attack=-100,beat;
+    void comboCue(int action,int age){attack=age;beat=(action-60)%3;}
+    public float punch(AbstractClientPlayerEntity p,float delta,int arm){
+        float t=p.age-attack+delta;
+        if(t>12)return p.getHandSwingProgress(delta)*(arm==0?1:0);
+        int first=beat==1?1:0;
+        if(arm!=first&&kr.wuxia.Grip.of(p.getMainHandStack())==kr.wuxia.Grip.FIST)return 0;
+        return Math.max(0,1-Math.abs(t-(arm==first?4:6))*.25f);
+    }
     private float previousSwing;
     private Item previousItem;
     private boolean grounded,started;
@@ -59,6 +68,7 @@ public final class MotionTrack {
         }
     }
     void tick(AbstractClientPlayerEntity p){
+        BattleLayer.sync(p);
         travel(p);
         var held=p.getMainHandStack();
         float swing=p.getHandSwingProgress(1);

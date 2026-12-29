@@ -103,6 +103,15 @@ public final class AssetCheck implements ClientModInitializer {
                 track.combo(form,beat,1,1.65f);
                 if(Math.abs(track.weight)>.0001f)throw new AssertionError("combo reset");
             }
+            var clips=dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry.getModAnimations("wuxia_rpg");
+            for(var grip:kr.wuxia.Grip.ALL)for(int i=0;i<3;i++){
+                var name=BattleLayer.clip(grip,i);
+                if(!(clips.get(name) instanceof dev.kosmx.playerAnim.core.data.KeyframeAnimation a)||a.endTick!=11)
+                    throw new AssertionError("Bad clip "+name+" "+clips.keySet());
+            }
+            if(clips.size()!=34)throw new AssertionError("Animation count "+clips.size());
+            if(c.getBakedModelManager().getModel(BattleLayer.TWIN)==c.getBakedModelManager().getMissingModel())throw new AssertionError("Unbaked twin blade");
+            System.out.println("CLIPS_OK "+clips.size());
             int count=0;
             for(var id:Registries.ITEM.getIds()){
                 if(!id.getNamespace().equals("wuxia_rpg"))continue;

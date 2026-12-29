@@ -1,1 +1,1 @@
-{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","client":["MotionPlayerMixin","PoseMixin","HandMixin","HeldPropMixin","FurnaceProgress"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"kr.wuxia.mixin","compatibilityLevel":"JAVA_21","client":["MotionPlayerMixin","PoseMixin","HandMixin","HeldPropMixin","BladeMixin","FurnaceProgress"],"injectors":{"defaultRequire":1}}
