@@ -151,6 +151,11 @@ public final class Actors {
             if(((Staggered)(Object)this).wuxia$stunned())return;
             if(is("black_water_serpent")&&age%14==0&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304))
                 MurimEffectManager.spawn(SKILL_MIASMA,w,getPos().add(0,1.15,0),getYaw(),0,2.7);
+            if(is("black_water_serpent")&&!phase&&getHealth()<=getMaxHealth()*.5f){
+                phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
+                next=Math.min(next,age+15);
+                MurimEffectManager.spawn(SKILL_MIASMA,w,getPos(),getYaw(),0,4.8);
+            }
             LivingEntity t=getTarget();
             if(t==null||!t.isAlive()||age<next||((age+getId())%5)!=0)return;
             next=age+10;
@@ -158,9 +163,6 @@ public final class Actors {
             if(dist>400 || !canSee(t))return;
             Vec3d toward=t.getPos().subtract(getPos()).normalize();
             if(is("black_water_serpent")){
-                if(!phase&&getHealth()<=130){
-                    phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
-                }
                 if(dist>16){
                     next=age+(phase?29:45);
                     addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
@@ -190,24 +192,7 @@ public final class Actors {
                         p.takeKnockback(1,getX()-p.getX(),getZ()-p.getZ());
                 }
                 MurimEffectManager.spawn(SKILL_DEMON,w,getPos(),getYaw(),0,2*radius);
-                if(is("black_water_serpent")){
-                if(!phase&&getHealth()<=130){
-                    phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
-                }
-                if(dist>16){
-                    next=age+(phase?29:45);
-                    addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
-                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos(),getYaw(),getPitch(),2.2);
-                }else{
-                    next=age+(phase?48:72);
-                    MurimEffectManager.spawn(SKILL_FOG,w,getPos(),getYaw(),0,10);
-                    for(var p:w.getPlayers(p->!p.isSpectator()&&!p.isCreative()&&squaredDistanceTo(p)<25&&canSee(p)))
-                        if(p.damage(getDamageSources().mobAttack(this),phase?9:6))
-                            p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80,phase?1:0,false,false,true));
-                }
-                sounds.play(this,getPos(),ModSounds.HIT,.6f);return;
-            }
-            if(boss()&&!phase)shoot(w,t,false);
+                if(boss()&&!phase)shoot(w,t,false);
             }else if(is("rogue_assassin")){
                 next=age+50;if(dist<36)addVelocity(toward.multiply(-.58));shoot(w,t,true);
             }else if(is("bandit_warrior")&&getHealth()<9&&retreat==0){

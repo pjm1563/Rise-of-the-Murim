@@ -3,6 +3,7 @@ import os, json, subprocess, time
 from pathlib import Path
 from imageio_ffmpeg import get_ffmpeg_exe
 
+hunt=os.getenv('MURIM_HUNT')=='true'
 journey=os.getenv('MURIM_JOURNEY','')
 root=Path('out/field'+journey).resolve()
 root.mkdir(exist_ok=False)
@@ -24,7 +25,7 @@ def wait_for(names,token,timeout):
         if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
         for name,proc in processes.items():
             log=(root/(name+'.log')).read_text(errors='replace')
-            if (journey or martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
+            if (hunt or journey or martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
                 raise RuntimeError(name+' lost session')
             if proc.poll() is not None and 'FILM_DONE' not in log:
                 raise RuntimeError(name+' stopped unexpectedly')
@@ -41,6 +42,10 @@ def encode(name):
         for n,files in sorted(groups.items()):
             files.sort()
             length=(5050 if n==512 else 3350) if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
+            if hunt:
+                import re
+                duration=re.search(r'RESULT '+str(n)+r' \w+ (?:\d+ ){5}(\d+)',host)
+                if duration:length=max(50,round(int(duration[1])/50)*50)
             print(n,len(lines),length//50,len(files),files[0][0],files[-1][0],sep='\t',file=info)
             for ms in range(0,length,50):
                 lines.append(min(files,key=lambda f:abs(f[0]-ms))[1])
@@ -76,7 +81,7 @@ bobView:false
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        start(name,'Client',['-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
         if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
     wait_for(list(processes),'FILM_READY',180)
@@ -92,6 +97,12 @@ bobView:false
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
     if journey:
         assert host.count('JOURNEY ')==5
+    elif hunt:
+        assert 'HUNT_OK' in host
+        for name in processes:
+            log=(root/(name+'.log')).read_text(errors='replace')
+            assert log.count('HUNT_CLICK ')==2
+            assert 'DRAW_FX 702 SKILL_FOG' in log and 'DRAW_FX 702 TRAIL_VENOM' in log
     elif martial or wonders:
         import re
         if martial:
@@ -129,6 +140,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

@@ -82,7 +82,8 @@ public final class Field implements ModInitializer {
         if(weapons.size()!=53)throw new IllegalStateException("armory changed");
         System.out.println("ARENA "+y+" "+weapons.size());
     }
-    private void slate(int i,String title){
+    private final Hunt hunt=new Hunt();
+    void slate(int i,String title){
         var card=new Slate(i,title);
         Wire.send(actor,card);if(viewer!=actor)Wire.send(viewer,card);
         System.out.println("TAKE "+i+" "+title+" "+System.currentTimeMillis());
@@ -528,6 +529,13 @@ public final class Field implements ModInitializer {
         }
         if(!Journey.mode.isEmpty()){
             if(journey.tick(actor,time)){
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+            }
+            return;
+        }
+        if(Hunt.enabled){
+            if(time==1)dummy.discard();
+            if(hunt.tick(this,w,y,time-70,actor,viewer)){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
             }
             return;
