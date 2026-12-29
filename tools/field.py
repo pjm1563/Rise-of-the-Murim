@@ -48,7 +48,7 @@ def encode(name):
     with (root/(name+'.tsv')).open('w') as info:
         for n,files in sorted(groups.items()):
             files.sort()
-            length=(5050 if n==512 else 3350) if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
+            length=(5050 if n==512 else 3350) if martial else (5000 if dedicated else 2550) if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
             if hunt or dojo or journey:
                 import re
                 duration=re.search(r'RESULT '+str(n)+r' \w+ (?:\d+ ){5}(\d+)',host)
@@ -67,8 +67,8 @@ try:
     if dedicated:
         import remote
         remote.renderers(root)
-        remote.server(root/'Server',6 if dojo else 4)
-        start('Server','Server',['-Dmurim.remote=true','-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey],['nogui'])
+        remote.server(root/'Server',6 if dojo or wonders else 4)
+        start('Server','Server',['-Dmurim.remote=true','-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey],['nogui'])
         wait_for(['Server'],'Done (',260)
     elif tour:clients=['Swordsman']
     for name in clients:
@@ -146,12 +146,13 @@ bobView:false
         if martial:
             assert len(re.findall('MARTIAL_HIT ',host))==13
         else:
-            assert len(re.findall('NATURAL_WONDER ',host))==8
+            assert len(re.findall('NATURAL_WONDER ',host))==(3 if dedicated else 8)
+            if dedicated:assert host.count('NATURAL_BOSS ')==2
         for name in ['Swordsman','Witness']:
             log=(root/(name+'.log')).read_text(errors='replace')
             rows={int(i):(k,int(frames),int(cues),int(kind),int(samples)) for i,k,frames,cues,kind,samples in
                 re.findall(r'RESULT (\d+) (\w+) (\d+) (\d+) (\d+) (\d+)',log)}
-            for i in (range(500,512) if martial else range(600,608)):
+            for i in (range(500,512) if martial else [601,602,607] if dedicated else range(600,608)):
                 key,frames,cues,kind,samples=rows[i]
                 assert frames>5,(name,i,frames)
                 if martial:
@@ -182,6 +183,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

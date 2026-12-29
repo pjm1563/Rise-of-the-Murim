@@ -369,7 +369,18 @@ public final class Field implements ModInitializer {
             var side=new Vec3d(-d.z,0,d.x);
             look(actor,center.add(d.multiply(24)).add(side.multiply(11)).add(0,27,0),center.add(0,1.5,0));
             look(viewer,center.add(d.multiply(-15)).add(side.multiply(18)).add(0,33,0),center);
-            warmup=System.nanoTime()+24_000_000_000L;
+            if(natural){
+                var side=new Vec3d(-direction.z,0,direction.x);
+                if(index==7){
+                    look(actor,center.add(direction.multiply(-35)).add(side.multiply(13)).add(0,32,0),center.add(0,13,0));
+                    look(viewer,center.add(direction.multiply(-12)).add(0,10,0),center.add(direction.multiply(13)).add(0,14,0));
+                }else{
+                    var point=center.add(0,index==1?2.6:15.6,0);
+                    look(actor,point.add(direction.multiply(9)).add(0,2,0),point);
+                    look(viewer,point.add(direction.multiply(-4.4)).add(side.multiply(1.2)),point);
+                }
+            }
+            warmup=System.nanoTime()+(natural?8_000_000_000L:24_000_000_000L);
         }
         if(t==195)slate(400+district,r.village);
         if(t==260){
@@ -441,6 +452,8 @@ public final class Field implements ModInitializer {
     }
     private void wonders(ServerWorld w,int t){
         if(t<0)return;
+        boolean natural=Boolean.getBoolean("murim.remote");
+        if(natural){if(index==0)index=1;if(index>=3&&index<7)index=7;}
         if(index==8){slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");return;}
         String key=Hint.POINTS[Wonders.FIRST+index];
         if(t==0){
@@ -485,7 +498,18 @@ public final class Field implements ModInitializer {
                 if(index==2)look(actor,center.add(direction.multiply(-6)).add(0,16,0),center.add(0,15,0));
                 look(viewer,center.add(20,h+31,30),center.add(0,h+2,0));
             }
-            warmup=System.nanoTime()+24_000_000_000L;
+            if(natural){
+                var side=new Vec3d(-direction.z,0,direction.x);
+                if(index==7){
+                    look(actor,center.add(direction.multiply(-35)).add(side.multiply(13)).add(0,32,0),center.add(0,13,0));
+                    look(viewer,center.add(direction.multiply(-12)).add(0,10,0),center.add(direction.multiply(13)).add(0,14,0));
+                }else{
+                    var point=center.add(0,index==1?2.6:15.6,0);
+                    look(actor,point.add(direction.multiply(9)).add(0,2,0),point);
+                    look(viewer,point.add(direction.multiply(-4.4)).add(side.multiply(1.2)),point);
+                }
+            }
+            warmup=System.nanoTime()+(natural?8_000_000_000L:24_000_000_000L);
             arrival=null;
         }
         if(t==74&&System.nanoTime()<warmup){until++;return;}
@@ -495,10 +519,20 @@ public final class Field implements ModInitializer {
             int expected=switch(index){case 1->10;case 2->11;case 3->12;case 5->9;case 7->4;default->0;};
             if(expected>0&&npc.stream().noneMatch(f->f.school==expected))throw new IllegalStateException("master "+key);
             if(index==4&&w.getEntitiesByClass(Actors.Enemy.class,bounds,e->e.is("black_water_serpent")).isEmpty())throw new IllegalStateException("serpent");
+            if(natural&&index!=7){
+                String id=index==1?"scarlet_regent":"frost_warden";
+                var found=w.getEntitiesByClass(Actors.Enemy.class,bounds,e->e.is(id)&&e.isAlive());
+                if(found.size()!=1)throw new IllegalStateException("boss count "+id+" "+found.size());
+                var e=found.getFirst();
+                if(!w.isSpaceEmpty(e,e.getBoundingBox()))throw new IllegalStateException("boss obstructed "+id);
+                System.out.println("NATURAL_BOSS "+id+" "+e.getBlockPos().toShortString()+" hp="+e.getHealth());
+                double yaw=Math.toRadians(e.getYaw());
+                look(viewer,e.getPos().add(-4.7*Math.sin(yaw),1.9,4.7*Math.cos(yaw)),e.getPos().add(0,1.6,0));
+            }
             System.out.println("NATURAL_WONDER "+key+" "+plaza.toShortString()+" masters="+npc.size());
             slate(600+index,key);
         }
-        if(t==130){slate(-1,"travel");index++;until=time+1;}
+        if(t==(natural?175:130)){slate(-1,"travel");index++;until=time+1;}
     }
     private final Journey journey=new Journey();
     private void step(MinecraftServer server){
