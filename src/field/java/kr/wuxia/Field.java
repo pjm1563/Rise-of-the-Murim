@@ -510,7 +510,10 @@ public final class Field implements ModInitializer {
             }
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
-            if(!Journey.mode.isEmpty())viewer=actor;
+            if(!Journey.mode.isEmpty()){
+                if(!Journey.remote)viewer=actor;
+                else viewer.changeGameMode(GameMode.SPECTATOR);
+            }
             else if(regions||wonders){
                 w.setTimeOfDay(2400);w.setWeather(60000,0,false,false);
                 w.getGameRules().get(GameRules.DO_DAYLIGHT_CYCLE).set(false,server);

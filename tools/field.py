@@ -98,7 +98,7 @@ bobView:false
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
         if name=='Swordsman' and not tour and not dedicated:wait_for([name],'LOOPBACK_READY',180)
     wait_for(clients,'FILM_READY',180)
-    wait_for(clients,'FILM_DONE',790)
+    wait_for(clients,'FILM_DONE',450 if dedicated else 790)
     host=(root/(host_name+'.log')).read_text(errors='replace')
     if dedicated:
         assert 'DEDICATED 2 seed 20790401' in host
