@@ -208,7 +208,7 @@ class TrainingScreen extends Screen {
         var j=Journal.Job.byId(offer);
         int done=ledger.active()==offer?ledger.count():0;
         line(d,j.title,121,70,GOLD);right(d,done+" / "+j.target,70,JADE);
-        line(d,j.goal,121,86,PAPER);
+        line(d,j==Journal.Job.FOCUS?WuxiaClient.rest.getBoundKeyLocalizedText().getString()+" · "+j.goal:j.goal,121,86,PAPER);
         bar(d,x+121,y+100,170,done,j.target,0xff52b79f);
         var reward=Gear.item(j.item).getDefaultStack();
         d.drawItem(reward,x+121,y+111);

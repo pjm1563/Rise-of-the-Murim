@@ -46,7 +46,13 @@ final class Social {
     }
     static void guide(ServerPlayerEntity p){
         if(get(p).data.school==0){Wire.send(p,new Wire.Hud(0,0,0,0,0,0,0,0,128));return;}
-        p.sendMessage(Text.literal("§6"+SECTS[get(p).data.sect]+" · R 축지법 · V 명상 · K 수련 · J 회복 · Z 혈염장 · M 지도 · /homes 거점"));
+        p.sendMessage(Text.literal(SECTS[get(p).data.sect]).formatted(net.minecraft.util.Formatting.GOLD)
+            .append(" · ").append(Text.keybind("key.wuxia_rpg.dash")).append(" 축지법 · ")
+            .append(Text.keybind("key.wuxia_rpg.rest")).append(" 명상 · ")
+            .append(Text.keybind("key.wuxia_rpg.training")).append(" 수련 · ")
+            .append(Text.keybind("key.wuxia_rpg.quick")).append(" 회복 · ")
+            .append(Text.keybind("key.wuxia_rpg.palm")).append(" 혈염장 · ")
+            .append(Text.keybind("key.wuxia_rpg.map")).append(" 지도 · /homes 거점"));
     }
     static void register(CommandDispatcher<ServerCommandSource> dispatcher){
         for(String cmd:"wuxia party p tpa tpahere tpaccept tpyes tpdeny tpno tpcancel tptoggle sethome home homes delhome spawn back warp setwarp".split(" ")){

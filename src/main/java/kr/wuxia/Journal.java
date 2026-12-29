@@ -12,7 +12,7 @@ import static kr.wuxia.Wuxia.*;
 public final class Journal {
     public enum Job {
         HUNT("산적 토벌","산적 무사 4명 처치",4,12,"silver_tael",4),
-        FOCUS("내공 다지기","V로 30초 운기조식",30,6,"clear_mind_pill",2),
+        FOCUS("내공 다지기","30초 운기조식",30,6,"clear_mind_pill",2),
         PATH("강호 순례","다른 기연 비석 2곳에서 수련",2,15,"gold_tael",1),
         DRILL("실전 연무","병기로 적대 몹 10회 적중",10,10,"wound_ointment",4),
         SERPENT("흑수사 토벌","흑수사 처치에 직접 참여",1,30,"marrow_pill",1);

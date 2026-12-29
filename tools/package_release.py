@@ -16,13 +16,19 @@ api_name='fabric-api-0.116.19+1.21.1.jar'
 def verify(ok,what):
     if not ok:raise ValueError(str(what))
 
+def matches(file,packed):
+    raw=file.read_bytes()
+    if file.suffix in {'.json','.md'}:
+        return raw.replace(b'\r\n',b'\n')==packed.replace(b'\r\n',b'\n')
+    return raw==packed
+
 with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
     verify(meta['id']=='wuxia_rpg' and meta['version']=='1.1.1' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
-    verify(meta['license']=='All-Rights-Reserved' and z.read('License.md')==(root/'License.md').read_bytes(),'license')
+    verify(meta['license']=='All-Rights-Reserved' and all(matches(root/n,z.read(n)) for n in ('License.md','THIRD_PARTY_LICENSES.md')),'license')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
     for entry in meta['mixins']:
         cfg=json.loads(z.read(entry if isinstance(entry,str) else entry['config']))
@@ -39,7 +45,7 @@ with zipfile.ZipFile(jar) as z:
         if file.is_file() and file.suffix in ('.png','.json'):
             key=file.relative_to(root/'src/main/resources').as_posix()
             key=key.replace('/player_animation/','/player_animations/')
-            verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
+            verify(matches(file,z.read(key)),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
     for prefix,count in [('blockstates/',7),('textures/entity/',16),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
@@ -72,7 +78,7 @@ with zipfile.ZipFile(jar) as z:
     for file in (root/'src/main/resources/data/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.json','.nbt'):
             key=file.relative_to(root/'src/main/resources').as_posix()
-            if key in names:verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
+            if key in names:verify(matches(file,z.read(key)),'Rebuild before packaging: '+key)
     for key,info in json.loads(z.read(asset+'sounds.json')).items():
         for locale in ['ko_kr','en_us']:
             verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)

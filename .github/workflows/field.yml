@@ -13,6 +13,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      MURIM_TEST_EULA: ${{ vars.MURIM_TEST_EULA }}
       REMOTE: ${{ contains(github.event.head_commit.message, '[remote]') }}
       BENCH: ${{ contains(github.event.head_commit.message, '[bench]') }}
       MURIM_DOJO: ${{ contains(github.event.head_commit.message, '[dojo]') }}
@@ -42,7 +43,6 @@ jobs:
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
           if [ "$REMOTE" = true ] && [ "$BENCH" = true ]; then
-            export MURIM_TEST_EULA=accepted
             files=(src/main/java/kr/wuxia/{Travel,Region,RegionalFlora}.java)
             for f in "${files[@]}"; do git show "f2a80d5:$f" > "$f"; done
             bash gradlew --no-daemon -PfieldChecks runClient runServer
@@ -51,7 +51,7 @@ jobs:
             bash gradlew --no-daemon -PfieldChecks runClient runServer
             MURIM_JOURNEY=after xvfb-run -a python3 tools/field.py
           elif [ "$REMOTE" = true ]; then
-            MURIM_TEST_EULA=accepted xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+            xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
           elif [ "$BENCH" = true ]; then
             MURIM_JOURNEY=sync xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
             MURIM_JOURNEY=async xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
