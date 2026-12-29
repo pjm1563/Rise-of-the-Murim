@@ -7,6 +7,13 @@ const items=files.map(f=>{
  const image=fs.readFileSync(path.join(root,'textures',data.textures[0].split(':')[1]+'.png'));
  return {key:path.basename(f,'.json'),data,src:'data:image/png;base64,'+image.toString('base64')};
 });
+const rigDir=path.resolve(__dirname,'../studio/swordsmanship');
+const rigs=['sword','greatsword','dual'].map(key=>{
+ const data=JSON.parse(fs.readFileSync(path.join(rigDir,key+'.geo.json'),'utf8'));
+ const motion=JSON.parse(fs.readFileSync(path.join(rigDir,'animation.json'),'utf8'));
+ if(key!=='sword')for(const name of Object.keys(motion.animations))if(!name.includes(key==='greatsword'?'.heavy.':'.dual.'))delete motion.animations[name];
+ return {key,data,motion};
+});
 let html=fs.readFileSync(path.join(dir,'index.html'),'utf8').replace(/<script type="module" src="https:.*?<\/script>/g,'').replace('</body>','<script type="module" src="./check.js"></script></body>');
 const secret=crypto.randomBytes(16).toString('hex');
 const filesByName=new Set(['dist/bundle.js','check.js', ...fs.readdirSync(path.join(dir,'css')).map(f=>'css/'+f)]);
@@ -19,10 +26,11 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self' data: blob:; connect-src 'self' blob: data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; frame-src 'none'; worker-src 'self' blob:; form-action 'none'");
   return send(html,'text/html; charset=utf-8');
  }
+ if(key===secret+'-rigs')return send(JSON.stringify(rigs),'application/json');
  if(key===secret+'-items')return send(JSON.stringify(items),'application/json');
  if(key===secret+'-result'&&req.method==='POST'){
   let body='';req.setEncoding('utf8');req.on('data',c=>{body+=c;if(body.length>14e6)req.destroy()});
-  req.on('end',()=>{fs.writeFileSync(path.join(dir,'result.json'),body);const r=JSON.parse(body);got=r.tested===items.length&&!r.failure&&!r.errors.length;console.log('Blockbench',r.version,r.tested,r.cubes,r.failure||'');res.end('ok');proc.kill()});return
+  req.on('end',()=>{fs.writeFileSync(path.join(dir,'result.json'),body);const r=JSON.parse(body);console.log('Rig',r.rigs);got=r.tested===items.length&&!r.failure&&!r.errors.length;console.log('Blockbench',r.version,r.tested,r.cubes,r.failure||'');res.end('ok');proc.kill()});return
  }
  if(filesByName.has(key)){
   let data=fs.readFileSync(key==='check.js'?path.join(__dirname,'blockbench_check.js'):path.join(dir,key));

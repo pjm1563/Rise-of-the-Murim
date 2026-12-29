@@ -6,6 +6,10 @@ async function ready(tex){
     requireValue(tex.width===16&&tex.height===16&&!tex.error,'image '+[tex.width,tex.height,tex.error,tex.img.naturalWidth]);
 }
 function category(n,key){
+    if(/^(감은 자루|매듭|꼬리 쇠|붉은 술)/.test(n))return '자루와 매듭';
+    if(/^(호수|옥심|옥추|갈고리|죽엽)/.test(n))return '코등이와 장식';
+    if(/^(적금 날|날 |검첨|검등)/.test(n))return '날과 검첨';
+    if(/^(불결|대나무 마디)/.test(n))return '상감과 무늬';
     if(/^(grip|wrap|pommel|cuff|leather|hoop|crown)/.test(n))return '손잡이와 감개';
     if(/^(guard|wing|gem|lion|eyes|trigger|rim|cap|cord|knot|tassel)/.test(n))return '코등이와 장식';
     if(/^(steel|silk|spine|bevel|tip|point|edge|ridge|curve|fang|slab|bronze|tube)/.test(n))return '본체와 날';
@@ -115,6 +119,24 @@ try{
             req.onsuccess=()=>{req.result.close();resolve()};
             req.onerror=()=>reject(req.error);
         });
+    }
+    result.rigs={};
+    for(const {key,data,motion} of await (await fetch('/__key__-rigs')).json()){
+        const bones=data['minecraft:geometry'][0].bones;
+        newProject(Formats.bedrock);
+        Codecs.bedrock.parse(data,key+'.geo.json');
+        await wait(100);
+        for(const b of bones)requireValue(Group.all.some(g=>g.name===b.name),'missing bone '+b.name);
+        Animator.loadFile({path:key+'.animation.json',name:key+'.animation.json',content:JSON.stringify(motion)});
+        await wait(100);
+        const clips=Animation.all;
+        requireValue(clips.length===Object.keys(motion.animations).length,'clips '+clips.length);
+        for(const a of clips){
+            const wrist=Object.values(a.animators).find(t=>t.name==='right_item');
+            requireValue(wrist&&wrist.rotation.length>=3&&wrist.rotation.every(k=>k.interpolation==='catmullrom'),'wrist '+a.name);
+        }
+        result.rigs[key]=[Group.all.length,clips.length];
+        await closeProject();
     }
     for(const entry of all)await test(entry);
 }catch(e){

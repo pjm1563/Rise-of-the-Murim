@@ -49,7 +49,7 @@ function openItem(item){
 function show(){
  const query=el('find').value.toLowerCase().trim();
  const hits=items.filter(i=>(!group||i.group===group)&&(i.label+' '+i.kind+' '+i.key).toLowerCase().includes(query));
- el('total').textContent=hits.length+'종 / 176종';el('grid').replaceChildren();
+ el('total').textContent=hits.length+'종 / 178종';el('grid').replaceChildren();
  for(const [n,b] of [...el('tabs').children].entries())b.classList.toggle('on',group===n);
  for(const item of hits){
   const b=document.createElement('button');b.className='tile';

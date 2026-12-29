@@ -1,4 +1,4 @@
-# Rise of the Murim 1.1.1
+# Rise of the Murim 1.1.2
 
 [자동 태세·연격·의뢰·병기 숙련과 이전 테스트 결과](docs/hunt.md)
 
@@ -6,11 +6,13 @@ Minecraft Java Edition **1.21.1** · Java **21** · Fabric Loader **0.20.1** · 
 
 [3단계 연단술과 복용 효과](docs/alchemy.md) · [2단계 조작법, 비급 설정, 판정 표시와 멀티플레이 측정](docs/phase2.md) · [17종 조합법](docs/market.md)
 
+[1.1.2 명령어와 의뢰](docs/commands.md) · [병기별 이펙트 57종](docs/weapon_effects.md) · [검객 모션](docs/blades.md)
+
 ## 모델 편집
 
 0.2.x, 0.3.x, 0.4.x, 0.5.x 또는 0.6.x에서 업데이트할 때는 기존 모드 JAR을 교체한다. 내부 ID는 `wuxia_rpg`를 유지하며 기존 캐릭터도 누적 숙련에 맞춰 수련점을 받는다.
 
-- 부적을 포함한 무기 41종, 방어구 23종, 비급 36종, 기타 아이템 47종, 블록 아이템 3종이 대상이다. 이전에 별도로 제작한 예시 서리불꽃 대검은 등록 목록에서 제외했다.
+- 부적을 포함한 무기 57종, 방어구 23종, 비급 42종, 기타 아이템 53종, 블록 아이템 3종이 대상이다. 이전에 별도로 제작한 예시 서리불꽃 대검은 등록 목록에서 제외했다.
 - 소스에서 `python tools/export_models.py`를 실행하면 `release/Wuxia-Blockbench-1.21.1.zip`이 생성된다. 압축 전체를 푼 뒤 목록.csv로 ID를 확인하고 해당 JSON을 Blockbench의 Minecraft Java 블록 및 아이템 형식으로 연다.
 - 편집본은 부모 모델을 모두 풀어 각 파츠의 이름과 여섯 면 UV를 직접 저장한다. `models/item`과 `textures/item`의 대응 관계를 유지한다. 블록 아이템 세 개는 `textures/block`을 사용한다.
 - 착용 모습은 `src/client/java/kr/wuxia/client/Clothes.java` 및 `textures/models/armor`의 64×32 UV를 사용한다. 아이템 JSON을 수정하면 손, 인벤토리, 바닥에서 보이는 모양이 바뀐다. 제식 도포의 소속별 모델 전환은 런타임 JSON의 overrides를 유지해야 한다.
@@ -20,7 +22,7 @@ Minecraft Java Edition **1.21.1** · Java **21** · Fabric Loader **0.20.1** · 
 ## 시작하기
 
 1. [Fabric 설치 도구](https://fabricmc.net/use/installer/)에서 게임 버전 1.21.1과 로더 0.20.1을 선택한다. 게임과 서버가 종료된 상태에서 진행한다.
-2. [GitHub 릴리즈의 Rise-of-the-Murim-1.21.1-1.1.1.jar](https://github.com/pjm1563/Rise-of-the-Murim/releases/tag/v1.1.1) 하나를 해당 프로필의 `mods` 폴더에 복사한다. Fabric API와 PlayerAnimator를 내장했다. 멀티플레이는 서버와 참여자 모두 같은 버전을 쓴다.
+2. [GitHub 릴리즈의 Rise-of-the-Murim-1.21.1-1.1.2.jar](https://github.com/pjm1563/Rise-of-the-Murim/releases/tag/v1.1.2) 하나를 해당 프로필의 `mods` 폴더에 복사한다. Fabric API와 PlayerAnimator를 내장했다. 멀티플레이는 서버와 참여자 모두 같은 버전을 쓴다.
 3. 이전 `murim` 0.1.0과 동시 사용이 차단된다. 0.1.0에서 진행도 자동 이전은 지원하지 않는다. 기존 월드는 백업하며 자연 생성은 새로 생성되는 청크에서 확인한다.
 4. 체질 뽑기권 5장으로 서로 다른 후보 다섯 중 둘을 확정한다. 후보를 나중에 고르려면 K로 다시 연다. 처음 받은 **기초 무공 선택서**를 우클릭하거나 `/wuxia guide`를 입력한다. 선택은 캐릭터당 한 번이다. 무소속으로 시작해 무기와 비급, 나침반을 받는다. 비급을 우클릭해 읽는다.
 5. 나침반 또는 `/wuxia compass`로 오버월드의 문파를 찾는다. 한 번에 최대 81개 후보를 검사하므로 주변에 결과가 없을 수 있다. 다른 곳으로 이동한 뒤 다시 시도한다. 문파와 계열이 맞으면 본당 사부나 입문 비석을 우클릭해 가입하고 도포와 전용 비급을 받는다.
@@ -95,7 +97,7 @@ python tools/package_release.py
 | 투사체와 소리 | Combat과 Bolt는 시전자당 3개, 32틱, 1~3회로 제한한다. 짧은 이동 구간과 벽을 먼저 검사하고 미로드 청크에서 폐기한다. 서버 가상 투사체라 청크에 저장하지 않는다. 궤적 효과는 1블록 이상 이동 시 생성하며 SoundHelper는 발신자별 4틱 간격으로 재생한다. 22.05 kHz 모노 OGG 3개와 게임 내 차임 이벤트 하나를 사용한다. |
 | 패킷과 저장 | Wire가 입력과 HUD·마커·동작 알림을 분리한다. 스킬은 시전자와 48블록 내 추적자에게 시작만 전송한다. Profile은 UUID별 저장, 기본값 생략, 좌표 long 압축, 귀환 좌표 외 최대 64개 지점으로 제한한다. 차원 이동과 퇴장 시 임시 동작과 탐색을 정리한다. |
 | 클라이언트 | `src/client/java/kr/wuxia/client/` 아래 MotionTrack, Clothes, Atlas, WuxiaClient 및 `kr/wuxia/mixin/`의 시점별 믹스인이 담당한다. 프레임마다 관절 배열을 만들지 않는다. 지도는 주변 로드 청크의 대표색을 10틱마다 최대 9개 표본으로 수집하고 2,048개를 순환 보관한다. 지형 표본은 차원과 접속 세션 한정이고 등록 지점은 저장한다. |
-| 모델과 구조물 | `tools/generate.py`, `tools/armory.py`, `tools/phase2.py`, `tools/alchemy.py`, `tools/sites_data.py`, `tools/villages.py`, `tools/regions.py`, `tools/recipes.py`가 리소스를 재생성한다. 수작업 수정 전 원본을 보관한다. 176개 아이템을 입체 모델로 표시한다. 무기와 취선옥패는 13개 기본 형태를 사용하며 개별 장식이 추가된다. 손의 기준점은 (8,8,8)이다. 색상은 16×16 재질 시트, 착용 장비는 64×32, 인체 UV는 64×64이다. 구조물은 `src/main/resources/data/wuxia_rpg/structure`와 `worldgen`의 Jigsaw 정의로 연결된다. |
+| 모델과 구조물 | `tools/generate.py`, `tools/armory.py`, `tools/phase2.py`, `tools/alchemy.py`, `tools/sites_data.py`, `tools/villages.py`, `tools/regions.py`, `tools/recipes.py`가 리소스를 재생성한다. 수작업 수정 전 원본을 보관한다. 178개 아이템을 입체 모델로 표시한다. 무기와 취선옥패는 13개 기본 형태를 사용하며 개별 장식이 추가된다. 손의 기준점은 (8,8,8)이다. 색상은 16×16 재질 시트, 착용 장비는 64×32, 인체 UV는 64×64이다. 구조물은 `src/main/resources/data/wuxia_rpg/structure`와 `worldgen`의 Jigsaw 정의로 연결된다. |
 | 패키징 | Java 21 컴파일의 사용 중단 경고를 오류로 처리한다. `build.gradle`은 테스트 진입점, 원본 오디오와 고정 버전 Fabric API 이외의 중첩 JAR을 거부한다. `tools/package_release.py`는 CRC, 모델, 패킷용 모드 메타데이터, 자막, OGG, 구조물 등과 Fabric API 체크섬을 검사한다. |
 
 ### 검증 범위

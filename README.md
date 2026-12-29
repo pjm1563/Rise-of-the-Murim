@@ -10,7 +10,11 @@ Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기�
 
 검술에 팔꿈치와 손목의 시간차를 주고 착검 시 검을 낮췄습니다. 화산·마교·북해·중원 장로의 복식과 관모를 구분했습니다. 강호성 입문과 팔경 순례를 진행하고, 적양무군 또는 설령수호장 토벌 의뢰를 완료해 **낙일홍련도**와 **청죽유엽검**을 획득하세요. 두 병기는 각각 근거리 화염 베기와 세 갈래 속박 검기를 사용합니다.
 
-[Blockbench 검객 골격](studio/swordsmanship/sword.geo.json)을 열고 [검술 모션](studio/swordsmanship/sword.animation.json)을 불러오세요. [전체 모션 44개](studio/swordsmanship/animation.json)와 [제작용 이펙트](studio/)도 제공합니다. 게임은 일부 검술 동작에 관절 데이터를 직접 적용하고 다른 병기는 PlayerAnimator와 무기별 보정으로 재생합니다.
+[Blockbench 검객 골격](studio/swordsmanship/sword.geo.json)을 열고 [검술 모션](studio/swordsmanship/sword.animation.json)을 불러오세요. [전체 모션 44개](studio/swordsmanship/animation.json), [파지와 키프레임](docs/blades.md), [병기별 이펙트 도감](docs/weapon_effects.md)을 함께 제공합니다. 게임은 일부 검술 동작에 관절 데이터를 직접 적용하고 다른 병기는 PlayerAnimator와 무기별 보정으로 재생합니다.
+
+[검증 기록과 시험 환경](TEST_REPORT.md) · [의뢰 화면](docs/quests.png) · [환경설정](docs/settings.png)
+
+![화산의 매화 장로, 마교의 혈월 장로, 북해의 한옥 장로, 중원의 표국 장로](docs/elders.png)
 
 ## 강호성 · 전투와 수련
 

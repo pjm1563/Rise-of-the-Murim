@@ -44,7 +44,7 @@
 
 | 채팅에 입력 | 기능 |
 | --- | --- |
-| `/murim testall` | 시험 상자에 무기, 부적, 영약, 미정련 영단, 5등급 비급 지급. 먼저 가방을 비우세요 |
+| `/murim testall` | 시험 상자에 무기, 부적, 영약, 미정련 영단, 5등급 비급 지급. 가방에 14칸이 필요합니다 |
 | `/setwarp <이름>` | 현재 위치를 공용 워프로 저장 |
 | `/gamemode creative`, `/gamemode survival`, `/gamemode spectator` | 크리에이티브, 생존, 관전 |
 | `/give @s wuxia_rpg:bamboo_sword`, `/give @s wuxia_rpg:sunset_saber` | 신규 검과 도 시험 |
