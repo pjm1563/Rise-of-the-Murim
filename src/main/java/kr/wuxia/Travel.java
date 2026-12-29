@@ -34,10 +34,10 @@ final class Travel {
     static boolean busy(){return pressure>0||tickStart!=0&&System.nanoTime()-tickStart>32_000_000L;}
     private boolean ready(){
         var manager=to.getChunkManager();
-        if(!manager.isChunkLoaded(chunk.x,chunk.z))return false;
+        if(manager.getWorldChunk(chunk.x,chunk.z)==null)return false;
         for(int x=chunk.x-1;x<=chunk.x+1;x++)for(int z=chunk.z-1;z<=chunk.z+1;z++){
             if(x==chunk.x&&z==chunk.z)continue;
-            if(!manager.isChunkLoaded(x,z))return false;
+            if(manager.getWorldChunk(x,z)==null)return false;
         }
         return true;
     }
@@ -114,7 +114,11 @@ final class Travel {
             Travel t=it.next();var p=t.owner;
             if(!t.valid(server)||now-t.requested>=1100){
                 if(server.getPlayerManager().getPlayer(p.getUuid())==p)msg(p,"§7이동이 취소되었습니다.");
-            }else if(!arrived&&t.ready()&&(!busy()||++t.deferrals>=4)){
+            }else if(!arrived&&t.ready()){
+                if(busy()&&++t.deferrals<4){
+                    if(t.loading)running++;
+                    continue;
+                }
                 it.remove();
                 try{t.arrive();}finally{t.release();}
                 arrived=true;

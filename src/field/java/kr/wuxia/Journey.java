@@ -88,6 +88,8 @@ final class Journey {
             mode,index,ticks.size(),call/1e6,(landed-requested)/1e6,(now-requested)/1e6,
             ticks.get((int)Math.ceil(.95*ticks.size())-1)/1e6,ticks.getLast()/1e6,ticks.stream().filter(t->t>50_000_000L).count());
         System.out.printf(Locale.ROOT,"MENU %s %d %.3f %.3f%n",mode,index,(requested-opened)/1e6,(landed-opened)/1e6);
+        if(mode.equals("after")&&(call>250_000_000L||ticks.getLast()>750_000_000L))
+            throw new IllegalStateException("travel stalled at "+pos);
         ticks.clear();opened=requested=landed=0;quiet=0;index++;return false;
     }
 }

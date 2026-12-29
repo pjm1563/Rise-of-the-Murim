@@ -122,15 +122,31 @@ final class Combat {
         s.sound.play(p,at,ModSounds.HIT,crit?1.22f:1f);
 
     }
+    static final class PathCheck {
+        private final net.minecraft.server.world.ServerWorld world;
+        private int west=Integer.MIN_VALUE,east,north,south;
+        PathCheck(ServerPlayerEntity p){world=p.getServerWorld();}
+        boolean loaded(Box bounds){
+            if(!world.getWorldBorder().contains(bounds))return false;
+            int x0=MathHelper.floor(bounds.minX)>>4,x1=MathHelper.floor(bounds.maxX)>>4;
+            int z0=MathHelper.floor(bounds.minZ)>>4,z1=MathHelper.floor(bounds.maxZ)>>4;
+            if(x0==west&&x1==east&&z0==north&&z1==south)return true;
+            var manager=world.getChunkManager();
+            for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)if(manager.getWorldChunk(x,z)==null)return false;
+            west=x0;east=x1;north=z0;south=z1;
+            return true;
+        }
+    }
     static void dash(ServerPlayerEntity p,Session s){
         int cost=s.data.dashCost();
         if(s.data.school==0||p.hasVehicle()||p.isSleeping()||p.isUsingItem()||!ready(p,s,s.data.moveEnd,cost))return;
         double range=Gear.equipped(p,EquipmentSlot.FEET,"qianzhi_boots")?8:Gear.equipped(p,EquipmentSlot.FEET,"qingfeng_boots")?7:6;
         Vec3d start=p.getPos(),v=Vec3d.fromPolar(0,p.getYaw());var w=p.getServerWorld();
+        var path=new PathCheck(p);
         int steps=0;
         for(int i=1;i<=range*4;i++){
             var delta=v.multiply(i*.25);var box=p.getBoundingBox().offset(delta);
-            if(!w.getWorldBorder().contains(box)||!w.getChunkManager().isChunkLoaded(MathHelper.floor(start.x+delta.x)>>4,MathHelper.floor(start.z+delta.z)>>4)||!w.isSpaceEmpty(p,box))break;
+            if(!path.loaded(box)||!w.isSpaceEmpty(p,box))break;
             steps=i;
         }
         if(steps<3){msg(p,"§e길이 막혔습니다.");return;}

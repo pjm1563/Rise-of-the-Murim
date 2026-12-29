@@ -98,10 +98,12 @@ public final class Arts {
             if(id==36){
                 var dir=Vec3d.fromPolar(0,p.getYaw());
                 var pos=p.getPos();
+                var path=new Combat.PathCheck(p);
                 for(int i=1;i<=16;i++){
                     var step=dir.multiply(.25*i);
                     var box=p.getBoundingBox().offset(step);
-                    if(!p.getWorld().getOtherEntities(p,box.expand(.5),e->e instanceof LivingEntity).isEmpty()||!p.getWorld().isSpaceEmpty(p,box)||!p.getWorld().getWorldBorder().contains(box))break;
+                    if(!path.loaded(box)||!p.getWorld().isSpaceEmpty(p,box)
+                        ||!p.getWorld().getOtherEntities(p,box.expand(.5),e->e instanceof LivingEntity&&!e.isSpectator()).isEmpty())break;
                     pos=p.getPos().add(step);
                     if((i&3)==1)MurimEffectManager.spawn(TRAIL_FLASH,p.getWorld(),pos.add(0,.7,0),p.getYaw(),0,1.65);
                 }

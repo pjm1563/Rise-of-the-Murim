@@ -117,12 +117,13 @@ public enum TalismanType {
         boolean tick(ServerPlayerEntity p){
             var w=p.getServerWorld();
             if(!p.isAlive()||p.isSpectator())return false;
-            if(target!=null&&target.isAlive()&&!target.isRemoved()&&target.getWorld()==w){
+            if(target!=null){
+                if(target.isRemoved()||!target.isAlive()||target.getWorld()!=w||target.isSpectator())return false;
                 var next=target.getBoundingBox().getCenter();
                 if(next.squaredDistanceTo(center)>64)return false;
                 center=next;
             }
-            if(!w.getChunkManager().isChunkLoaded(MathHelper.floor(center.x)>>4,MathHelper.floor(center.z)>>4))return false;
+            if(w.getChunkManager().getWorldChunk(MathHelper.floor(center.x)>>4,MathHelper.floor(center.z)>>4)==null)return false;
             if(--timer>0)return true;
             double r=type.radius;
             Vec3d base=target==null?center:center.add(0,-target.getHeight()*.5,0);

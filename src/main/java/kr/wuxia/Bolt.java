@@ -64,7 +64,7 @@ final class Bolt implements Predicate<Entity> {
         var world=owner.getServerWorld();double speed=velocity.length();
         Vec3d end=pos.add(remaining<speed?velocity.multiply(remaining/speed):velocity);
         remaining-=speed;
-        if(!world.getChunkManager().isChunkLoaded(MathHelper.floor(end.x)>>4,MathHelper.floor(end.z)>>4))return discard();
+        if(world.getChunkManager().getWorldChunk(MathHelper.floor(end.x)>>4,MathHelper.floor(end.z)>>4)==null)return discard();
         var wall=world.raycast(new RaycastContext(pos,end,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,owner));
         if(wall.getType()!=HitResult.Type.MISS)end=wall.getPos();
         Box bounds=new Box(pos,end).expand(.22);

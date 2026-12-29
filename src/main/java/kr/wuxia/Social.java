@@ -95,7 +95,7 @@ final class Social {
             case "tpaccept","tpyes","tpdeny","tpno"->{
                 var r=requests.remove(u);
                 if(r==null||r.until<=now){msg(p,"요청이 없거나 만료되었습니다.");return 0;}
-                var v=manager.getPlayer(r.from);if(v==null)return 0;
+                var v=manager.getPlayer(r.from);if(v==null||v.isSpectator()||v.isRemoved()||!v.isAlive())return 0;
                 if(cmd.equals("tpdeny")||cmd.equals("tpno")){msg(v,"이동 요청이 거절되었습니다.");return 1;}
                 var target=r.here?v:p;move(r.here?p:v,point(target));
             }
