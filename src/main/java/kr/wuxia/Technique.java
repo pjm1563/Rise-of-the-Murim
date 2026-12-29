@@ -104,7 +104,7 @@ enum Technique {
             for(int i=0;i<s.bolts.length&&fired<shots;i++){
                 if(s.bolts[i]!=null)continue;
                 float yaw=(float)(shots==1?0:shots==2?angle*fired:angle*(2.0*fired/(shots-1)-1));
-                s.bolts[i]=new Bolt(p,spec,yaw,this,power,volley);fired++;
+                s.bolts[i]=new Bolt(p,spec,yaw,this,power,volley);s.bolts[i].launch();fired++;
             }
             return true;
         }

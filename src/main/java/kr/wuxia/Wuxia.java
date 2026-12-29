@@ -71,7 +71,7 @@ public final class Wuxia implements ModInitializer {
             kata.tick(p,now);
             Elixir.step(p);
             if(now%20==0)Wonders.nearby(p,this);
-            for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
+            for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].update(p,this))bolts[i]=null;
             if(seal!=null&&!seal.tick(p))seal=null;
             if(p.isOnGround())extra=0;
             if(dash>0)Combat.trail(p,this);
@@ -194,7 +194,7 @@ public final class Wuxia implements ModInitializer {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register(); Kata.register();
+        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register(); Kata.register(); StarProjectile.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{Social.register(dispatcher);Practice.register(dispatcher);});
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{

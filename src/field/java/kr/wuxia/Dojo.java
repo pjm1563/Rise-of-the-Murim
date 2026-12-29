@@ -1,0 +1,35 @@
+package kr.wuxia;
+
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.GameMode;
+import net.minecraft.util.Hand;
+import static kr.wuxia.Wuxia.*;
+
+final class Dojo {
+    static final boolean enabled=Boolean.getBoolean("murim.dojo");
+    static final String[] items={"heaven_sword","crescent_saber","twin_swords","vajra_gauntlet","storm_spear",
+        "dagger","formation_talisman","shuriken","war_fan","chain_whip","solar_pill","rice_wine","dumpling","iron_wuxia_sword"};
+    boolean tick(Field f,int time,int y,ServerPlayerEntity p,LivingEntity dummy){
+        if(time<0)return false;
+        int index=time/85,t=time%85;
+        if(index==items.length)return true;
+        var s=get(p);var d=s.data;String key=items[index];
+        if(t==0){
+            p.changeGameMode(GameMode.SURVIVAL);p.stopUsingItem();p.getInventory().clear();p.clearStatusEffects();
+            p.teleport(p.getServerWorld(),.5,y,.5,0,9);
+            dummy.setPosition(.5,y,2.48);
+            var g=(Gear)Gear.item(key);
+            d.school=g.spec==null?1:g.spec.type();d.sect=0;d.books=(1L<<Arts.foundation(d.school))|(1L<<35);d.attackEnd=d.moveEnd=0;
+            d.energy(index>=10&&index<13?15:60);d.spirit(40);p.setHealth(index==12?8:p.getMaxHealth());
+            p.setStackInHand(Hand.MAIN_HAND,g.getDefaultStack());s.dirty=true;
+            f.slate(800+index,key);
+        }
+        if(t==82){
+            var held=p.getMainHandStack();
+            boolean ok=index==13?d.moveEnd>0:index>=10?held.isEmpty():held.getDamage()>0;
+            System.out.println("DOJO_CHECK "+key+" "+held.getDamage()+" "+held.getMaxDamage()+" "+held.getCount()+" "+d.qi+" "+ok);
+        }
+        return false;
+    }
+}

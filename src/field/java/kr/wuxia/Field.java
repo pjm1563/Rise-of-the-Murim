@@ -82,6 +82,7 @@ public final class Field implements ModInitializer {
         if(weapons.size()!=55)throw new IllegalStateException("armory changed");
         System.out.println("ARENA "+y+" "+weapons.size());
     }
+    private final Dojo dojo=new Dojo();
     private final Hunt hunt=new Hunt();
     void slate(int i,String title){
         var card=new Slate(i,title);
@@ -529,6 +530,12 @@ public final class Field implements ModInitializer {
         }
         if(!Journey.mode.isEmpty()){
             if(journey.tick(actor,time)){
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+            }
+            return;
+        }
+        if(Dojo.enabled){
+            if(dojo.tick(this,time-70,y,actor,dummy)){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
             }
             return;

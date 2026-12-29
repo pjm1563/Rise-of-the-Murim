@@ -205,6 +205,20 @@ public final class Film implements ClientModInitializer {
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
             }
+            if(index>=800){
+                ++tick;
+                if(camera)return;
+                if(index>=810&&index<=812){
+                    c.options.useKey.setPressed(tick>=19&&tick<58);
+                    if(tick==19)c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                }else if(index==813){
+                    if(tick==20)WuxiaClient.send(209);
+                }else{
+                    if(tick==16||tick==34||tick==52)WuxiaClient.send(205);
+                    if(tick==66&&(index==806||index==807||index==808))c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                }
+                return;
+            }
             if(hunt){if(index>=700)huntTick(c);return;}
             if(index>=500&&index<=512){
                 if(camera)return;

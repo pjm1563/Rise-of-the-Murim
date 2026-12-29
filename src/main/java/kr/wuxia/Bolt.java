@@ -32,6 +32,14 @@ final class Bolt implements Predicate<Entity> {
     private final ServerPlayerEntity caster;
     private double remaining;
     private boolean dead;
+    private StarProjectile star;
+    Vec3d position(){return pos;}
+    Vec3d speed(){return velocity;}
+    void launch(){
+        if(technique==Technique.shuriken||technique==Technique.fan)star=StarProjectile.fire(caster,this);
+    }
+    boolean update(ServerPlayerEntity p,Wuxia.Session s){return star==null?tick(p,s):!dead&&!star.isRemoved();}
+
     Bolt(ServerPlayerEntity p,Gear.Spec spec){
         this(p,spec,0,null,spec.power(),new Volley());
     }
@@ -92,7 +100,7 @@ final class Bolt implements Predicate<Entity> {
             return discard();
         }
         pos=end;
-        if(last.squaredDistanceTo(pos)>=1){
+        if(star==null&&last.squaredDistanceTo(pos)>=1){
             MurimEffectType type=seal?TALISMAN_FLIGHT:technique!=null?technique.fx:spec==Arts.NEEDLE?SKILL_RAIN:spec==Combat.PALM?SKILL_PALM:spec.cold()?SLASH_FROST:SLASH_NORMAL;
             if(seal||type==SKILL_BARRAGE||type==THROW_SHADOW||type==THROW_VIPER||type==THROW_SOUL||type==THROW_DAGGER||type==THROW_SHURIKEN){
                 String prop=seal?technique.name():type==SKILL_BARRAGE||type==THROW_SOUL?"poison_needle":

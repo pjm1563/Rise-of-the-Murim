@@ -74,6 +74,7 @@ public final class WuxiaClient implements ClientModInitializer {
         });
         EntityRendererRegistry.register(kr.wuxia.effect.MurimEffectManager.ENTITY,kr.wuxia.effect.MurimEffectRenderer::new);
         BattleLayer.init();
+        EntityRendererRegistry.register(kr.wuxia.StarProjectile.TYPE,StarRenderer::new);
         Options.load();settings=key("settings",GLFW.GLFW_KEY_O);
         evade=key("evade",GLFW.GLFW_KEY_LEFT_ALT);
         dash=key("dash",GLFW.GLFW_KEY_R);map=key("map",GLFW.GLFW_KEY_M);
