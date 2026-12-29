@@ -22,6 +22,7 @@ with zipfile.ZipFile(jar) as z:
     meta=json.loads(z.read('fabric.mod.json'))
     verify(meta['id']=='wuxia_rpg' and meta['version']=='1.1.1' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
+    verify(meta['license']=='All-Rights-Reserved' and z.read('License.md')==(root/'License.md').read_bytes(),'license')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
     for entry in meta['mixins']:
         cfg=json.loads(z.read(entry if isinstance(entry,str) else entry['config']))

@@ -12,6 +12,38 @@ final class Journey {
         new BlockPos(-623,78,107),new BlockPos(-4239,98,-3056),new BlockPos(-240,121,-2270),
         new BlockPos(-865,68,-872),new BlockPos(-673,69,-181)
     };
+    static final boolean remote=Boolean.getBoolean("murim.remote")&&!mode.isEmpty();
+    final java.util.Set<Long> loaded=new java.util.HashSet<>();
+    private final java.util.List<Long> trail=new java.util.ArrayList<>();
+    private double origin;
+    private long departed;
+    void crossing(Field field,ServerPlayerEntity p,int time){
+        var world=p.getServerWorld();
+        if(time==0){
+            p.changeGameMode(GameMode.CREATIVE);
+            world.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(false,world.getServer());
+            world.setTimeOfDay(2300);
+            world.setWeather(60000,0,false,false);
+            p.teleport(world,.5,world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,0,0)+1,.5,0,13);
+            p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,Gear.item("heaven_sword").getDefaultStack());
+        }
+        if(time==90){field.slate(720,"run");origin=p.getZ();departed=System.nanoTime();loaded.clear();}
+        if(time==220){
+            System.out.println("GROUND "+mode+" "+(p.getZ()-origin));
+            p.teleport(world,.5,Math.max(108,p.getY()+16),p.getZ(),0,24);
+            p.getAbilities().flying=true;p.sendAbilitiesUpdate();
+            field.slate(721,"flight");
+        }
+        if(time>=90&&time<600)trail.add(System.nanoTime()-start);
+        if(time==600){
+            field.slate(-1,"loading");
+            java.util.Collections.sort(trail);
+            System.out.printf(Locale.ROOT,"WILD %s %.2f %d %.3f %.3f %.3f %.3f %d%n",
+                mode,p.getZ()-origin,loaded.size(),(System.nanoTime()-departed)/1e6,trail.get(484)/1e6,trail.get(504)/1e6,
+                trail.getLast()/1e6,trail.stream().filter(x->x>50_000_000L).count());
+            if(loaded.size()<25||p.getZ()-origin<105)throw new IllegalStateException("short route");
+        }
+    }
     int index,quiet;
     long start,requested,landed,call;
     final List<Long> ticks=new ArrayList<>();

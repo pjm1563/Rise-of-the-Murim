@@ -36,7 +36,7 @@ def wait_for(names,token,timeout):
         time.sleep(2)
     raise TimeoutError(token)
 def encode(name):
-    if hunt or dojo:host=(root/'Swordsman.log').read_text(errors='replace')
+    if hunt or dojo or journey:host=(root/'Swordsman.log').read_text(errors='replace')
     lines=[]
     groups={}
     for f in (root/name/'frames').glob('*.png'):
@@ -47,7 +47,7 @@ def encode(name):
         for n,files in sorted(groups.items()):
             files.sort()
             length=(5050 if n==512 else 3350) if martial else 2550 if wonders else (3250 if n<410 else 3800) if regions else 4000 if alchemy else 3250 if n<33 else 2050 if n<49 else 5000 if n<57 else 2400 if n<63 else 3800 if n<100 else 4300 if n<200 else 1650
-            if hunt or dojo:
+            if hunt or dojo or journey:
                 import re
                 duration=re.search(r'RESULT '+str(n)+r' \w+ (?:\d+ ){5}(\d+)',host)
                 if duration:length=max(50,round(int(duration[1])/50)*50)
@@ -89,7 +89,7 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:6' if tour or wonders else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
+'''.replace('Distance:6','Distance:4' if dedicated and tour else 'Distance:6' if tour or wonders else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if dedicated or name=='Witness' else []
@@ -115,6 +115,7 @@ bobView:false
         if not types or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
     if journey:
+        if dedicated:assert 'WILD ' in host
         assert host.count('JOURNEY ')==5
     elif dojo:
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
@@ -175,6 +176,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','HUNT_','WILD ','GROUND ','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

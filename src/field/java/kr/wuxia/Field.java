@@ -533,7 +533,11 @@ public final class Field implements ModInitializer {
             until=70;
         }
         if(!Journey.mode.isEmpty()){
-            if(journey.tick(actor,time)){
+            if(Journey.remote&&time<660){
+                journey.crossing(this,actor,time);
+                return;
+            }
+            if(journey.tick(actor,Journey.remote?time-660:time)){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
             }
             return;
@@ -608,6 +612,9 @@ public final class Field implements ModInitializer {
             String name=ctx.player().getGameProfile().getName();
             if("Swordsman".equals(name)||"Witness".equals(name))ready.add(name);
             System.out.println("READY "+name);
+        });
+        if(Journey.remote)net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((w,c)->{
+            if(time>=90&&time<600&&w.getRegistryKey()==World.OVERWORLD)journey.loaded.add(c.getPos().toLong());
         });
         if(!Journey.mode.isEmpty())ServerTickEvents.START_SERVER_TICK.register(s->journey.start=System.nanoTime());
         ServerTickEvents.END_SERVER_TICK.register(this::step);

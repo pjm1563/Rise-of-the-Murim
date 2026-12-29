@@ -37,6 +37,10 @@ public enum Region {
         this.low=low;this.high=high;this.hosts=Set.of(hosts.split(" "));
         this.herb=herb;this.secondary=secondary;this.talisman=talisman;this.books=List.of(books);
     }
+    private static final Map<RegistryKey<Biome>,Region> regions=Map.of(HUASHAN.key,HUASHAN,DEMON.key,DEMON,NORTH.key,NORTH,CENTRAL.key,CENTRAL);
+    static Region of(RegistryEntry<Biome> biome){
+        return biome.getKey().map(regions::get).orElse(null);
+    }
     public static Region host(RegistryEntry<Biome> biome){
         var name=biome.getKey().orElseThrow().getValue();
         if(name.getNamespace().equals("minecraft"))for(var r:ALL)if(r.hosts.contains(name.getPath()))return r;

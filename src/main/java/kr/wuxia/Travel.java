@@ -24,15 +24,14 @@ final class Travel {
     }
     private boolean ready(){
         var manager=to.getChunkManager();
-        for(int x=chunk.x-1;x<=chunk.x+1;x++)for(int z=chunk.z-1;z<=chunk.z+1;z++)
-            if(manager.getWorldChunk(x,z)==null)return false;
-        return true;
+        return manager.isChunkLoaded(chunk.x,chunk.z)&&manager.getWorldChunk(chunk.x,chunk.z)!=null;
     }
     static void request(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
         if(queue.containsKey(p.getUuid())){msg(p,"§e이미 이동을 준비 중입니다.");return;}
         var t=new Travel(p,w,pos);
         if(t.ready()){Social.arrive(p,w,pos);return;}
         if(queue.size()>=16){msg(p,"§e이동이 혼잡합니다. 잠시 후 다시 시도하세요.");return;}
+        if(queue.size()<2)t.load();
         queue.put(p.getUuid(),t);
         p.sendMessage(net.minecraft.text.Text.literal("§b목적지를 준비합니다. 4블록 밖으로 움직이면 취소됩니다.")
             .append(Social.link("이동 취소","/tpcancel")));
@@ -41,8 +40,12 @@ final class Travel {
         var t=queue.remove(id);
         if(t!=null)t.release();
     }
+    private void load(){
+        to.getChunkManager().addTicket(TICKET,chunk,0,owner.getId());
+        loading=true;
+    }
     private void release(){
-        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,1,owner.getId());
+        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,0,owner.getId());
     }
     static void tick(MinecraftServer server){
         if(queue.isEmpty())return;
@@ -57,10 +60,7 @@ final class Travel {
             }else if(t.ready()){
                 Social.arrive(p,t.to,t.position);
             }else{
-                if(running++<2&&!t.loading){
-                    t.to.getChunkManager().addTicket(TICKET,t.chunk,1,p.getId());
-                    t.loading=true;
-                }
+                if(running++<2&&!t.loading)t.load();
                 continue;
             }
             t.release();it.remove();

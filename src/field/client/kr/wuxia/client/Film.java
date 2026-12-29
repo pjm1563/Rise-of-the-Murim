@@ -95,7 +95,7 @@ public final class Film implements ClientModInitializer {
     }
     private static void capture(){
         long now=System.currentTimeMillis();
-        if(index<0||now-lastFrame<31)return;
+        if(index<0||dedicated&&tour&&camera||now-lastFrame<(dedicated&&tour?90:31))return;
         lastFrame=now;
         var pic=ScreenshotRecorder.takeScreenshot(MinecraftClient.getInstance().getFramebuffer());
         var file=dir.resolve(index+"-"+(now-begin)+"-"+(frame++)+".png");
@@ -217,6 +217,14 @@ public final class Film implements ClientModInitializer {
                 c.options.hudHidden=!hunt&&(camera||tour);
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
+            }
+            if(dedicated&&tour){
+                if(camera)return;
+                boolean move=index==720||index==721;
+                c.options.forwardKey.setPressed(move);
+                c.options.sprintKey.setPressed(move);
+                c.options.jumpKey.setPressed(index==720&&c.player.horizontalCollision);
+                return;
             }
             if(index>=800){
                 ++tick;

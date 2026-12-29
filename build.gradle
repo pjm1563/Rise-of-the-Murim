@@ -111,6 +111,7 @@ tasks.named('wrapper') {
     distributionSha256Sum = 'bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531'
 }
 
+tasks.named('jar') { from('License.md') }
 tasks.named('remapJar') {
     doLast {
         File target = archiveFile.get().asFile

@@ -17,10 +17,12 @@ final class Atlas {
     Pin[] visible=new Pin[0];
     static final int LIMIT=2048;
     final int[] xs=new int[LIMIT],zs=new int[LIMIT],colors=new int[LIMIT];
+    final it.unimi.dsi.fastutil.longs.LongOpenHashSet charted=new it.unimi.dsi.fastutil.longs.LongOpenHashSet(LIMIT);
+    int retry;
     int size,cursor,zoom=16,lastX,lastZ;
     boolean sampled;
     Object dimension;
-    void clear(){pins.clear();visible=new Pin[0];size=cursor=0;dimension=null;sampled=false;}
+    void clear(){pins.clear();visible=new Pin[0];charted.clear();size=cursor=retry=0;dimension=null;sampled=false;}
     void marker(Wire.Marker m){
         if(m.key().isEmpty()){clear();return;}
         if(m.remove())pins.remove(m.key());
@@ -28,15 +30,16 @@ final class Atlas {
         visible=pins.values().toArray(Pin[]::new);
     }
     void sample(MinecraftClient c){
-        if(c.world.getRegistryKey()!=dimension){dimension=c.world.getRegistryKey();size=cursor=0;sampled=false;}
+        if(c.world.getRegistryKey()!=dimension){dimension=c.world.getRegistryKey();charted.clear();size=cursor=retry=0;sampled=false;}
         var chunk=c.player.getChunkPos();
-        if(sampled&&lastX==chunk.x&&lastZ==chunk.z)return;
+        if(lastX==chunk.x&&lastZ==chunk.z&&(sampled||c.player.age<retry))return;
+        retry=c.player.age+5;
         lastX=chunk.x;lastZ=chunk.z;sampled=true;
         for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
             int x=chunk.x+dx,z=chunk.z+dz;
             if(!c.world.getChunkManager().isChunkLoaded(x,z)){sampled=false;continue;}
-            int i=0;while(i<size&&(xs[i]!=x||zs[i]!=z))i++;
-            if(i<size)continue;
+            if(!charted.add(ChunkPos.toLong(x,z)))continue;
+            if(size==LIMIT)charted.remove(ChunkPos.toLong(xs[cursor],zs[cursor]));
             int bx=x*16+8,bz=z*16+8;
             int h=c.world.getTopY(Heightmap.Type.WORLD_SURFACE,bx,bz)-1;
             var pos=new BlockPos(bx,h,bz);

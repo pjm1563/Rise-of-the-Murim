@@ -9,7 +9,7 @@ jobs:
   field:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[field]')
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 32
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 40
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -40,7 +41,16 @@ jobs:
       - name: Play on loopback and record
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
-          if [ "$REMOTE" = true ]; then
+          if [ "$REMOTE" = true ] && [ "$BENCH" = true ]; then
+            export MURIM_TEST_EULA=accepted
+            files=(src/main/java/kr/wuxia/{Travel,Region,RegionalFlora}.java src/client/java/kr/wuxia/client/Atlas.java)
+            for f in "${files[@]}"; do git show "f2a80d5:$f" > "$f"; done
+            bash gradlew --no-daemon -PfieldChecks runClient runServer
+            MURIM_JOURNEY=before xvfb-run -a python3 tools/field.py
+            for f in "${files[@]}"; do git show "HEAD:$f" > "$f"; done
+            bash gradlew --no-daemon -PfieldChecks runClient runServer
+            MURIM_JOURNEY=after xvfb-run -a python3 tools/field.py
+          elif [ "$REMOTE" = true ]; then
             MURIM_TEST_EULA=accepted xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
           elif [ "$BENCH" = true ]; then
             MURIM_JOURNEY=sync xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
@@ -55,7 +65,7 @@ jobs:
           name: field
           path: |
             out/field*/*.log
-            out/field/*.mp4
-            out/field/*.tsv
+            out/field*/*.mp4
+            out/field*/*.tsv
             out/field/*.png
           retention-days: 4

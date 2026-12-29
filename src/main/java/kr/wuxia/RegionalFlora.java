@@ -47,9 +47,7 @@ final class RegionalFlora extends Feature<DefaultFeatureConfig> {
             top.set(startX+x,surface,startZ+z);soil.set(startX+x,surface-1,startZ+z);
             var floor=terrain.getBlockState(soil);
             if(!ground(floor)||!terrain.getBlockState(top).isAir())continue;
-            var biome=w.getBiome(top);
-            Region region=null;
-            for(var r:Region.ALL)if(biome.matchesKey(r.key)){region=r;break;}
+            var region=Region.of(w.getBiome(top));
             if(region==null)continue;
             boolean north=region==Region.NORTH,demon=region==Region.DEMON;
             if(north||demon){
@@ -58,9 +56,10 @@ final class RegionalFlora extends Feature<DefaultFeatureConfig> {
                 changed=true;
                 if(rng.nextInt(north?175:120)==0){
                     int height=3+rng.nextInt(6);
-                    for(int y=0;y<height&&w.isAir(top.up(y));y++){
+                    for(int y=0;y<height&&terrain.getBlockState(top).isAir();y++){
                         var material=north?(y==height-1?Blocks.SNOW_BLOCK:Blocks.PACKED_ICE):y%3==0?Blocks.BLACKSTONE:Blocks.BASALT;
-                        setBlockState(w,top.up(y),material.getDefaultState());
+                        setBlockState(w,top,material.getDefaultState());
+                        top.move(Direction.UP);
                     }
                     continue;
                 }

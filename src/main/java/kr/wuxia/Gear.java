@@ -376,7 +376,7 @@ public final class Gear extends Item {
     }
     @Override public boolean postHit(ItemStack stack,LivingEntity target,LivingEntity attacker){
         if(attacker instanceof ServerPlayerEntity p && spec!=null){
-            FocusPoint.swing(p,this,false);
+            FocusPoint.swing(p,this,false,0,false);
             var s=get(p);
             if(form(stack)==Wire.Motion.HEAVY){
                 if(clock(p)-s.lastHeavy>42)s.heavyBeat=0;
