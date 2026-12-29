@@ -43,7 +43,7 @@ jobs:
           python3 -m pip install --quiet imageio-ffmpeg
           if [ "$REMOTE" = true ] && [ "$BENCH" = true ]; then
             export MURIM_TEST_EULA=accepted
-            files=(src/main/java/kr/wuxia/{Travel,Region,RegionalFlora}.java src/client/java/kr/wuxia/client/Atlas.java)
+            files=(src/main/java/kr/wuxia/{Travel,Region,RegionalFlora}.java)
             for f in "${files[@]}"; do git show "f2a80d5:$f" > "$f"; done
             bash gradlew --no-daemon -PfieldChecks runClient runServer
             MURIM_JOURNEY=before xvfb-run -a python3 tools/field.py
