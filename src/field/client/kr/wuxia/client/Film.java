@@ -16,6 +16,7 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean dedicated=Boolean.getBoolean("murim.remote");
     private static final boolean regions=Boolean.getBoolean("murim.regions");
     private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
     private static final boolean tour=Boolean.getBoolean("murim.tour");
@@ -196,11 +197,17 @@ public final class Film implements ClientModInitializer {
             if(!ready){
                 String screen=c.currentScreen==null?"play":c.currentScreen.getClass().getSimpleName();
                 if(!previous.equals(screen)){System.out.println("SCREEN "+screen);previous=screen;}
-                if(!camera)host(c);
+                if(!camera&&!dedicated)host(c);
             }
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
-                if(!camera&&!tour)listen(c);
+                if(!camera&&!tour&&!dedicated)listen(c);
+                if(dedicated){
+                    if(c.getServer()!=null)throw new IllegalStateException("integrated client");
+                    var loader=net.fabricmc.loader.api.FabricLoader.getInstance();
+                    for(String id:java.util.List.of("sodium","iris"))
+                        System.out.println("CLIENT_RENDERER "+id+" "+loader.getModContainer(id).orElseThrow().getMetadata().getVersion().getFriendlyString());
+                }
                 c.options.hudHidden=!hunt&&(camera||tour);
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());

@@ -13,6 +13,7 @@ jobs:
     env:
       ALSOFT_DRIVERS: "null"
       LIBGL_ALWAYS_SOFTWARE: "1"
+      REMOTE: ${{ contains(github.event.head_commit.message, '[remote]') }}
       BENCH: ${{ contains(github.event.head_commit.message, '[bench]') }}
       MURIM_DOJO: ${{ contains(github.event.head_commit.message, '[dojo]') }}
       MURIM_HUNT: ${{ contains(github.event.head_commit.message, '[hunt]') }}
@@ -35,11 +36,13 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Compile field probes and resolve Loom launches
-        run: bash gradlew --no-daemon -PfieldChecks runClient
+        run: bash gradlew --no-daemon -PfieldChecks runClient runServer
       - name: Play on loopback and record
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
-          if [ "$BENCH" = true ]; then
+          if [ "$REMOTE" = true ]; then
+            MURIM_TEST_EULA=accepted xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
+          elif [ "$BENCH" = true ]; then
             MURIM_JOURNEY=sync xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
             MURIM_JOURNEY=async xvfb-run -a -s "-screen 0 1366x768x24" python3 tools/field.py
             python3 tools/compare_journeys.py

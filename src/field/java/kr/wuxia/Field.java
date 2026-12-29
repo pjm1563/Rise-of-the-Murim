@@ -504,6 +504,10 @@ public final class Field implements ModInitializer {
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
+            if(Boolean.getBoolean("murim.remote")){
+                if(!server.isDedicated())throw new IllegalStateException("expected dedicated");
+                System.out.println("DEDICATED "+server.getCurrentPlayerCount()+" seed "+w.getSeed());
+            }
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
             if(!Journey.mode.isEmpty())viewer=actor;

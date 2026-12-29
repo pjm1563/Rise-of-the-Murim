@@ -3,6 +3,9 @@ import os, json, subprocess, time
 from pathlib import Path
 from imageio_ffmpeg import get_ffmpeg_exe
 
+dedicated=os.getenv('REMOTE')=='true'
+host_name='Server' if dedicated else 'Swordsman'
+clients=['Swordsman','Witness']
 dojo=os.getenv("MURIM_DOJO")=="true"
 hunt=os.getenv('MURIM_HUNT')=='true'
 journey=os.getenv('MURIM_JOURNEY','')
@@ -18,7 +21,7 @@ tour=bool(journey) or gallery or os.getenv('MURIM_TOUR')=='true'
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
-    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx2800m' if name=='Swordsman' else '-Xmx1650m',*flags,*args,*extra],
+    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx2800m' if name==host_name else '-Xmx1650m',*flags,*args,*extra],
                                       cwd=root/name,stdout=log,stderr=subprocess.STDOUT)
 def wait_for(names,token,timeout):
     end=time.monotonic()+timeout
@@ -26,7 +29,7 @@ def wait_for(names,token,timeout):
         if all(token in (root/(n+'.log')).read_text(errors='replace') for n in names):return
         for name,proc in processes.items():
             log=(root/(name+'.log')).read_text(errors='replace')
-            if (dojo or hunt or journey or martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/'Swordsman.log').read_text(errors='replace')):
+            if (dojo or hunt or journey or martial or wonders or regions) and ('Encountered an unexpected exception' in log or 'Client disconnected with reason:' in log and 'FIELD_DONE' not in (root/(host_name+'.log')).read_text(errors='replace')):
                 raise RuntimeError(name+' lost session')
             if proc.poll() is not None and 'FILM_DONE' not in log:
                 raise RuntimeError(name+' stopped unexpectedly')
@@ -59,7 +62,14 @@ def encode(name):
         if proc.wait():raise RuntimeError('encoding failed')
     print(name,len(groups),len(lines))
 try:
-    for name in (['Swordsman'] if tour else ['Swordsman','Witness']):
+    if dedicated:
+        import remote
+        remote.renderers(root)
+        remote.server(root/'Server',4)
+        start('Server','Server',['-Dmurim.remote=true','-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey],['nogui'])
+        wait_for(['Server'],'Done (',260)
+    elif tour:clients=['Swordsman']
+    for name in clients:
         (root/name).mkdir()
         (root/name/'options.txt').write_text('''version:3955
 enableVsync:false
@@ -82,13 +92,20 @@ bobView:false
 '''.replace('Distance:6','Distance:6' if tour or wonders else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
-        extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if name=='Witness' else []
-        start(name,'Client',['-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
+        extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if dedicated or name=='Witness' else []
+        if dedicated:remote.client(root/name,root)
+        start(name,'Client',['-Dmurim.remote='+str(dedicated).lower(),'-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
-        if name=='Swordsman' and not tour:wait_for([name],'LOOPBACK_READY',180)
-    wait_for(list(processes),'FILM_READY',180)
-    wait_for(list(processes),'FILM_DONE',790)
-    host=(root/'Swordsman.log').read_text(errors='replace')
+        if name=='Swordsman' and not tour and not dedicated:wait_for([name],'LOOPBACK_READY',180)
+    wait_for(clients,'FILM_READY',180)
+    wait_for(clients,'FILM_DONE',790)
+    host=(root/(host_name+'.log')).read_text(errors='replace')
+    if dedicated:
+        assert 'DEDICATED 2 seed 20790401' in host
+        for name in clients:
+            log=(root/(name+'.log')).read_text(errors='replace')
+            assert 'CLIENT_RENDERER sodium ' in log and 'CLIENT_RENDERER iris ' in log
+            assert 'Using shaderpack: MurimTest' in log, name
     if gallery:
         import re
         types={int(i):name for i,name in re.findall(r'RESULT (2\d+) (\w+)',host)}
@@ -104,7 +121,7 @@ bobView:false
         assert len(checks)==14 and all(l.endswith("true") for l in checks),checks
     elif hunt:
         assert 'HUNT_OK' in host
-        for name in processes:
+        for name in clients:
             log=(root/(name+'.log')).read_text(errors='replace')
             assert log.count('HUNT_CLICK ')==2
             assert 'DRAW_FX 702 SKILL_FOG' in log and 'DRAW_FX 702 TRAIL_VENOM' in log
@@ -140,11 +157,15 @@ bobView:false
         from verify_field import check
         check(root)
 finally:
+    if dedicated and 'Server' in processes:
+        processes['Server'].terminate()
+        try: processes['Server'].wait(timeout=35)
+        except subprocess.TimeoutExpired: processes['Server'].kill()
     for proc in processes.values():
         if proc.poll() is None:proc.terminate()
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['DOJO_CHECK ','HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)
