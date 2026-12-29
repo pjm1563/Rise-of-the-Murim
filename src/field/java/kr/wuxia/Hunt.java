@@ -35,7 +35,7 @@ final class Hunt {
             p.setStackInHand(Hand.MAIN_HAND,Gear.item("heaven_sword").getDefaultStack());
         }
         team.getFirst().teleport(w,.5,y,-6,0,0);
-        team.getLast().teleport(w,-5.5,y,0,-91,5);
+        team.getLast().teleport(w,-3.7,y,0,-91,5);
     }
     private void fight(ServerWorld w,int y){
         for(var p:team){
@@ -51,6 +51,7 @@ final class Hunt {
         snake=Actors.ENEMIES.get("black_water_serpent").create(w);
         snake.refreshPositionAndAngles(.5,y,8.5,180,0);
         check(w.spawnEntity(snake)&&!snake.isAiDisabled()&&snake.getHealth()==260,"spawn");
+        System.out.println("HUNT_START_TICK 190");
         System.out.println("HUNT_START "+snake.getId()+" HP "+snake.getHealth());
     }
     private void observe(ServerWorld w,int t){
@@ -88,9 +89,9 @@ final class Hunt {
         if(t==-40){team=List.of(a,b);prep(w,y);}
         if(t==0)f.slate(700,"board");
         if(t==65)f.slate(701,"run");
-        if(t>65&&t<130){run|=a.isSprinting();jump|=a.getY()>y+.45;}
-        if(t==130){fight(w,y);f.slate(702,""+snake.getId());}
-        if(t<130)return false;
+        if(t>65&&t<190){run|=a.isSprinting();jump|=a.getY()>y+.45;}
+        if(t==190){fight(w,y);f.slate(702,""+snake.getId());}
+        if(t<190)return false;
         check(t<1170,"timeout");
         if(dead<0){
             observe(w,t);
@@ -107,13 +108,10 @@ final class Hunt {
             f.slate(703,"drops");
         }
         int age=t-dead;
-        if(age==34){
-            for(var p:team)p.teleport(w,snake.getX()+(p==a?-.3:.3),snake.getY(),snake.getZ(),0,60);
-        }
-        if(age==68){
+        if(age==95){
             loot(w,true);check(snake.isRemoved(),"removal");f.slate(704,"reward");
         }
-        if(age<150)return false;
+        if(age<177)return false;
         for(var p:team){
             var j=get(p).data.journal;
             check(j.active==0&&j.cooldown[4]>clock(p)&&p.getInventory().count(Gear.item("marrow_pill"))==1,"reward");

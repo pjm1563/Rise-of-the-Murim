@@ -118,7 +118,20 @@ public final class Film implements ClientModInitializer {
         boolean move=false;
         c.options.sprintKey.setPressed(!camera&&index==701&&tick>10&&tick<43);
         c.options.jumpKey.setPressed(!camera&&index==701&&tick>=21&&tick<25);
-        if(index==701)move=!camera&&tick<43;
+        c.options.sneakKey.setPressed(!camera&&index==701&&tick>89&&tick<114);
+        c.options.hudHidden=camera&&index==701;
+        if(index==701){
+            if(camera){
+                for(var user:c.world.getPlayers())if(user!=p&&user.getGameProfile().getName().equals("Swordsman")){
+                    var delta=user.getPos().add(0,1,0).subtract(p.getEyePos());
+                    p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                    p.setPitch((float)Math.toDegrees(Math.atan2(-delta.y,delta.horizontalLength())));
+                }
+            }else{
+                move=tick<43||tick>71&&tick<114;
+                if(tick>=51&&tick<=70)p.setYaw((tick-50)*9);
+            }
+        }
         if(index==702){
             if(camera&&tick==1)c.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
             var mob=c.world.getEntityById(Integer.parseInt(shot));
@@ -134,7 +147,16 @@ public final class Film implements ClientModInitializer {
                 }
             }
         }
-        if(index==703)p.setPitch(camera?34:48);
+        if(index==703){
+            var items=c.world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,p.getBoundingBox().expand(16),item->item.isAlive());
+            var closest=items.stream().min(java.util.Comparator.comparingDouble(item->p.squaredDistanceTo(item))).orElse(null);
+            if(closest!=null){
+                var delta=closest.getPos().subtract(p.getEyePos());
+                p.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                p.setPitch((float)Math.toDegrees(Math.atan2(-delta.y,delta.horizontalLength())));
+                move=tick>(camera?48:28)&&delta.horizontalLength()>.32;
+            }
+        }
         c.options.forwardKey.setPressed(move);
     }
     @Override public void onInitializeClient(){
@@ -242,6 +264,7 @@ public final class Film implements ClientModInitializer {
             }
             if(index<63&&!arm&&tick==11)WuxiaClient.send(index==48?15:index==57?17:16);
         });
+        if(hunt&&camera)WorldRenderEvents.END.register(ctx->{if(index==701)capture();});
         if(hunt)HudRenderCallback.EVENT.register((d,t)->{if(MinecraftClient.getInstance().currentScreen==null){d.draw();capture();}});
         else if(camera||tour)WorldRenderEvents.END.register(ctx->{if(regions?index<410:!alchemy||index>=310)capture();});
         else HudRenderCallback.EVENT.register((d,t)->{if(regions?index<410:!alchemy||index>=310){d.draw();capture();}});
