@@ -62,10 +62,10 @@ public final class Film implements ClientModInitializer {
     public static void report(String text){
         if(index>=49&&text.contains("|"))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
     }
-    public static void body(net.minecraft.client.network.AbstractClientPlayerEntity p){
-        if(!dedicated||!camera||index<800||index>815||!p.getGameProfile().getName().equals("Swordsman"))return;
+    public static void body(net.minecraft.client.network.AbstractClientPlayerEntity p,int kind){
+        if(!dedicated||!camera||index<800||index>817||!p.getGameProfile().getName().equals("Swordsman"))return;
         var layer=BattleLayer.get(p);
-        if(layer!=null&&layer.isActive()&&rendered.add(index+" body"))
+        if((index==815?kind>=33&&kind<=35:layer!=null&&layer.isActive())&&rendered.add(index+" body"))
             System.out.println("BODY_DRAW "+index+" "+p.getMainHandStack().getItem());
     }
     public static void effect(String type){

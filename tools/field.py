@@ -133,8 +133,8 @@ bobView:false
                 for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY'),(816,'SLASH_BAMBOO'),(817,'SLASH_SUNSET')]:
                     assert f'DRAW_FX {n} {fx}' in log,(name,n,fx)
                 if name=='Witness':
-                    for n in range(800,810):assert f'BODY_DRAW {n} ' in log,n
-            print('DUAL_RENDER_OK',len(effects)+1)
+                    for n in [*range(800,810),815,816,817]:assert f'BODY_DRAW {n} ' in log,n
+            print('DUAL_RENDER_OK',len(effects)+3)
     elif hunt:
         assert 'HUNT_OK' in host
         for name in clients:

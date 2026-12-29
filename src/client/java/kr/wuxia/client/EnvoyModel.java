@@ -55,6 +55,7 @@ final class EnvoyModel<T extends MobEntity> extends BipedEntityModel<T> {
         super.setAngles(e,limb,speed,age,headYaw,pitch);
         int n=e instanceof Actors.Friend f?f.district():-1;
         for(int i=0;i<4;i++)head.getChild("district"+i).visible=i==n;
+        hat.visible=n<0;
         body.getChild("dress").visible=n>=0;
         if(n>=0){
             rightArm.pitch=-.73f+.035f*(float)Math.sin(age*.08);leftArm.pitch=-.9f;

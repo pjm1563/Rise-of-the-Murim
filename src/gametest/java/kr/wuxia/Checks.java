@@ -380,6 +380,8 @@ public class Checks implements FabricGameTest {
             float base=g.spec.power()+(d.school==3?4:0);
             ctx.assertTrue(delta>=base-.01&&delta<=base*g.spec.mult()+.02,"weapon "+g.key+" damage "+delta+" base "+base);
             ctx.assertTrue(d.school==5?d.spirit<40&&d.qi==60:d.spirit==40&&d.qi<60,g.key+" resource");
+            if(g.key.equals("bamboo_sword"))ctx.assertTrue(mob.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS),"bamboo snare");
+            if(g.key.equals("sunset_saber"))ctx.assertTrue(mob.isOnFire(),"sunset burn");
             if(g.key.equals("poison_needle"))ctx.assertTrue(mob.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.POISON),"poison");
             if(g.spec.cold())ctx.assertTrue(mob.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS),"frost");
             System.out.println("DAMAGE_OK "+g.key+" "+delta);

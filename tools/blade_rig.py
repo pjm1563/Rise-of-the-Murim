@@ -60,6 +60,10 @@ def generate(key,step,weight,elbow,tilt,flair):
     hit=pose((6,-5*power,0),(7,-3*power,0),(-13,8*power,0),(67,3,6),(14,0,0),(-51,0,-7*power),(19,4,6),(-14,0,0),(11,3,-26),(27,0,0),zero,(-12,0,-4),(-7,0,0))
     end=pose((7,-turn,2),(8,-turn*.81,-5*power),(-15,turn*1.81,5*power),finish,(19,0,0),(-tilt-21,-4*power,-20*power),(24,5,6),(-20,0,0),(-33,19,-21),(14,0,0),zero,(-15,0,-5),(-5,0,0))
     if step==2:hit[3]=(83,0,3)
+    if key in ('sword','saber','dual','dagger'):
+        hit[3]=((55,3,6),(52,2,-6),(69,0,3))[step]
+        hit[5]=((-88,0,-7),(-87,3,9),(-99,0,-3))[step]
+        end[5]=((-80,-4,-20),(-65,4,20),(-78,-3,-11))[step]
     for frame in (wind,hit,end):
         if pair or key=='fist':
             other=frame[3];frame[8]=(other[0]*.84,-other[1],-other[2]);frame[9]=frame[4];frame[10]=(frame[5][0],-frame[5][1],-frame[5][2])

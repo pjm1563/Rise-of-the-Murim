@@ -17,6 +17,6 @@ abstract class ProbeMixin {
     private void sampled(AbstractClientPlayerEntity player,float delta,float swing,CallbackInfoReturnable<Integer> ci){
         if(ci.getReturnValueI()!=0&&player.getGameProfile().getName().equals("Swordsman"))
             Film.observe(ci.getReturnValueI(),true);
-        Film.body(player);
+        Film.body(player,ci.getReturnValueI());
     }
 }

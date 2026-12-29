@@ -22,6 +22,20 @@ final class DuelTest {
             if(time==440){
                 p.changeGameMode(GameMode.SPECTATOR);
                 p.clearStatusEffects();p.extinguish();
+                for(int i=0;i<4;i++){
+                    var elder=Actors.FRIENDS.get("sect_master_npc").create(w);
+                    var n=new net.minecraft.nbt.NbtCompound();n.putInt("School",106+i);
+                    elder.readCustomDataFromNbt(n);
+                    elder.refreshPositionAndAngles(3.1-i*1.75,y,3,180,0);
+                    elder.setBodyYaw(180);elder.setHeadYaw(180);
+                    if(elder.district()!=i||!w.spawnEntity(elder))throw new IllegalStateException("elder "+i);
+                }
+                Field.look(p,new Vec3d(.5,y+1.3,-2.3),new Vec3d(.5,y+1.25,3));
+                Field.look(viewer,new Vec3d(-3.5,y+1.8,-.5),new Vec3d(.2,y+1.2,3));
+                f.slate(-1,"load");
+            }
+            if(time==472)f.slate(823,"elders");
+            if(time==562){
                 var at=new BlockPos(-23,y+9,-23);
                 var fort=w.getStructureTemplateManager().getTemplate(Wuxia.id("jianghu_fortress")).orElseThrow();
                 if(!fort.place(w,at,at,new StructurePlacementData(),w.getRandom(),2))throw new IllegalStateException("fort placement");
@@ -29,20 +43,7 @@ final class DuelTest {
                 Field.look(viewer,new Vec3d(-6,y+18,15),new Vec3d(0,y+23,-12));
                 f.slate(-1,"load");
             }
-            if(time==510)f.slate(822,"jianghu_fortress");
-            if(time==610){
-                for(int i=0;i<4;i++){
-                    var elder=Actors.FRIENDS.get("sect_master_npc").create(w);
-                    var n=new net.minecraft.nbt.NbtCompound();n.putInt("School",106+i);
-                    elder.readCustomDataFromNbt(n);
-                    elder.refreshPositionAndAngles(i*1.75-2.1,y,3,180,0);
-                    if(elder.district()!=i||!w.spawnEntity(elder))throw new IllegalStateException("elder "+i);
-                }
-                Field.look(p,new Vec3d(.5,y+1.3,-2.3),new Vec3d(.5,y+1.25,3));
-                Field.look(viewer,new Vec3d(-3.5,y+1.8,-.5),new Vec3d(.2,y+1.2,3));
-                f.slate(-1,"load");
-            }
-            if(time==642)f.slate(823,"elders");
+            if(time==632)f.slate(822,"jianghu_fortress");
             return time>=732;
         }
         int t=time%220;
