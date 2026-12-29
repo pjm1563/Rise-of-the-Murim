@@ -1,0 +1,154 @@
+package kr.wuxia.effect;
+
+import static kr.wuxia.effect.MurimEffectType.*;
+import static net.minecraft.util.math.MathHelper.*;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
+import org.joml.Matrix4f;
+
+final class Brushwork {
+    private static final int[] TRIGRAMS={7,3,5,1,0,4,2,6};
+
+    private static void v(VertexConsumer b,Matrix4f m,float x,float y,float z,int c){
+        MurimEffectRenderer.vertex(b,m,x,y,z,c,.375f,.25f);
+    }
+
+    private static void petal(VertexConsumer b,Matrix4f m,float x,float y,float z,float angle,
+                              float length,float width,int rim,int core,boolean round){
+        float dx=cos(angle),dy=sin(angle),u=x+dx*length,w=y+dy*length;
+        float h=round?.67f:.38f;
+        float a=x+dx*length*h,d=y+dy*length*h;
+        float px=dy*width,py=-dx*width;
+        for(int side=-1;side<=1;side+=2){
+            v(b,m,x,y,z,core);
+            v(b,m,a+px*side,d+py*side,z,rim);
+            v(b,m,u+(round?px*.55f*side:0),w+(round?py*.55f*side:0),z,rim);
+            v(b,m,round?x+dx*length*.85f:u,round?y+dy*length*.85f:w,z+.012f,core);
+        }
+    }
+
+    private static void band(VertexConsumer b,Matrix4f m,float start,float end,float r,float width,float y,
+                             int edge,int root,float wave,float phase,int count){
+        float x=0,h=0,z=0,a=0,d=0,f=0;
+        for(int i=0;i<=count;i++){
+            float u=(float)i/count,angle=start+u*(end-start),sx=sin(angle),cz=cos(angle);
+            float taper=sin(u*PI)*(.52f+.84f*u);
+            float w=width*taper;
+            float lift=y+wave*sin(phase+5.4f*angle);
+            float nx=sx*r,nz=(cz-1)*r;
+            float ax=nx-sx*w,ay=lift-w*.43f,az=nz-cz*w;
+            if(i>0){
+                v(b,m,x,h,z,edge);v(b,m,a,d,f,root);
+                v(b,m,ax,ay,az,root);v(b,m,nx,lift,nz,edge);
+            }
+            x=nx;h=lift;z=nz;a=ax;d=ay;f=az;
+        }
+    }
+
+    static void blade(MatrixStack stack,VertexConsumer b,MurimEffectEntity e,float t,int color,boolean fine){
+        var type=e.kind();
+        int beat=Math.abs(e.stroke()),dir=e.stroke()<0?-1:1;
+        boolean heavy=type==SLASH_HEAVY||type==SLASH_SUNDER||type==SLASH_OVERLORD;
+        boolean flow=type==SLASH_RIVER||type==SLASH_SILK;
+        boolean frost=type==SLASH_GLACIAL||type==SLASH_FROST||type==SLASH_MOON;
+        boolean plum=type==SLASH_PLUM;
+        boolean fire=type==SLASH_SUNSET||type==SLASH_BLOOD||type==SLASH_ECLIPSE||type==SLASH_SUN||type==SLASH_SUNDER;
+        boolean fan=type==SLASH_FAN;
+        boolean twin=type==SLASH_TWIN;
+        int alpha=color>>>24,white=alpha<<24|0xfffbe9,gold=alpha<<24|0xffdc8e;
+        int accent=alpha<<24|(plum?0xf53769:heavy?0xbe692e:fire||type==SLASH_CRESCENT?0xb71936:
+            type==SLASH_BAMBOO||twin?0x037264:frost||flow?0x2473bf:color&0xffffff);
+        float tilt=twin?40:heavy?11:type==SLASH_CRESCENT?-56:fan?16:beat==3?-68:beat==2?-19:32;
+        float sweep=type.form==Form.SWEEP?1.40f:1.18f;
+        float from=sweep*(-1+2*Math.max(0,(t-.32f)/.68f));
+        float to=sweep*(-.32f+1.32f*Math.min(1,t*3.8f));
+        float radius=(heavy?.95f:.79f)+t*.19f;
+        float weight=heavy?.31f:flow?.083f:type==SLASH_CRESCENT?.205f:.146f;
+        int count=fine?22:12;
+        float wave=flow?.094f:0;
+        stack.scale(dir,1,1);
+        for(int j=0;j<(twin?2:1);j++){
+            stack.push();
+            stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(j==0?tilt:-tilt));
+            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-17));
+            var m=stack.peek().getPositionMatrix();
+            float a=j==0?from:-from,c=j==0?to:-to;
+            if(heavy)band(b,m,a,c,radius-.018f,.37f,-.011f,alpha<<24|0x392737,0x180f15,0,0,count);
+            band(b,m,a,c,radius,weight,0,accent,color&0xffffff,wave,-8*t,count);
+            band(b,m,a,c,radius+.002f,weight*.34f,.005f,white,color,wave,-8*t,count);
+            if(fine){
+                band(b,m,a*.99f,c*.91f,radius*1.06f,.016f,.036f,heavy||fire?gold:color,accent&0xffffff,wave,-8*t+.6f,count);
+                band(b,m,a*.94f,c*.88f,radius*.86f,.029f,-.054f,accent,color&0xffffff,wave,-8*t-.7f,count);
+                if(flow)band(b,m,a,c,radius*.93f,.024f,.04f,white,accent&0xffffff,wave*1.2f,-8*t+2,count);
+            }
+            if(fan){
+                for(int i=0;i<9;i++){
+                    float q=(a+(c-a)*i/8)*.88f,tip=radius*cos(q);
+                    float dx=sin(q)*radius;
+                    v(b,m,-.013f,-.06f,-radius*.84f,gold);v(b,m,.013f,-.06f,-radius*.84f,gold);
+                    v(b,m,dx+.008f,0,tip-radius,color);v(b,m,dx-.008f,0,tip-radius,white);
+                }
+            }
+            if(fine&&j==0){
+                for(int i=0;i<(plum||frost||fire?13:7);i++){
+                    float u=(i*.618034f+.13f)%1,q=a+(c-a)*u;
+                    float x=sin(q)*(radius+t*.31f),z=(cos(q)-1)*radius;
+                    float y=(.045f+t*.44f)*sin(8*i+.7f)+(fire?.31f*t:0)-.28f*t*t;
+                    float len=(.06f+.05f*(i%3))*(1-.65f*t);
+                    if(plum&&i==3){
+                        for(int k=0;k<5;k++)petal(b,m,x,y,z,2*PI*k/5+t,len*1.32f,len*.61f,white,accent,true);
+                    }else if(plum||type==SLASH_BAMBOO)
+                        petal(b,m,x,y,z,4*t+5*i,len,plum?len*.53f:len*.17f,color,accent,plum);
+                    else if(fire||heavy||frost)petal(b,m,x,y,z,1.57f-q,len*1.66f,len*.19f,frost?color:gold,fire?accent:white,false);
+                    else petal(b,m,x,y,z,.12f*sin(i+t),len,len*.106f,color,white,false);
+                }
+            }
+            stack.pop();
+        }
+    }
+
+    static void cord(VertexConsumer b,Matrix4f m,float t,int color,float reach,boolean spear,boolean fine){
+        int n=fine?26:13,hi=(color&0xff000000)|0xffffe0;
+        float length=spear?1.62f:reach;
+        float amplitude=spear?.105f:Math.min(.46f,reach*.14f);
+        for(int j=0;j<(fine?2:1);j++){
+            float x=0,y=0,z=0,w=0;
+            for(int i=0;i<=n;i++){
+                float u=(float)i/n,k=sin(PI*u),phase=u*(spear?12.56f:6.28f)-9*t+j*(spear?PI:.46f);
+                float a=amplitude*k*cos(phase),d=amplitude*k*sin(phase)*(spear?1:.64f);
+                float f=(u-1)*length,r=(j==1?.009f:.024f)*k;
+                if(i>0){
+                    int edge=j==1?color:(i%3==1?hi:color);
+                    v(b,m,x-w,y-w,z,edge);v(b,m,x+w,y+w,z,hi);
+                    v(b,m,a+r,d+r,f,hi);v(b,m,a-r,d-r,f,edge);
+                }
+                x=a;y=d;z=f;w=r;
+            }
+        }
+        for(int i=0;i<6;i++)petal(b,m,0,0,0,PI*i/3+t*.5f,(i%3==0?.32f:.13f)*(1-t),.016f,color,hi,false);
+    }
+
+    private static void bar(VertexConsumer b,Matrix4f m,float l,float r,float y,int color){
+        v(b,m,l,y,0,color);v(b,m,r,y,0,color);
+        v(b,m,r,y+.009f,0,color);v(b,m,l,y+.009f,0,color);
+    }
+
+    static void trigrams(VertexConsumer b,MatrixStack stack,int color){
+        stack.push();
+        stack.translate(0,0,.018f);
+        for(int bits:TRIGRAMS){
+            var m=stack.peek().getPositionMatrix();
+            for(int j=0;j<3;j++){
+                float y=.425f+.018f*j;
+                if((bits&(1<<j))!=0)bar(b,m,-.051f,.051f,y,color);
+                else{
+                    bar(b,m,-.051f,-.009f,y,color);
+                    bar(b,m,.009f,.051f,y,color);
+                }
+            }
+            stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45));
+        }
+        stack.pop();
+    }
+}

@@ -21,6 +21,13 @@ final class Kata {
     private long start=-100,ready,firstAt;
     private boolean active,paid;
     long evadeEnd;
+    void cancel(){
+        active=false;
+        weapon=ItemStack.EMPTY;
+        firstHits.clear();
+        evadeEnd=0;
+        start=-100;
+    }
     static void register(){
         AttackEntityCallback.EVENT.register((p,w,hand,target,hit)->{
             if(hand!=Hand.MAIN_HAND||p.isSpectator()||Grip.of(p.getMainHandStack())==null||!valid(target))return ActionResult.PASS;

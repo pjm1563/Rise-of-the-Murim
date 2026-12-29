@@ -32,15 +32,7 @@ public final class FocusPoint {
         var w=p.getWorld();Vec3d a=hand(p,left),b=tip(p,k,left);
         float y=p.getYaw(),r=p.getPitch();
         if(k==Grip.WHIP){
-            var side=Vec3d.fromPolar(0,y+90);
-            for(int i=1;i<9;i++){
-                double u=i/9d;
-                var q=a.lerp(b,u).add(side.multiply(.48*Math.sin(u*Math.PI*2))).add(0,.26*Math.sin(u*Math.PI),0);
-                MurimEffectManager.spawn(TRAIL_DAGGER,w,clear(p,q),y+(float)(34*Math.cos(u*Math.PI*2)),r,.62);
-            }
             Wuxia.get((net.minecraft.server.network.ServerPlayerEntity)p).sound.play(p,b,ModSounds.HIT,1.65f);
-        }else if(k==Grip.FAN){
-            for(int i:new int[]{-1,1})MurimEffectManager.spawn(SLASH_FAN,w,clear(p,a.add(b.subtract(a).rotateY(.46f*i))),y-26*i,r,1.32);
         }
         int direction=(p.getMainArm()==Arm.RIGHT?1:-1)*(step==1?-1:1)*(follow?-1:1);
         int stroke=switch(k){
@@ -50,7 +42,7 @@ public final class FocusPoint {
             default->0;
         };
         MurimEffectManager.swing(k==Grip.TALISMAN?TALISMAN_FLIGHT:g.technique.fx,w,b,y,r,
-            k==Grip.FIST?1.25:k==Grip.TALISMAN?.8:k==Grip.DAGGER?1.16:k==Grip.DUAL?1.43:1.65,direction*stroke);
+            k==Grip.WHIP?Math.max(.025,a.distanceTo(b)):k==Grip.FIST?1.25:k==Grip.TALISMAN?.8:k==Grip.DAGGER?1.16:k==Grip.DUAL?1.43:1.65,direction*stroke);
     }
     static void aura(PlayerEntity p,MurimEffectType fx){
         MurimEffectManager.spawn(fx,p.getWorld(),abdomen(p),p.getYaw(),0,1.45);

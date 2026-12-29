@@ -60,7 +60,7 @@ final class Bolt implements Predicate<Entity> {
     }
     boolean discard(){dead=true;return false;}
     boolean tick(ServerPlayerEntity owner,Wuxia.Session s){
-        if(dead||age++>=MAX_AGE||!owner.isAlive())return discard();
+        if(dead||age++>=MAX_AGE||!owner.isAlive()||owner.isRemoved()||owner.isSpectator())return discard();
         var world=owner.getServerWorld();double speed=velocity.length();
         Vec3d end=pos.add(remaining<speed?velocity.multiply(remaining/speed):velocity);
         remaining-=speed;

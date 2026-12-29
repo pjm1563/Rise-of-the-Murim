@@ -74,25 +74,9 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         vertex(b,matrix,w,-h,0,color,right,bottom);
         vertex(b,matrix,w,h,0,color,right,v);
     }
-    private static void point(VertexConsumer b,Matrix4f mat,float a,float radius,float lift,int color){
-        vertex(b,mat,(float)Math.sin(a)*radius,lift,((float)Math.cos(a)-1)*radius,color,.375f,.25f);
-    }
-    private static void ribbon(VertexConsumer b,Matrix4f mat,float from,float to,float r,float width,float h,int outer,int inner){
-        int segments=22;
-        float a=from,thickness=0;
-        for(int i=1;i<=segments;i++){
-            float q=(float)i/segments,angle=from+(to-from)*q;
-            float w=width*(float)Math.sin(q*Math.PI)*(.4f+q);
-            point(b,mat,a,r,h,outer);
-            point(b,mat,a,r-thickness,h-thickness*.26f,inner);
-            point(b,mat,angle,r-w,h-w*.26f,inner);
-            point(b,mat,angle,r,h,outer);
-            a=angle;thickness=w;
-        }
-    }
     private static void flourish(MatrixStack m,VertexConsumerProvider out,MurimEffectEntity e,float t,int color){
-        int stroke=Math.abs(e.stroke()),sign=Integer.signum(e.stroke());
-        int alpha=color>>>24,rgb=color&0xffffff,white=alpha<<24|0xfffbed;
+        int stroke=Math.abs(e.stroke());
+        int alpha=color>>>24,rgb=color&0xffffff;
         if(stroke>=4){
             for(int j=0;j<2;j++){
                 float q=t-j*.16f;
@@ -106,28 +90,6 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.pop();
             }
             return;
-        }
-        float tilt=stroke==3?-77:stroke==1?32:-13;
-        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tilt*sign));
-        float arc=e.kind().form==Form.SWEEP?1.34f:1.15f;
-        float a=sign*arc*(-1+2*Math.max(0,(t-.28f)/.72f));
-        float b=sign*arc*(-.39f+1.39f*Math.min(1,t*3.8f));
-        float radius=(.76f+.17f*t);
-        var buffer=out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS));
-        var mat=m.peek().getPositionMatrix();
-        ribbon(buffer,mat,a,b,radius+.012f,.235f,0,color,rgb);
-        ribbon(buffer,mat,a,b,radius,.050f,.008f,white,color);
-        ribbon(buffer,mat,a-.07f*sign,b-.2f*sign,radius*.88f,.033f,-.05f,color,rgb);
-        ribbon(buffer,mat,a+.12f*sign,b+.04f*sign,radius*1.05f,.016f,.035f,white,rgb);
-        for(int i=0;i<8;i++){
-            float u=i/8f,q=a+(b-a)*u;
-            float p=radius+t*.29f*(i%3+1);
-            float w=(.021f+.035f*(i%3))*(1-t);
-            m.push();
-            m.translate(Math.sin(q)*p,Math.sin(i*7.3)*(.06+t*.45),(Math.cos(q)-1)*p);
-            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(27*i+120*t));
-            tile(m,out,1,i%2==0?color:white,w*1.95f,w);
-            m.pop();
         }
     }
     private void crystal(MatrixStack m,VertexConsumerProvider out,int color,boolean shard,float turn,float size){
@@ -152,8 +114,9 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         float fade=Math.min(1,(1-t)*1.7f)*Math.min(1,.4f+t*8);
         int color=(Math.round(fade*244)<<24)|type.rgb;
         if(fade<=0)return;
-        int detail=quality;
-        if(detail>0&&dispatcher.getSquaredDistanceToCamera(e)<(detail==1?256:1600))
+        double distance=dispatcher.getSquaredDistanceToCamera(e);
+        int detail=distance>=1600?0:distance>=576?Math.min(quality,1):quality;
+        if(detail>0&&(quality>1||distance<256))
             sheets.draw(e,delta,m,out,dispatcher.getRotation(),detail);
         float spin=form.spin*t;
         m.push();
@@ -200,15 +163,25 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             }
             m.pop();return;
         }
-        if(e.stroke()!=0){
+        boolean blade=form==Form.ARC||form==Form.SWEEP;
+        boolean spear=type==SLASH_SPEAR||type==SLASH_STORM;
+        boolean whip=type==SLASH_WHIP&&e.stroke()!=0;
+        if(whip||detail>0&&(blade||spear)){
+            m.push();aim(m,e);
+            float r=whip?1:e.scale()*type.size;
+            m.scale(r,r,r);
+            var points=out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS));
+            if(whip||spear)Brushwork.cord(points,m.peek().getPositionMatrix(),t,color,e.scale(),spear,detail==2);
+            else Brushwork.blade(m,points,e,t,color,detail==2);
+            m.pop();
+            if(blade){m.pop();return;}
+        }
+        if(Math.abs(e.stroke())>=4){
             m.push();aim(m,e);
             float scale=e.scale()*type.size;
             m.scale(scale,scale,scale);
             flourish(m,out,e,t,color);
             m.pop();
-            if(form==Form.ARC||form==Form.SWEEP){
-                m.pop();return;
-            }
         }
         m.scale(size,size,size);
         switch(form){
@@ -244,6 +217,8 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                     m.translate(0,0,.015f);
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
                     tile(m,out,6,color,.32f,.32f);
+                    if(detail==2&&type.name().startsWith("TALISMAN_"))
+                        Brushwork.trigrams(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m,color);
                     int marks=switch(type){
                         case TALISMAN_FORMATION->9;
                         case TALISMAN_STRIKE->5;

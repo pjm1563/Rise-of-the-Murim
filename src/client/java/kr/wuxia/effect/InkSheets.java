@@ -76,19 +76,25 @@ final class InkSheets {
         if(ground){m.translate(0,.095,0);m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));}
         else m.multiply(camera);
         float size=Math.clamp(e.scale()*.72f,.30f,ground?5.2f:1.85f);
-        if(quality>=2&&score!=null){
+        if(e.stroke()<0)m.scale(-1,1,1);
+        if(fx==MurimEffectType.SLASH_WHIP&&beat>0)size=Math.min(.68f,size);
+        boolean blade=fx.form==MurimEffectType.Form.ARC||fx.form==MurimEffectType.Form.SWEEP;
+        int tint=blade?0x808080+((fx.rgb&0xfefefe)>>1):0xffffff;
+        float fade=Math.min(1,(1-t)*4);
+        int ink=(int)((blade?124:204)*fade)<<24|tint;
+        if(quality>=2&&score!=null&&scores.containsKey(score)){
             int f=(int)((e.age+delta)*3);
             for(var layer:scores.get(score)){
                 if(f<layer.offset)continue;
-                quad(layer.sheet,(f-layer.offset)/layer.hold,m,out,size*layer.scale/5,0xccffffff);
+                quad(layer.sheet,(f-layer.offset)/layer.hold,m,out,size*layer.scale/5,ink);
             }
         }else{
             int seq=beat==0?clips.length-1:Math.min((beat-1)%3,clips.length-1);
             var sheet=clips[seq];
             float ms=t*sheet.duration;
             int frame=0;while(frame+1<sheet.ends.length&&sheet.ends[frame]<=ms)frame++;
-            if(e.stroke()<0)m.scale(-1,1,1);
-            quad(sheet,frame,m,out,size,(beat>0?0xbaffffff:0x99ffffff));
+
+            quad(sheet,frame,m,out,size,(int)((blade?98:beat>0?186:153)*fade)<<24|tint);
         }
         if(quality>=2&&score==null){
             String accent=switch(fx){
@@ -109,7 +115,7 @@ final class InkSheets {
             };
             if(accent!=null){
                 var sheet=require(accent);
-                quad(sheet,(int)(sheet.ends.length*t),m,out,size*.75f,0x9affffff);
+                quad(sheet,(int)(sheet.ends.length*t),m,out,size*.75f,(int)((blade?83:154)*fade)<<24|tint);
             }
         }
         m.pop();

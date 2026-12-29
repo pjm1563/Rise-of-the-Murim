@@ -99,7 +99,7 @@ public final class Journal {
     void advance(ServerPlayerEntity p,Job job){
         if(active!=job.id()||count>=job.target)return;
         count++;var s=get(p);s.dirty=true;s.data.markDirty();
-        if(count==job.target)p.sendMessage(Text.literal("§6"+job.title+" 달성 · K → 의뢰에서 보상을 받으세요.")
+        if(count==job.target)p.sendMessage(Text.literal("§6"+job.title+" 달성 · ").append(Text.keybind("key.wuxia_rpg.training")).append(" → 의뢰에서 보상을 받으세요.")
             .append(Social.link("수령","/murim quest claim "+active)));
     }
     void focus(ServerPlayerEntity p){

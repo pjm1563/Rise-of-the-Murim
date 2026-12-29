@@ -229,7 +229,7 @@ public final class Wuxia implements ModInitializer {
                 var p=list.get(i);
                 if(p.isAlive()&&!p.isSpectator())get(p).step(p,now);
                 else{
-                    var s=get(p);s.seal=null;
+                    var s=get(p);s.seal=null;s.kata.cancel();
                     java.util.Arrays.fill(s.bolts,null);
                 }
             }

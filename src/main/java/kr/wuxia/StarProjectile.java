@@ -26,7 +26,7 @@ public final class StarProjectile extends PersistentProjectileEntity {
     @Override public void tick(){
         if(getWorld().isClient()){setPosition(getPos().add(getVelocity()));return;}
         if(flight==null||age>32||!(getOwner() instanceof ServerPlayerEntity p)||!p.isAlive()||
-            p.getWorld()!=getWorld()||p.isRemoved()||!flight.tick(p,Wuxia.get(p))){discard();return;}
+            p.getWorld()!=getWorld()||p.isRemoved()||p.isSpectator()||!flight.tick(p,Wuxia.get(p))){discard();return;}
         setPosition(flight.position());
     }
 }

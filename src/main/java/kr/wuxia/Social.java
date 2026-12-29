@@ -188,7 +188,9 @@ final class Social {
                 }
             }
             case "kick"->{if(lead&&other!=null&&other!=p&&g.contains(other.getUuid())){quit(other.getUuid());msg(other,"파티에서 제외되었습니다.");}}
-            case "tp"->{if(other==null)other=pm.getPlayer(g.getFirst());if(other!=null&&g.contains(other.getUuid()))execute(p,"tpa",other.getName().getString());}
+            case "tp"->{if(a.length==1)other=pm.getPlayer(g.getFirst());
+                else if(other==null||!g.contains(other.getUuid())){msg(p,"접속 중인 파티원을 찾을 수 없습니다.");return;}
+                if(other!=null&&g.contains(other.getUuid()))execute(p,"tpa",other.getName().getString());}
             default->{for(UUID id:g){var v=pm.getPlayer(id);if(v!=null)p.sendMessage(Text.literal((g.getFirst().equals(id)?"★ ":"· ")+v.getName().getString()+" HP "+(int)v.getHealth()+" "+v.getBlockPos().toShortString()));}}
         }
     }
