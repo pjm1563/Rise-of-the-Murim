@@ -20,6 +20,7 @@ final class Dojo {
         if(t==0){
             p.changeGameMode(GameMode.SURVIVAL);p.stopUsingItem();p.getInventory().clear();p.clearStatusEffects();
             p.teleport(p.getServerWorld(),.5,y,.5,0,9);
+            dummy.extinguish();dummy.clearStatusEffects();dummy.setFrozenTicks(0);
             dummy.setPosition(.5,y,2.48);
             var g=(Gear)Gear.item(index==14?"iron_wuxia_sword":key);
             d.school=g.spec==null?1:g.spec.type();d.sect=0;d.books=(1L<<Arts.foundation(d.school))|(1L<<35);d.attackEnd=d.moveEnd=0;
@@ -33,7 +34,7 @@ final class Dojo {
             }
             if(index==19){
                 d.books|=1L<<34;
-                Field.look(f.viewer(),new net.minecraft.util.math.Vec3d(-3.1,y+2.18,4.95),new net.minecraft.util.math.Vec3d(.5,y+.79,2.4));
+                Field.look(f.viewer(),new net.minecraft.util.math.Vec3d(-1.87,y+1.64,4.97),new net.minecraft.util.math.Vec3d(.5,y+.79,2.4));
             }
             f.slate(800+index,key);
         }
