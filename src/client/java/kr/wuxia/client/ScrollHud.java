@@ -12,6 +12,7 @@ import static kr.wuxia.client.Ink.*;
 public final class ScrollHud {
     static final int[] width={154,82,96,54},height={84,103,30,22};
     static final int[] x=new int[4],y=new int[4],w=new int[4],h=new int[4];
+    static final int[] anchorX=new int[4],anchorY=new int[4];
     static final float[] bars=new float[4],ghost=new float[4];
     static long combat,parry,last,pulse,level;
     static int stage,rank=-1,delay;
@@ -49,6 +50,7 @@ public final class ScrollHud {
             w[i]=Math.round(width[i]*scale);h[i]=Math.round(height[i]*scale);
             int u=i==0?5:i==1?sw-w[i]-5:(sw-w[i])/2;
             int v=i==0?5:i==1?5+space:i==2?sh-h[i]-(p.isCreative()?29:61):(sh-h[i])/2;
+            anchorX[i]=u;anchorY[i]=v;
             x[i]=Math.clamp(u+a.x,1,sw-w[i]-1);y[i]=Math.clamp(v+a.y,1,sh-h[i]-1);
             if(!edit&&(!a.visible||i==3&&(grip==null||now-combat>2100)||i==2&&cfg.combatOnly&&now-combat>4300))continue;
             d.getMatrices().push();
@@ -87,9 +89,9 @@ public final class ScrollHud {
                             d.fill(l+3,25-cooldown*20/Math.max(1,delay),l+24,25,0xc4191513);
                             d.drawCenteredTextWithShadow(f,String.valueOf((cooldown+19)/20),l+13,14,PAPER);
                         }
-                        String k=f.trimToWidth((n==0?palm:n==1?first:second).getBoundKeyLocalizedText().getString(),17);
-                        d.fill(l+20,0,l+23+f.getWidth(k),10,0xffe9dcc0);
-                        d.drawText(f,k,l+22,1,0xff4b251a,false);
+                        String k=f.trimToWidth((n==0?palm:n==1?first:second).getBoundKeyLocalizedText().getString(),11);
+                        d.fill(l+27-f.getWidth(k),0,l+30,10,0xffe9dcc0);
+                        d.drawText(f,k,l+29-f.getWidth(k),1,0xff4b251a,false);
                         if(n==0&&grip==Grip.STAR)d.drawTextWithShadow(f,""+(p.getMainHandStack().getMaxDamage()-p.getMainHandStack().getDamage()),l,21,GOLD);
                     }
                 }else{

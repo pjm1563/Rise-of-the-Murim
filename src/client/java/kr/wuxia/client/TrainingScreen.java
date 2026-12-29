@@ -254,7 +254,7 @@ class TrainingScreen extends Screen {
         line(d,a.name()+(learned(selection)?" "+Manual.NAMES[WuxiaClient.grades[selection]]:""),193,70,GOLD);
         int row=85;
         for(var part:textRenderer.wrapLines(Text.literal(a.effect()),126)){
-            d.drawTextWithShadow(textRenderer,part,x+171,y+row,PAPER);row+=10;
+            d.drawText(textRenderer,part,x+171,y+row,0xff251c14,false);row+=10;
         }
         String cost=Arts.passive(selection)?"심법 · 상시 적용":(a.school()==5?"영력 ":"내공 ")+a.cost()+" · "+a.cooldown()/20f+"초";
         line(d,ready(selection)?cost:learned(selection)?"입문 비급 필요":"비급 미습득",171,109,ready(selection)?JADE:MUTED);

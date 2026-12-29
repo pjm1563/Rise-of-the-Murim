@@ -79,7 +79,36 @@ public final class AssetCheck implements ClientModInitializer {
                 pic.writeTo(java.nio.file.Path.of(page==0?"training.png":page==1?"arts.png":"traits.png"));
             }catch(java.io.IOException e){throw new AssertionError(e);}
             if(page!=3){frames=0;switchPage(page==0?1:3);return;}
-            System.out.println("TRAINING_OK");client.scheduleStop();
+            System.out.println("TRAINING_OK");client.setScreen(new SettingsPreview());
+        }
+    }
+    static final class SettingsPreview extends Screen {
+        final Options settings=new Options();
+        int frames;
+        SettingsPreview(){super(Text.empty());}
+        @Override protected void init(){settings.init(client,width,height);}
+        @Override public void render(DrawContext d,int x,int y,float tick){
+            settings.render(d,x,y,tick);
+            if(++frames!=6)return;
+            d.draw();
+            try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
+                pic.writeTo(java.nio.file.Path.of("settings.png"));
+            }catch(java.io.IOException e){throw new AssertionError(e);}
+            var saved=Options.cfg;
+            try{
+                Options.cfg=Options.JSON.fromJson("{\"globalHudScale\":25,\"zoom\":7,\"widgets\":null,\"volume\":0.2}",Options.Layout.class);
+                Options.cfg.apply();
+                if(Options.cfg.widgets.length!=5||Options.cfg.zoom!=4||Options.cfg.globalHudScale!=2)throw new AssertionError("settings bounds");
+                var editor=new LayoutEditor(settings);editor.init(client,width,height);
+                editor.resetLayout();
+                if(Options.cfg.volume!=.2f||editor.snap(132,55,320)!=132)throw new AssertionError("layout reset");
+                Options.cfg.widgets[1].x=-4096;
+                ScrollHud.x[1]=1;ScrollHud.y[1]=5;ScrollHud.anchorX[1]=width-87;ScrollHud.anchorY[1]=5;
+                ScrollHud.w[1]=82;ScrollHud.h[1]=103;
+                editor.mouseClicked(10,10,0);editor.mouseDragged(40,20,0,30,10);
+                if(ScrollHud.anchorX[1]+Options.cfg.widgets[1].x!=31)throw new AssertionError("map drag");
+            }finally{Options.cfg=saved;saved.apply();}
+            System.out.println("SETTINGS_OK");client.scheduleStop();
         }
     }
     public void onInitializeClient(){

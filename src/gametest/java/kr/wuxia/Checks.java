@@ -9,6 +9,36 @@ import net.minecraft.entity.attribute.EntityAttributes;
 
 public class Checks implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void championDrops(TestContext ctx){
+        var w=ctx.getWorld();
+        for(String key:new String[]{"scarlet_regent","frost_warden"}){
+            var mob=Actors.ENEMIES.get(key).create(w);
+            var loot=w.getServer().getReloadableRegistries().getLootTable(RegistryKey.of(RegistryKeys.LOOT_TABLE,Wuxia.id("entities/"+key)));
+            var params=new net.minecraft.loot.context.LootContextParameterSet.Builder(w)
+                .add(net.minecraft.loot.context.LootContextParameters.ORIGIN,mob.getPos())
+                .add(net.minecraft.loot.context.LootContextParameters.THIS_ENTITY,mob)
+                .add(net.minecraft.loot.context.LootContextParameters.DAMAGE_SOURCE,w.getDamageSources().generic())
+                .build(net.minecraft.loot.context.LootContextTypes.ENTITY);
+            var herb=Gear.item(mob.frost()?"frost_jade":"plum_essence");
+            var pill=Gear.item(mob.frost()?"glacial_pill":"solar_pill");
+            var blade=Gear.item(mob.frost()?"glacier_dragon_sword":"sundering_sword");
+            int pills=0,blades=0;
+            for(long i=1;i<=4096;i++){
+                boolean gold=false,material=false;
+                for(var stack:loot.generateLoot(params,i)){
+                    if(stack.isOf(herb))material=stack.getCount()>=2&&stack.getCount()<=4;
+                    if(stack.isOf(Gear.item("gold_tael")))gold=stack.getCount()==1;
+                    if(stack.isOf(pill))pills++;
+                    if(stack.isOf(blade))blades++;
+                }
+                ctx.assertTrue(gold&&material,"missing guaranteed loot "+key);
+            }
+            System.out.println("CHAMPION_LOOT "+key+" 4096 "+pills+" "+blades);
+            ctx.assertTrue(pills>=1228&&pills<=1639&&blades>=164&&blades<=328,key+" drop rate");
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void equipmentRules(TestContext ctx){
         var w=ctx.getWorld();var hand=net.minecraft.util.Hand.MAIN_HAND;
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Arms"));

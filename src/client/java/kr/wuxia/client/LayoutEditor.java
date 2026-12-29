@@ -10,19 +10,27 @@ final class LayoutEditor extends Screen {
     final Options parent;
     final Layout before=cfg.copy();
     int selected,drag=-1,preset;
+    double grabX,grabY;
+    void resetLayout(){
+        cfg.widgets=new Layout().widgets;
+        cfg.globalHudScale=1;
+        cfg.combatOnly=false;
+        cfg.coords=false;
+        cfg.apply();
+    }
     LayoutEditor(Options parent){super(Text.translatable("murim.ui.page1"));this.parent=parent;}
     @Override protected void init(){
         int u=width/2-150;
         addDrawableChild(new Button(u,height-22,72,18,tr("preset"+preset),()->{
             preset=(preset+1)%5;
-            cfg=preset==4?before.copy():new Layout();
+            if(preset==4)cfg=before.copy();else resetLayout();
             if(preset==1){cfg.widgets[1].visible=false;cfg.widgets[2].scale=1.2f;}
             if(preset==2){cfg.widgets[1].scale=1.32f;cfg.combatOnly=true;cfg.coords=true;}
             if(preset==3){for(int i=1;i<4;i++)cfg.widgets[i].visible=false;cfg.widgets[0].scale=.82f;}
             cfg.apply();clearAndInit();
         }));
         addDrawableChild(new Button(u+73,height-22,56,18,tr("reset"),()->cfg.widgets[selected]=new Widget()));
-        addDrawableChild(new Button(u+130,height-22,61,18,tr("resetAll"),()->{cfg=new Layout();cfg.apply();}));
+        addDrawableChild(new Button(u+130,height-22,61,18,tr("resetAll"),this::resetLayout));
         addDrawableChild(new Button(u+192,height-22,52,18,tr("cancel"),this::close));
         addDrawableChild(new Button(u+245,height-22,55,18,tr("save"),()->{if(save())client.setScreen(null);}));
     }
@@ -48,19 +56,20 @@ final class LayoutEditor extends Screen {
     @Override public boolean mouseClicked(double a,double b,int button){
         if(super.mouseClicked(a,b,button))return true;
         for(int i=3;i>=0;i--)if(inside(i,a,b)){
-            selected=i;if(button==1)cfg.widgets[i].visible=!cfg.widgets[i].visible;else drag=i;return true;
+            selected=i;if(button==1)cfg.widgets[i].visible=!cfg.widgets[i].visible;else{drag=i;grabX=a-ScrollHud.x[i];grabY=b-ScrollHud.y[i];}return true;
         }
         return false;
     }
     int snap(int value,int size,int limit){
         if(Math.abs(value+size/2-limit/2)<4)return (limit-size)/2;
-        return Math.clamp(value,4,limit-size-4);
+        int gap=Math.min(4,(limit-size)/2);
+        return Math.clamp(value,gap,limit-size-gap);
     }
     @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy){
         if(drag<0)return false;
-        var a=cfg.widgets[drag];int u=ScrollHud.x[drag],v=ScrollHud.y[drag];
-        a.x+=snap(u+(int)Math.round(dx),ScrollHud.w[drag],width)-u;
-        a.y+=snap(v+(int)Math.round(dy),ScrollHud.h[drag],height)-v;
+        var a=cfg.widgets[drag];
+        a.x=snap((int)Math.round(x-grabX),ScrollHud.w[drag],width)-ScrollHud.anchorX[drag];
+        a.y=snap((int)Math.round(y-grabY),ScrollHud.h[drag],height)-ScrollHud.anchorY[drag];
         return true;
     }
     @Override public boolean mouseReleased(double a,double b,int button){drag=-1;return super.mouseReleased(a,b,button);}

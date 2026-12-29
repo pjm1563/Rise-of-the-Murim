@@ -48,6 +48,7 @@ final class Ink {
         Button(int x,int y,int w,int h,String name,Runnable action){
             super(x,y,w,h,Text.literal(name),b->{tone(1.16f);action.run();},DEFAULT_NARRATION_SUPPLIER);
         }
+        @Override public void playDownSound(net.minecraft.client.sound.SoundManager soundManager){}
         @Override protected void renderWidget(DrawContext d,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
             boolean hot=active&&isHovered();

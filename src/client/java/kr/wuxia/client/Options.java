@@ -24,6 +24,8 @@ final class Options extends Screen {
         boolean visible=true;
         void clamp(){
             x=Math.clamp(x,-4096,4096);y=Math.clamp(y,-4096,4096);
+            if(!Float.isFinite(scale))scale=1;
+            if(!Float.isFinite(opacity))opacity=1;
             scale=Math.clamp(scale,.5f,2f);opacity=Math.clamp(opacity,.25f,1f);
         }
     }
@@ -33,10 +35,12 @@ final class Options extends Screen {
         Widget[] widgets={new Widget(),new Widget(),new Widget(),new Widget(),new Widget()};
         boolean restoreVanilla,rotate,coords,clock,quiet,still,contrast,noFlash,combatOnly,showZone=true,ornaments=true,breakthrough=true;
         void apply(){
+            if(!Float.isFinite(globalHudScale))globalHudScale=1;
+            if(!Float.isFinite(volume))volume=.6f;
             if(widgets==null||widgets.length!=5)widgets=new Layout().widgets;
             for(int i=0;i<5;i++){if(widgets[i]==null)widgets[i]=new Widget();widgets[i].clamp();}
             globalHudScale=Math.clamp(globalHudScale,.5f,2f);volume=Math.clamp(volume,0f,1f);
-            zoom=Math.clamp(zoom,2,8);quality=Math.clamp(quality,0,2);MurimEffectRenderer.quality=quality;
+            zoom=zoom<=2?2:zoom>=8?8:4;quality=Math.clamp(quality,0,2);MurimEffectRenderer.quality=quality;
         }
         Layout copy(){return JSON.fromJson(JSON.toJson(this),Layout.class);}
     }
