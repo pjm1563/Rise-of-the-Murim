@@ -21,7 +21,9 @@ tour=bool(journey) or gallery or os.getenv('MURIM_TOUR')=='true'
 def start(name,side,flags,extra):
     args=json.loads(Path('out/run'+side+'.json').read_text())
     log=(root/(name+'.log')).open('w')
-    processes[name]=subprocess.Popen(['java','-XX:ActiveProcessorCount=2','-Xmx2800m' if name==host_name else '-Xmx1650m',*flags,*args,*extra],
+    temp=root/name/'native-tmp'
+    temp.mkdir()
+    processes[name]=subprocess.Popen(['java','-Djava.io.tmpdir='+str(temp),'-Dorg.lwjgl.system.SharedLibraryExtractPath='+str(temp/'lwjgl'),'-XX:ActiveProcessorCount=2','-Xmx2800m' if name==host_name else '-Xmx1650m',*flags,*args,*extra],
                                       cwd=root/name,stdout=log,stderr=subprocess.STDOUT)
 def wait_for(names,token,timeout):
     end=time.monotonic()+timeout
@@ -96,6 +98,7 @@ bobView:false
         if dedicated:remote.client(root/name,root)
         start(name,'Client',['-Dmurim.remote='+str(dedicated).lower(),'-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey,'-Dmurim.martial='+str(martial).lower(),'-Dmurim.wonders='+str(wonders).lower(),'-Dmurim.regions='+str(regions).lower(),'-Dmurim.alchemy='+str(alchemy).lower(),'-Dmurim.focus='+os.getenv('MURIM_FOCUS','false'),'-Dmurim.gallery='+str(gallery).lower(),'-Dmurim.duel='+os.getenv('MURIM_DUEL','false'),'-Dmurim.tour='+str(tour).lower(),'-Dmurim.camera='+str(name=='Witness').lower()],
               ['--username',name,'--width','864' if regions else '640','--height','486' if regions else '360',*extra])
+        if dedicated and name=='Swordsman':wait_for([name],'FILM_READY',200)
         if name=='Swordsman' and not tour and not dedicated:wait_for([name],'LOOPBACK_READY',180)
     wait_for(clients,'FILM_READY',180)
     wait_for(clients,'FILM_DONE',450 if dedicated else 790)
