@@ -166,7 +166,9 @@ public final class Actors {
                 if(dist>16){
                     next=age+(phase?29:45);
                     addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
-                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos(),getYaw(),getPitch(),2.2);
+                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos().add(toward.multiply(.85)),
+                        (float)Math.toDegrees(Math.atan2(-toward.x,toward.z)),
+                        (float)Math.toDegrees(Math.atan2(-toward.y,toward.horizontalLength())),2.2,net.minecraft.item.ItemStack.EMPTY,-1,16);
                 }else{
                     next=age+(phase?48:72);
                     MurimEffectManager.spawn(SKILL_FOG,w,getPos(),getYaw(),0,10);

@@ -119,7 +119,7 @@ public final class Film implements ClientModInitializer {
         c.options.sprintKey.setPressed(!camera&&index==701&&tick>10&&tick<43);
         c.options.jumpKey.setPressed(!camera&&index==701&&tick>=21&&tick<25);
         c.options.sneakKey.setPressed(!camera&&index==701&&tick>89&&tick<114);
-        c.options.hudHidden=camera&&index==701;
+        c.options.hudHidden=camera&&index==701&&tick<116;
         if(index==701){
             if(camera){
                 for(var user:c.world.getPlayers())if(user!=p&&user.getGameProfile().getName().equals("Swordsman")){
