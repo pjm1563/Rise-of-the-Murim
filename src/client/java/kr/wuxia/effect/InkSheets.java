@@ -70,6 +70,7 @@ final class InkSheets {
             case SKILL_VOLCANIC,SKILL_DEMON->"ScarletSun";
             default->null;
         };
+        if(score==null&&beat==0&&quality>=2&&scores.containsKey(fx.name()))score=fx.name();
         m.push();
         boolean ground=beat==0&&(fx.form==MurimEffectType.Form.WAVE||fx.form==MurimEffectType.Form.SEAL);
         if(ground){m.translate(0,.095,0);m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));}

@@ -111,11 +111,11 @@ bobView:false
             assert 'Using shaderpack: MurimTest' in log, name
     if gallery:
         import re
-        types={int(i):name for i,name in re.findall(r'RESULT (2\d+) (\w+)',host)}
-        seen={(int(i),name) for i,name in re.findall(r'DRAW_FX (2\d+) (\w+)',host)}
+        types={int(i):name for i,name in re.findall(r'RESULT ([23]\d\d) (\w+)',host)}
+        seen={(int(i),name) for i,name in re.findall(r'DRAW_FX ([23]\d\d) (\w+)',host)}
         missing=set(types.items())-seen
         print('GALLERY',len(types),'missing',missing)
-        if not types or missing:raise RuntimeError('Effect renderer skipped a model')
+        if len(types)!=101 or missing:raise RuntimeError('Effect renderer skipped a model')
     if 'SITE_FAILED' in host:raise RuntimeError('Natural generation or NPC validation failed')
     if journey:
         if dedicated:assert 'WILD ' in host
