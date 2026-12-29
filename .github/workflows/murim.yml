@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: "!contains(github.event.head_commit.message, '[publish-1.1.1]') && (!contains(github.event.head_commit.message, '[field]') || contains(github.event.head_commit.message, '[both]'))"
+    if: "!contains(github.event.head_commit.message, '[publish-1.1.2]') && (!contains(github.event.head_commit.message, '[field]') || contains(github.event.head_commit.message, '[both]'))"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,7 +35,7 @@ jobs:
         with:
           name: murim-checks
           path: |
-            release/*-1.1.1.jar
+            release/*-1.1.2.jar
             out/gametest.xml
             run/*.png
             run/logs/latest.log

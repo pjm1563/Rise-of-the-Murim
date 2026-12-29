@@ -64,8 +64,8 @@ abstract class HandMixin {
         boolean guard=kind==MotionTrack.GUARD||kind==PARRY;
         float yaw=sign*track.twist;
         float lift=-(track.pitch+1.02f);
-        var hilt=new org.joml.Vector3f(sign*.105f+.47f*yaw+track.sway,-.19f+lift*.13f+track.bob,-.91f-track.reach*.24f);
-        var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.33f-yaw*1.57f)
+        var hilt=new org.joml.Vector3f(sign*.235f+.36f*yaw+track.sway,-.31f+lift*.11f+track.bob,-.91f-track.reach*.24f);
+        var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.16f-yaw*1.22f)
             .rotateX(-.81f+lift*.93f).rotateY(sign*.54f);
         for(int arm:new int[]{sign,-sign}){
             var grip=new org.joml.Vector3f(0,arm==sign?.012f:-.211f,0).rotate(rotation).add(hilt);
@@ -104,7 +104,7 @@ abstract class HandMixin {
         }
         int side=(p.getMainArm()==Arm.RIGHT?1:-1)*(hand==Hand.MAIN_HAND?1:-1);
         boolean heavy=kr.wuxia.Gear.form(stack)==HEAVY;
-        float scale=pair?.81f:heavy?.84f:.77f;
+        float scale=pair?.78f:heavy?.84f:.73f;
         var window=net.minecraft.client.MinecraftClient.getInstance().getWindow();
         float aspect=(float)window.getFramebufferWidth()/Math.max(1,window.getFramebufferHeight());
         float edge=Math.clamp((aspect-1.33f)*.2f,-.15f,.09f);
@@ -113,6 +113,15 @@ abstract class HandMixin {
             matrices.translate(pair?0:side*(heavy?.065f:.56f*(1-scale)+edge),
                 heavy?-.105f:pair?-.125f:-.52f*(1-scale)-.080f,-.72f*(1-scale));
             matrices.scale(scale,scale,scale);
+            if(hand==Hand.MAIN_HAND&&blade&&!heavy&&!p.isUsingItem()){
+                var motion=((MotionTrack.Owner)p).wuxia$track();
+                float sec=motion.bladeTime(p,delta);
+                float pass=sec>=0&&sec<.55f?Math.max(0,1-Math.abs(sec-.19f)/.09f):0;
+                float draw=motion.raise(p,delta);
+                matrices.translate(side*(.035f+.15f*pass),-.043f-.14f*draw,-.06f);
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side*(4-13*draw)));
+                if(grip!=null&&sec>=0&&sec<.55f)swing*=.33f;
+            }
             next.call(p,delta,pitch,hand,swing,stack,equip,matrices,vertices,light);
         }finally{matrices.pop();}
     }

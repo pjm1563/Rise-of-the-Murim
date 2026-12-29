@@ -1,6 +1,11 @@
 package kr.wuxia.mixin;
 
 import kr.wuxia.client.MotionTrack;
+import kr.wuxia.client.JointRig;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.util.math.MatrixStack;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.entity.LivingEntity;
@@ -10,17 +15,28 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(PlayerEntityModel.class)
+@Mixin(value=PlayerEntityModel.class,priority=950)
 abstract class PoseMixin {
+    @Shadow @Final private boolean thinArms;
+    @Unique private JointRig wuxia$rig;
+    @Inject(method="getBodyParts",at=@At("RETURN"),cancellable=true)
+    private void wuxia$segments(CallbackInfoReturnable<Iterable<ModelPart>> ci){
+        if(wuxia$rig!=null&&wuxia$rig.active)ci.setReturnValue(wuxia$rig.body(ci.getReturnValue()));
+    }
+    @Inject(method="setArmAngle",at=@At("TAIL"))
+    private void wuxia$wrist(Arm arm,MatrixStack matrices,CallbackInfo ci){
+        if(wuxia$rig!=null&&wuxia$rig.active)wuxia$rig.hold(arm,matrices);
+    }
     @Inject(method="setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void wuxia$pose(LivingEntity entity,float stride,float amount,float time,float headYaw,float headPitch,CallbackInfo ci){
+        if(wuxia$rig!=null)wuxia$rig.active=false;
         if(!(entity instanceof AbstractClientPlayerEntity p)||p.isSleeping()||p.isFallFlying()||p.isSwimming())return;
         var m=(PlayerEntityModel<?>)(Object)this;
         var a=((MotionTrack.Owner)p).wuxia$track();
         if(a.drawingArms)return;
         int kind=a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress);
         var layer=kr.wuxia.client.BattleLayer.get(p);
-        if(layer!=null&&layer.isActive())kind=0;
+        if(layer!=null&&layer.isActive()&&kind!=kr.wuxia.Wire.Motion.HEAVY)kind=0;
         else if(time>0&&kr.wuxia.Grip.of(p.getMainHandStack())!=null){
             if(kind==0)kr.wuxia.client.BattleLayer.stance(m,p,stride,amount);
             a.gait(m,p,stride,amount,time,kind);
@@ -28,7 +44,9 @@ abstract class PoseMixin {
         if(kind==0){
             m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
             m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
-            m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);return;
+            m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);
+            if(wuxia$rig==null)wuxia$rig=new JointRig(m,thinArms);
+            wuxia$rig.pose(m,p,time-p.age,kind,a);return;
         }
         int sign=p.getMainArm()==Arm.RIGHT?1:-1;
         var arm=sign>0?m.rightArm:m.leftArm;var other=sign>0?m.leftArm:m.rightArm;

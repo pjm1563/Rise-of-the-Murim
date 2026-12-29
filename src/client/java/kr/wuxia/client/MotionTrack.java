@@ -12,6 +12,8 @@ public final class MotionTrack {
     private int start,kind,chain,lastSwing=-100;
     private int attack=-100,beat;
     void comboCue(int action,int age){attack=age;beat=(action-60)%3;}
+    public float bladeTime(AbstractClientPlayerEntity p,float delta){return (p.age-attack+delta)*.05f;}
+    public int beat(){return beat;}
     public int extension(int age){
         int elapsed=age-attack;
         return elapsed<2||elapsed>9?0:elapsed<4||elapsed>6?1:2;
@@ -24,7 +26,11 @@ public final class MotionTrack {
         return Math.max(0,1-Math.abs(t-(arm==first?4:6))*.25f);
     }
     private float previousSwing;
-    private Item previousItem;
+    private Item previousItem,drawn;
+    private int equipped=-100;
+    public float raise(AbstractClientPlayerEntity p,float delta){
+        return 1-smooth((p.age-equipped+delta)/(Gear.form(p.getMainHandStack())==HEAVY?9f:5f));
+    }
     private boolean grounded,started;
     private double lastY;
     private float air,run,land,vertical,stepPhase,walking;
@@ -75,6 +81,7 @@ public final class MotionTrack {
         BattleLayer.sync(p);
         travel(p);
         var held=p.getMainHandStack();
+        if(drawn!=held.getItem()){drawn=held.getItem();equipped=p.age;attack=-100;}
         float swing=p.getHandSwingProgress(1);
         if(p.preferredHand==net.minecraft.util.Hand.OFF_HAND||Gear.form(held)==0)swing=0;
         if(swing>0&&(previousSwing<=0||swing<previousSwing)){

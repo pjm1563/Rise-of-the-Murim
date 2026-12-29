@@ -1,5 +1,5 @@
 {
- "schemaVersion":1,"id":"wuxia_rpg","version":"1.1.1","license":"All-Rights-Reserved","name":"Rise of the Murim",
+ "schemaVersion":1,"id":"wuxia_rpg","version":"1.1.2","license":"All-Rights-Reserved","name":"Rise of the Murim",
  "environment":"*","entrypoints":{"main":["kr.wuxia.Wuxia"],"client":["kr.wuxia.client.WuxiaClient"]},
  "depends":{"java":">=21","minecraft":"=1.21.1","fabricloader":">=0.20.1","playeranimator":">=2.0.1","fabric-api":">=0.116.19"},
  "mixins":["wuxia_rpg.mixins.json",{"config":"wuxia_rpg.client.mixins.json","environment":"client"}],"breaks":{"murim":"*"}

@@ -139,7 +139,7 @@ public final class AssetCheck implements ClientModInitializer {
                 if(!(clips.get(name) instanceof dev.kosmx.playerAnim.core.data.KeyframeAnimation a)||a.endTick!=11)
                     throw new AssertionError("Bad clip "+name+" "+clips.keySet());
             }
-            if(clips.size()!=34)throw new AssertionError("Animation count "+clips.size());
+            if(clips.size()!=37)throw new AssertionError("Animation count "+clips.size());
             if(c.getBakedModelManager().getModel(BattleLayer.TWIN)==c.getBakedModelManager().getMissingModel())throw new AssertionError("Unbaked twin blade");
             System.out.println("CLIPS_OK "+clips.size());
             int count=0;

@@ -46,7 +46,7 @@ public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
         }else if(action==91)layer.play("evasion");
         else if(action>=60&&action<90){
             layer.last=Grip.of(p.getMainHandStack());
-            if(layer.last!=null)layer.play(clip(layer.last,(action-60)%3));
+            if(layer.last!=null)layer.play(JointRig.clip(layer.last,Gear.form(p.getMainHandStack())==Wire.Motion.HEAVY,(action-60)%3));
         }
     }
     static void sync(AbstractClientPlayerEntity p){
