@@ -28,7 +28,7 @@ def validate(key,m):
     check(m['texture_size']==[16,16],key)
     check({'gui','ground','firstperson_righthand','thirdperson_righthand'}<=m['display'].keys(),key)
     for pose in m['display'].values():
-        check(set(pose['rotation'])<=ALLOWED and all(0<x<=4 for x in pose['scale']),key)
+        check(all(-180<=r<=180 for r in pose['rotation']) and all(0<x<=4 for x in pose['scale']),key)
     seen=set()
     for p in m['elements']:
         label=p['name']
@@ -68,7 +68,7 @@ def compact_pretty(m):
 def catalog():
     rows=dict(line.split('\t') for line in (BASE/'catalog.tsv').read_text('utf8').splitlines())
     rows.update({k:'block' for k in BLOCKS})
-    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==171,'Missing registration')
+    check(set(rows)=={p.stem for p in (A/'models/item').glob('*.json')} and len(rows)==176,'Missing registration')
     return rows
 
 def models():

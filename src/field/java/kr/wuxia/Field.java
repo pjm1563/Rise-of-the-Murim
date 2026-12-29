@@ -79,7 +79,7 @@ public final class Field implements ModInitializer {
         dummy=Actors.FRIENDS.get("training_dummy").create(w);
         dummy.refreshPositionAndAngles(.5,y,3.15,180,0);w.spawnEntity(dummy);
         for(var i:Gear.ALL.values())if(i instanceof Gear g&&g.spec!=null)weapons.add(g);
-        if(weapons.size()!=53)throw new IllegalStateException("armory changed");
+        if(weapons.size()!=55)throw new IllegalStateException("armory changed");
         System.out.println("ARENA "+y+" "+weapons.size());
     }
     private final Hunt hunt=new Hunt();

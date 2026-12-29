@@ -116,7 +116,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=171)throw new AssertionError("models "+count);
+            if(count!=176)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });

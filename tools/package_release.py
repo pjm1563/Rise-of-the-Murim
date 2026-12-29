@@ -30,10 +30,10 @@ with zipfile.ZipFile(jar) as z:
             key=cfg['package'].replace('.','/')+'/'+mixin
             verify(key+'.class' in names,key)
             if mixin!='MotionPlayerMixin':verify(key in mappings and mappings[key],key+' missing production mappings')
-    verify(len(rows)==168,'catalog')
+    verify(len(rows)==173,'catalog')
     for key in rows:verify(asset+'models/item/'+key+'.json' in names,key)
     verified=list(models())
-    verify(len(verified)==171,'expected 171 complete item models')
+    verify(len(verified)==176,'expected 176 complete item models')
     for file in (root/'src/main/resources/assets/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.png','.json'):
             key=file.relative_to(root/'src/main/resources').as_posix()
@@ -41,7 +41,7 @@ with zipfile.ZipFile(jar) as z:
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
     for prefix,count in [('blockstates/',7),('textures/entity/',14),('models/item/form/',13),('sounds/',3)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
-    for prefix,count in [('recipe/',44),('advancement/recipes/',44),('loot_table/entities/',7),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
+    for prefix,count in [('recipe/',49),('advancement/recipes/',49),('loot_table/entities/',7),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
                          ('worldgen/structure/',46),('worldgen/structure_set/',46)]:
         verify(sum(n.startswith(data+prefix) for n in names)==count,prefix)
     for cls in ['MurimEffectType','MurimEffectManager','MurimEffectEntity','MurimEffectRenderer']:

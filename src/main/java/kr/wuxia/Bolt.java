@@ -39,7 +39,7 @@ final class Bolt implements Predicate<Entity> {
         this.volley=volley;caster=p;
         this.spec=spec;this.technique=technique;this.power=power;
         remaining=technique==null?48:technique.range;
-        pos=last=p.getEyePos();
+        pos=last=FocusPoint.hand(p,false);
         velocity=p.getRotationVec(1).rotateY(yawOffset).multiply(technique!=null?technique.speed:spec.type()==4?1.35:.85);
         maxHits=technique==Technique.dagger?2:technique!=null&&(technique.effect==Technique.Effect.PIERCE||technique.effect==Technique.Effect.ICE)?3:
             spec.type()==4||spec==Combat.PALM?1:Math.min(3,1+Wuxia.get(p).data.rank()/2);
