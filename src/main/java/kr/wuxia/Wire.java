@@ -49,6 +49,14 @@ public final class Wire {
                       b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte(),b.readUnsignedByte()));
         public Id<Hud> getId(){return ID;}
     }
+    public record Ledger(int active,int count,int lock,String weapon,int mastery) implements CustomPayload {
+        public static final Id<Ledger> ID=new Id<>(Wuxia.id("ledger"));
+        static final PacketCodec<RegistryByteBuf,Ledger> CODEC=PacketCodec.of((v,b)->{
+            b.writeByte(v.active);b.writeVarInt(v.count);b.writeVarInt(v.lock);
+            b.writeString(v.weapon,64);b.writeVarInt(v.mastery);
+        },b->new Ledger(b.readUnsignedByte(),b.readVarInt(),b.readVarInt(),b.readString(64),b.readVarInt()));
+        public Id<Ledger> getId(){return ID;}
+    }
     public record Ranks(byte[] values) implements CustomPayload {
         public static final Id<Ranks> ID=new Id<>(Wuxia.id("ranks"));
         static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->b.writeByteArray(v.values),b->new Ranks(b.readByteArray(Manual.COUNT)));
@@ -85,6 +93,7 @@ public final class Wire {
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
         PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
         PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ledger.ID,Ledger.CODEC);
         PayloadTypeRegistry.playS2C().register(Ranks.ID,Ranks.CODEC);
         PayloadTypeRegistry.playS2C().register(Bounds.ID,Bounds.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));

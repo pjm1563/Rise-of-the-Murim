@@ -82,7 +82,7 @@ final class Combat {
         var d=get(p).data;
         if(d.has(0))base++;
         if(d.passive()==19&&p.getHealth()<=p.getMaxHealth()*.5f)base+=2;
-        return (float)((base+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
+        return (float)((base*d.journal.factor(w)+d.rank()*.45+Profile.tier(d.skills,0)*.75)*(critical?Math.min(2.2,w.mult()+(Gear.jade(p)?.15:0)):1));
     }
     static int conditionBonus(Profile d,LivingEntity target){
         return d.passive()==37&&target.isOnFire()?3:(d.passive()==25&&target.hasStatusEffect(StatusEffects.SLOWNESS))||
@@ -104,6 +104,7 @@ final class Combat {
     }
     static void success(ServerPlayerEntity p,LivingEntity target,float damage,boolean crit,Gear.Spec spec){
         var s=get(p);var d=s.data;long now=clock(p);
+        if(damage>0)d.journal.practice(p,target,spec);
         if(crit&&d.passive()==17)d.energy(d.qi+2);
         if(crit && Gear.jade(p)&&now>=d.jadeEnd){d.energy(d.qi+2);d.jadeEnd=now+30;d.markDirty();}
         if(!(target instanceof Actors.Friend)){

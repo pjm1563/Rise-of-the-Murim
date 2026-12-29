@@ -16,6 +16,7 @@ public final class Profile extends PersistentState {
     public int qi=60, xp, skills, school, sect, pills, contribution, bonus, herbs;
     int restorations,marrow,wonders;
     public long books;
+    final Journal journal=new Journal();
     final byte[] grades=new byte[Manual.COUNT];
     int grade(int book){
         return book>0&&book<grades.length&&(books&(1L<<book))!=0?grades[book]:0;
@@ -77,6 +78,7 @@ public final class Profile extends PersistentState {
         var p=new Profile();
         p.qi=n.contains("q")?n.getInt("q"):60;p.xp=n.getInt("x");p.school=n.getInt("s");p.sect=n.getInt("f");
         p.pills=n.getInt("p");p.books=n.getLong("b");p.contribution=n.getInt("c");p.bonus=n.getInt("m");p.herbs=n.getInt("h");
+        p.journal.load(n);
         p.wonders=n.getInt("wonders")&255;
         p.restorations=Math.clamp(n.getInt("restorations"),0,3);
         p.marrow=Math.clamp(n.getInt("marrow"),0,3);
@@ -111,6 +113,7 @@ public final class Profile extends PersistentState {
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
         put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0){n.putLong("b",books);n.putByteArray("grades",grades.clone());}
+        journal.save(n);
         put(n,"wonders",wonders);put(n,"restorations",restorations);put(n,"marrow",marrow);
         if(issued)n.putBoolean("issued",true);
         if(spirit!=40)n.putInt("spirit",spirit);

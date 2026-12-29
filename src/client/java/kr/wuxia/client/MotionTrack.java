@@ -12,7 +12,54 @@ public final class MotionTrack {
     private int start,kind,chain,lastSwing=-100;
     private float previousSwing;
     private Item previousItem;
+    private boolean grounded,started;
+    private double lastY;
+    private float air,run,land,vertical,stepPhase,walking;
+    public float bob,sway;
+    private void travel(AbstractClientPlayerEntity p){
+        float dy=started?(float)(p.getY()-lastY):0;
+        boolean ground=p.isOnGround();
+        if(started&&ground&&!grounded&&vertical<-.12f)land=Math.min(1,-vertical*2.8f);
+        lastY=p.getY();started=true;grounded=ground;
+        vertical=MathHelper.clamp(dy,-.6f,.6f);
+        boolean normal=!p.isTouchingWater()&&!p.hasVehicle()&&!p.isClimbing()&&!p.getAbilities().flying&&!p.isFallFlying();
+        float speed=Math.min(1,p.limbAnimator.getSpeed());
+        walking+=(normal&&ground?speed-walking:-walking)*.4f;
+        air+=((normal&&!ground?1:0)-air)*.45f;
+        run+=((p.isSprinting()?walking:0)-run)*.4f;
+        land*=normal?.73f:0;
+        stepPhase+=walking*.62f;
+        bob=.021f*walking*MathHelper.sin(stepPhase*2)-.075f*land+.035f*air;
+        sway=.029f*walking*MathHelper.cos(stepPhase);
+    }
+    public void gait(net.minecraft.client.render.entity.model.PlayerEntityModel<?> m,AbstractClientPlayerEntity p,float stride,float amount,float time,int action){
+        if(p.hasVehicle()||p.isClimbing()||p.isTouchingWater()||p.getAbilities().flying)return;
+        float walk=Math.min(1,amount),wave=MathHelper.cos(stride*.6662f);
+        float side=wave*walk*(1-air),dip=land*.4f;
+        float crouch=p.isSneaking()?1:0;
+        float breathe=MathHelper.sin(time*.095f)*.022f*(1-walk);
+        boolean rest=action==0&&!p.isUsingItem()&&m.handSwingProgress<=0;
+        float freedom=rest?1:.32f;
+        m.body.pitch+=freedom*(.34f*run+dip+.13f*air+breathe);
+        m.body.yaw+=freedom*side*(.12f+.14f*run);
+        m.head.pitch-=freedom*(.12f*run+.38f*dip);
+        m.body.pivotY+=land*1.3f;m.head.pivotY+=land*1.3f;
+        m.rightArm.pivotY+=land*1.3f;m.leftArm.pivotY+=land*1.3f;
+        float strideKick=.22f*run+.21f*crouch;
+        m.rightLeg.pitch+=side*strideKick-air*(.65f+vertical*.72f)+dip;
+        m.leftLeg.pitch-=side*strideKick-air*(.32f-vertical*.7f)-dip;
+        m.rightLeg.roll+=.09f*air+.1f*dip;m.leftLeg.roll-=.09f*air+.1f*dip;
+        if(rest){
+            float spread=air*(.88f-vertical*.65f);
+            m.rightArm.pitch+=.58f*run-.29f*side-.36f*air+breathe;
+            m.leftArm.pitch+=.58f*run+.29f*side-.36f*air+breathe;
+            m.rightArm.roll+=spread+run*.22f+dip*.48f;
+            m.leftArm.roll-=spread+run*.22f+dip*.48f;
+            m.rightArm.pivotZ+=side*1.4f;m.leftArm.pivotZ-=side*1.4f;
+        }
+    }
     void tick(AbstractClientPlayerEntity p){
+        travel(p);
         var held=p.getMainHandStack();
         float swing=p.getHandSwingProgress(1);
         if(p.preferredHand==net.minecraft.util.Hand.OFF_HAND||Gear.form(held)==0)swing=0;

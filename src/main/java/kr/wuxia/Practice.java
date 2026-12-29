@@ -16,7 +16,13 @@ import static net.minecraft.server.command.CommandManager.literal;
 
 final class Practice {
     static void register(CommandDispatcher<ServerCommandSource> dispatcher){
-        dispatcher.register(literal("murim")
+        var quest=literal("quest");
+        for(String verb:List.of("take","cancel","claim")){
+            quest.then(literal(verb).then(net.minecraft.server.command.CommandManager.argument("id",
+                com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,Journal.JOBS.length)).executes(ctx->
+                Journal.act(ctx.getSource().getPlayerOrThrow(),verb,com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id")))));
+        }
+        dispatcher.register(literal("murim").then(quest)
             .then(literal("testall").requires(src->src.hasPermissionLevel(2)).executes(c->grant(c.getSource().getPlayerOrThrow())))
             .then(literal("hitbox")
                 .executes(c->{var p=c.getSource().getPlayerOrThrow();return debug(p,!get(p).debug);})

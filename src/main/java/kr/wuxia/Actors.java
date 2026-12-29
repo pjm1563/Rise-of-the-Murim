@@ -105,6 +105,17 @@ public final class Actors {
     }
     public static final class Enemy extends HostileEntity {
         private ServerBossBar bar;
+        private Map<UUID,Integer> fighters;
+        boolean recent(ServerPlayerEntity p){return fighters!=null&&age-fighters.getOrDefault(p.getUuid(),-1000)<=600;}
+        @Override public boolean damage(DamageSource source,float amount){
+            boolean ok=super.damage(source,amount);
+            if(ok&&amount>0&&is("black_water_serpent")&&source.getAttacker() instanceof ServerPlayerEntity p){
+                if(fighters==null)fighters=new HashMap<>();
+                fighters.values().removeIf(t->age-t>600);
+                fighters.put(p.getUuid(),age);
+            }
+            return ok;
+        }
         private int next,retreat;
         private boolean phase;
         private final SoundHelper sounds=new SoundHelper();

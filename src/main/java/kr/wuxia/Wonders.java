@@ -22,7 +22,7 @@ public final class Wonders {
     static ActionResult train(ServerPlayerEntity p,int i,BlockPos pos){
         var s=get(p);var d=s.data;long now=clock(p);
         if(s.trainingEnd>now){msg(p,"§e수련 대기 "+(s.trainingEnd-now+19)/20+"초");return ActionResult.SUCCESS;}
-        s.trainingEnd=now+600;
+        s.trainingEnd=now+600;d.journal.visit(p,i);
         if((d.wonders&(1<<i))==0){
             d.wonders|=1<<i;d.gain(5);d.markDirty();
             give(p,GIFTS[i]);mark(p,Hint.POINTS[FIRST+i],pos);

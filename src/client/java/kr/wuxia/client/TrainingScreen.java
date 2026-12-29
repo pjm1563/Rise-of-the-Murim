@@ -12,7 +12,7 @@ import static kr.wuxia.client.Ink.*;
 class TrainingScreen extends Screen {
     static final String[] RANK={"입문","삼류","이류","일류","절정","화경"};
     static final String[] SCHOOL={"미선택","검법","도법","권법","암기","부적술"};
-    static final String[] TABS={"수련 기록","무공 · 심법","문파 · 장비","체질 · 기연"};
+    static final String[] TABS={"수련 기록","무공 · 심법","문파 · 장비","체질 · 기연","의뢰 · 숙련"};
     static final String[] NAMES={"파쇄","순환","신법"};
     static final String[] EFFECTS={"피해 +0.75","초당 내공 +1","축지 비용 −2"};
     static final String[] SITES={"영산","절벽 끝","수련 동굴"};
@@ -21,6 +21,8 @@ class TrainingScreen extends Screen {
     final Button[] buttons=new Button[3];
     int x,y,progress,page,selection=14,pair;
     Wire.Hud seen;
+    Wire.Ledger last;
+    int offer=1;
     float health,maxHealth;
     TrainingScreen(){this(0);}
     TrainingScreen(int tab){super(Text.literal("강호록"));page=tab;}
@@ -38,10 +40,13 @@ class TrainingScreen extends Screen {
     }
     void update(Wire.Hud v,float hp,float max){
         health=hp;maxHealth=max;
-        if(v==seen)return;
+        if(v==seen&&last==ledger)return;
+        boolean changedLedger=last!=ledger;
+        if(changedLedger&&ledger.active()!=0)offer=ledger.active();
+        last=ledger;
         int r=Profile.rank(v.xp()),base=Profile.threshold(r);
         progress=r==5?276:276*(v.xp()-base)/(Profile.threshold(r+1)-base);
-        boolean changed=seen==null||seen.sect()!=v.sect()||seen.skills()!=v.skills()||
+        boolean changed=changedLedger||seen==null||seen.sect()!=v.sect()||seen.skills()!=v.skills()||
             seen.books()!=v.books()||seen.slots()!=v.slots()||seen.choices()!=v.choices()||
             seen.traits()!=v.traits()||seen.blessings()!=v.blessings()||Profile.rank(seen.xp())!=r;
         seen=v;
@@ -49,9 +54,9 @@ class TrainingScreen extends Screen {
     }
     void rebuild(){
         clearChildren();
-        for(int i=0;i<4;i++){
+        for(int i=0;i<TABS.length;i++){
             int tab=i;
-            var b=button(10+i*73,40,69,18,TABS[i],()->switchPage(tab));
+            var b=button(10+i*58,40,56,18,TABS[i],()->switchPage(tab));
             b.selected=page==i;b.active=seen.school()!=0||tab==3;
         }
         switch(page){
@@ -65,6 +70,7 @@ class TrainingScreen extends Screen {
             case 1 -> arts();
             case 2 -> equipment();
             case 3 -> destiny();
+            case 4 -> board();
         }
     }
     boolean learned(int id){return (seen.books()&(1L<<id))!=0;}
@@ -149,6 +155,7 @@ class TrainingScreen extends Screen {
             case 0 -> trainingPage(d);
             case 1 -> artsPage(d);
             case 2 -> gearPage(d,mx,my);
+            case 4 -> boardPage(d);
             case 3 -> {
                 line(d,seen.traits()!=0?"타고난 체질":seen.choices()!=0?"체질 선택    "+Integer.bitCount(pair)+" / 2":"운명 개척",15,68,GOLD);
                 if((seen.choices()|seen.traits())==0)line(d,"다섯 후보 중 두 체질을 고릅니다.",15,132,PAPER);
@@ -157,6 +164,41 @@ class TrainingScreen extends Screen {
                 d.fill(x+191,y+67,x+192,y+209,BRASS);
             }
         }
+    }
+    void board(){
+        for(var j:Journal.JOBS){
+            int id=j.id();
+            String mark=ledger.active()==id?"◆ ":(ledger.lock()&(1<<(id-1)))!=0?"· ":"";
+            var pick=button(13,68+(id-1)*21,95,19,mark+j.title,()->{offer=id;rebuild();});
+            pick.selected=offer==id;
+        }
+        var job=Journal.Job.byId(offer);
+        boolean active=ledger.active()==offer,done=active&&ledger.count()>=job.target;
+        boolean locked=(ledger.lock()&(1<<(offer-1)))!=0;
+        String action=done?"claim":active?"cancel":"take";
+        String title=done?"보상 받기":active?"의뢰 포기":locked?"재수락 대기 중":ledger.active()>0?"다른 의뢰 진행 중":"의뢰 수락";
+        int id=offer;
+        button(120,150,171,19,title,()->client.player.networkHandler.sendChatCommand("murim quest "+action+" "+id))
+            .active=active||!locked&&ledger.active()==0;
+    }
+    void boardPage(DrawContext d){
+        var j=Journal.Job.byId(offer);
+        int done=ledger.active()==offer?ledger.count():0;
+        line(d,j.title,121,70,GOLD);right(d,done+" / "+j.target,70,JADE);
+        line(d,j.goal,121,86,PAPER);
+        bar(d,x+121,y+100,170,done,j.target,0xff52b79f);
+        var reward=Gear.item(j.item).getDefaultStack();
+        d.drawItem(reward,x+121,y+111);
+        line(d,reward.getName().getString()+" ×"+j.amount,142,116,GOLD);
+        line(d,"숙련 +"+j.xp+"  공헌 +2  ·  하루 1회",121,134,MUTED);
+        d.fill(x+14,y+176,x+294,y+177,BRASS);
+        if(ledger.weapon().isEmpty()){line(d,"병기를 들면 무기별 숙련도가 표시됩니다.",16,191,MUTED);return;}
+        int value=ledger.mastery(),level=Journal.rank(value);
+        var stack=Gear.item(ledger.weapon()).getDefaultStack();
+        d.drawItem(stack,x+16,y+184);
+        line(d,stack.getName().getString()+" · "+Journal.RANK[level],38,188,GOLD);
+        right(d,value+" / "+Journal.next(value)+"   피해 +"+level*2+"%",188,JADE);
+        bar(d,x+17,y+203,274,value,Journal.next(value),0xffc79c55);
     }
     void trainingPage(DrawContext d){
         int r=Profile.rank(seen.xp());

@@ -19,7 +19,12 @@ abstract class PoseMixin {
         var a=((MotionTrack.Owner)p).wuxia$track();
         if(a.drawingArms)return;
         int kind=a.sample(p,time-p.age,p.preferredHand==Hand.OFF_HAND?0:m.handSwingProgress);
-        if(kind==0)return;
+        if(time>0)a.gait(m,p,stride,amount,time,kind);
+        if(kind==0){
+            m.jacket.copyTransform(m.body);m.hat.copyTransform(m.head);
+            m.rightSleeve.copyTransform(m.rightArm);m.leftSleeve.copyTransform(m.leftArm);
+            m.rightPants.copyTransform(m.rightLeg);m.leftPants.copyTransform(m.leftLeg);return;
+        }
         int sign=p.getMainArm()==Arm.RIGHT?1:-1;
         var arm=sign>0?m.rightArm:m.leftArm;var other=sign>0?m.leftArm:m.rightArm;
         arm.pitch=arm.pitch*(1-a.weight)+a.pitch-.24f*a.weight;

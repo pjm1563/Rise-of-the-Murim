@@ -28,7 +28,7 @@ abstract class HandMixin {
         boolean guard=kind==MotionTrack.GUARD||kind==PARRY;
         float yaw=sign*track.twist;
         float lift=-(track.pitch+1.02f);
-        var hilt=new org.joml.Vector3f(sign*.105f+.47f*yaw,-.19f+lift*.13f,-.91f-track.reach*.24f);
+        var hilt=new org.joml.Vector3f(sign*.105f+.47f*yaw+track.sway,-.19f+lift*.13f+track.bob,-.91f-track.reach*.24f);
         var rotation=new org.joml.Quaternionf().rotateY(-yaw).rotateZ(guard?sign*1.31f:-sign*.33f-yaw*1.57f)
             .rotateX(-.81f+lift*.93f).rotateY(sign*.54f);
         for(int arm:new int[]{sign,-sign}){
@@ -69,6 +69,7 @@ abstract class HandMixin {
         if(hand!=Hand.MAIN_HAND)return;
         var a=((MotionTrack.Owner)p).wuxia$track();
         int kind=a.sample(p,delta,swing);
+        if(kr.wuxia.Gear.form(stack)!=0)matrices.translate(a.sway,a.bob,0);
         if(kind==0 || (kind!=READ && kind!=DRINK && stack.getItem()!=p.getMainHandStack().getItem()))return;
         int side=p.getMainArm()==Arm.RIGHT?1:-1;
         boolean blocking=kind==MotionTrack.GUARD||kind==PARRY;

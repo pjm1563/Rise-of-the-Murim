@@ -28,6 +28,8 @@ public final class Gear extends Item {
     record Spec(int type,double damage,double speed,double chance,double mult,double movement,double hp,
                 double armor,int cost,int cool,float power,boolean wood,boolean cold){}
     static final Map<String,Item> ALL=new LinkedHashMap<>();
+    private static final java.util.Map<Spec,String> KEYS=new java.util.IdentityHashMap<>();
+    static String weaponKey(Spec spec){return KEYS.get(spec);}
     final String key,kind;
     final Spec spec;
     final Technique technique;
@@ -95,6 +97,7 @@ public final class Gear extends Item {
     }
     Gear(String k,String kind,Spec spec){
         super(kind.equals("manual")?settings(spec,k).component(Manual.DATA,new Manual(Manual.number(k),0)):settings(spec,k));key=k;this.kind=kind;this.spec=spec;
+        if(spec!=null)KEYS.put(spec,k);
         technique=spec==null?null:Technique.valueOf(k);
     }
     public static int style(ItemStack stack){

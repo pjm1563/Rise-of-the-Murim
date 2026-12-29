@@ -43,6 +43,7 @@ public final class Wuxia implements ModInitializer {
         float before;
         TalismanType.Cast seal;
         int combo, dash, extra, lastQi=-1,lastXp=-1,lastSect=-1,lastSchool=-1,lastFlags=-1,lastCost=-1,lastMax=-1,lastSpirit=-1,lastSlots=-1,lastChoices=-1,lastTraits=-1,lastBlessings=-1;
+        Wire.Ledger ledger;
         long lastBooks=-1;
         long lastMove=-1,lastAttack=-1;
         boolean meditating, dirty=true;
@@ -53,6 +54,8 @@ public final class Wuxia implements ModInitializer {
         Session(Profile data){this.data=data;}
         void sync(ServerPlayerEntity p,long now,boolean force){
             Profile d=data;
+            var journal=d.journal.snapshot(p,now);
+            if(force||!journal.equals(ledger)){ledger=journal;Wire.send(p,journal);}
             int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
             if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
                 && d.spirit==lastSpirit&&d.blessings==lastBlessings&&d.traits==lastTraits&&d.choices==lastChoices
@@ -82,6 +85,7 @@ public final class Wuxia implements ModInitializer {
                 }
             }
             if(meditating && (p.hurtTime>0 || p.isSprinting() || Math.abs(p.getX()-medX)+Math.abs(p.getZ()-medZ)>.15))meditating=false;
+            if(meditating)data.journal.focus(p);
             int phase=p.age+p.getId();
             if(phase%20==0 && data.school!=0){
                 data.spirit(data.spirit+1+(data.has(6)?1:0)+(data.passive()==33?2:0)+(meditating?4:0));
@@ -206,6 +210,7 @@ public final class Wuxia implements ModInitializer {
             return true;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity,src)->{
+            if(entity instanceof Actors.Enemy enemy)Journal.killed(enemy,src.getAttacker() instanceof ServerPlayerEntity killer?killer:null);
             if(entity instanceof Actors.Enemy serpent&&serpent.is("black_water_serpent"))
                 kr.wuxia.effect.MurimEffectManager.spawn(kr.wuxia.effect.MurimEffectType.SKILL_MIASMA,entity.getWorld(),entity.getPos(),0,0,3.2);
             if(entity instanceof Actors.Enemy mob && src.getAttacker() instanceof ServerPlayerEntity p)

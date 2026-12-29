@@ -22,6 +22,8 @@ import org.lwjgl.glfw.GLFW;
 public final class WuxiaClient implements ClientModInitializer {
     static KeyBinding dash,map,rest,heal,qi,cycle,settings,training,quick,palm,first,second,weapon;
     static Wire.Hud snapshot;
+    static final Wire.Ledger EMPTY=new Wire.Ledger(0,0,0,"",0);
+    static Wire.Ledger ledger=EMPTY;
     static byte[] grades=new byte[Manual.COUNT];
     static int cooldown,move,elapsed;
     static boolean jumped;
@@ -41,6 +43,13 @@ public final class WuxiaClient implements ClientModInitializer {
         Ink.frame(d,x,8,156,91);
         d.drawTextWithShadow(font,TrainingScreen.RANK[Profile.rank(v.xp())]+"  ·  "+Wuxia.SECTS[v.sect()],x+10,15,Ink.GOLD);
         if((v.flags()&1)!=0)d.drawTextWithShadow(font,"운기",x+120,15,Ink.JADE);
+        var job=Journal.Job.byId(ledger.active());
+        if(job!=null){
+            Ink.frame(d,x,102,156,23);
+            String progress=ledger.count()>=job.target?"보상 수령":ledger.count()+"/"+job.target;
+            d.drawTextWithShadow(font,job.title,x+10,110,Ink.GOLD);
+            d.drawTextWithShadow(font,progress,x+146-font.getWidth(progress),110,Ink.JADE);
+        }
         gauge(d,c,x,29,"체력",(int)Math.ceil(p.getHealth()),(int)Math.ceil(p.getMaxHealth()),0xffdb6356);
         gauge(d,c,x,41,"내공",v.qi(),v.max(),0xff53c2a6);
         gauge(d,c,x,53,"영력",v.spirit(),v.spiritMax(),0xffa191e6);
@@ -58,6 +67,7 @@ public final class WuxiaClient implements ClientModInitializer {
         d.drawTextWithShadow(c.textRenderer,amount,x+146-c.textRenderer.getWidth(amount),y,Ink.PAPER);
     }
     @Override public void onInitializeClient(){
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Ledger.ID,(v,c)->ledger=v);
         HitboxView.register();RefiningTooltip.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
@@ -84,7 +94,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p)
                 ((MotionTrack.Owner)p).wuxia$track().start(m.kind(),p.age,m.prop());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
+        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;ledger=EMPTY;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(c.player==null||c.world==null)return;
             if(cooldown>0||move>0){cooldown=Math.max(0,cooldown-1);move=Math.max(0,move-1);
