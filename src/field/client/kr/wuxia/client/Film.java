@@ -63,7 +63,7 @@ public final class Film implements ClientModInitializer {
         if(index>=49&&text.contains("|"))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
     }
     public static void body(net.minecraft.client.network.AbstractClientPlayerEntity p,int kind){
-        if(!dedicated||!camera||index<800||index>817||!p.getGameProfile().getName().equals("Swordsman"))return;
+        if(!dedicated||!camera||index<800||index>818||!p.getGameProfile().getName().equals("Swordsman"))return;
         var layer=BattleLayer.get(p);
         if((index==815?kind>=33&&kind<=35:layer!=null&&layer.isActive())&&rendered.add(index+" body"))
             System.out.println("BODY_DRAW "+index+" "+p.getMainHandStack().getItem());
@@ -231,6 +231,8 @@ public final class Film implements ClientModInitializer {
                 if(camera)return;
                 if(index>=820){
                     if(index<822&&(tick==31||tick==64||tick==119||tick==158))WuxiaClient.send(205);
+                }else if(index==819){
+                    if(tick==12)WuxiaClient.send(18);
                 }else if(index==816||index==817){
                     if(tick==17||tick==34)WuxiaClient.send(205);
                     if(tick==61)WuxiaClient.send(18);
@@ -243,7 +245,7 @@ public final class Film implements ClientModInitializer {
                     if(tick==20)WuxiaClient.send(209);
                 }else{
                     if(tick==16||tick==34||tick==52)WuxiaClient.send(205);
-                    if(tick==68&&(index<806||index==809||index==815))WuxiaClient.send(18);
+                    if(tick==68&&(index<806||index==809||index==815||index==818))WuxiaClient.send(18);
                     if(tick==66&&(index==806||index==807||index==808))c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
                 }
                 return;

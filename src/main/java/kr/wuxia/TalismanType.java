@@ -28,6 +28,7 @@ public enum TalismanType {
     FORMATION(TALISMAN_FORMATION,4.5,6,3,4,17,80),
     THUNDERSTRIKE(TALISMAN_STRIKE,3.5,10,2,8,18,80);
 
+    public static final int BIND_TICKS=36;
     final MurimEffectType fx;
     final double radius;
     final int delay,pulses,power,cost,cooldown;
@@ -132,6 +133,7 @@ public enum TalismanType {
             if(type==DETONATION)MurimEffectManager.spawn(SLASH_CRITICAL,w,center,yaw,0,2.15);
             Practice.area(p,center,r,r,180);
             int hits=0;
+            var bound=type==BINDING||type==FORMATION?new java.util.ArrayList<Integer>(4):null;
             if(type==HEALING&&eligible(p,p)) {heal(p,p);hits++;}
             for(var e:w.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(r),e->e!=p&&e.isAlive())){
                 if(!eligible(p,e))continue;
@@ -144,11 +146,18 @@ public enum TalismanType {
                         case FIRE->e.setOnFireFor(4);
                         case ICE->{e.setFrozenTicks(Math.max(120,e.getFrozenTicks()));slow(e,60,8);}
                         case LIGHTNING,THUNDERSTRIKE->{slow(e,32,5);weak(e,80);}
-                        case BINDING,FORMATION->{slow(e,36,8);weak(e,50);}
+                        case BINDING,FORMATION->{
+                            slow(e,BIND_TICKS,8);weak(e,50);
+                            if(e.isAlive()&&e.hasStatusEffect(StatusEffects.SLOWNESS))bound.add(e.getId());
+                        }
                         default->{}
                     }
                 }
                 if(++hits>=12)break;
+            }
+            if(bound!=null&&!bound.isEmpty()){
+                var packet=new Wire.Bonds(w.getRegistryKey().getValue(),base,type==FORMATION,bound);
+                for(var viewer:net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(w,base,64))Wire.send(viewer,packet);
             }
             if(hits==0)Practice.report(p,"@"+move.name(),type.fx,target!=null?target:p,0,type==HEALING);
             get(p).sound.play(p,center,type==HEALING?ModSounds.JADE:ModSounds.HIT,.85f);

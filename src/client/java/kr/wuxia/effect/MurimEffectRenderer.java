@@ -116,6 +116,10 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         if(fade<=0)return;
         double distance=dispatcher.getSquaredDistanceToCamera(e);
         int detail=distance>=1600?0:distance>=576?Math.min(quality,1):quality;
+        if(e.captive()!=null){
+            SealChains.draw(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),e,delta,detail);
+            return;
+        }
         if(detail>0&&(quality>1||distance<256))
             sheets.draw(e,delta,m,out,dispatcher.getRotation(),detail);
         float spin=form.spin*t;
@@ -224,6 +228,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin-e.getYaw()));
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
                 tile(m,out,form.cell,color,.5f,.5f);
+                if(detail>0)Brushwork.ritual(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),type,t,color,detail==2);
                 if(form==MurimEffectType.Form.SEAL){
                     m.translate(0,0,.015f);
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));

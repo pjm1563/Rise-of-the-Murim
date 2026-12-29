@@ -42,7 +42,17 @@ public final class MurimEffectEntity extends Entity {
     public int stroke(){return dataTracker.get(STROKE);}
     void stroke(int value){dataTracker.set(STROKE,(byte)value);}
     public ItemStack seal(){return dataTracker.get(SEAL);}
+    private net.minecraft.entity.LivingEntity captive;
+    private int tightened;
+    public net.minecraft.entity.LivingEntity captive(){return captive;}
+    public int tightened(){return tightened;}
+    void bind(net.minecraft.entity.LivingEntity target,Vec3d origin){
+        captive=target;
+        tightened=age;
+        refreshPositionAndAngles(origin.x,origin.y,origin.z,0,0);
+    }
     private int life(){
+        if(captive!=null)return tightened+kr.wuxia.TalismanType.BIND_TICKS;
         int limit=dataTracker.get(LIFE);
         return limit>0?limit:kind().form.life;
     }
@@ -55,6 +65,11 @@ public final class MurimEffectEntity extends Entity {
     public float progress(float delta){return Math.clamp((age+delta)/life(),0f,1f);}
     @Override public void tick(){
         if(age>=life()){discard();return;}
+        if(captive!=null){
+            if(captive.isRemoved()||!captive.isAlive()||captive.isSpectator()||captive.getWorld()!=getWorld()
+                ||squaredDistanceTo(captive)>100)discard();
+            return;
+        }
         int id=dataTracker.get(ANCHOR);
         if(id<0)return;
         var anchor=getWorld().getEntityById(id);

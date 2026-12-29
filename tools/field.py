@@ -118,7 +118,7 @@ bobView:false
         assert host.count('JOURNEY ')==5
     elif dojo:
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
-        assert len(checks)==(18 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
+        assert len(checks)==(20 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
             assert host.count("BURST ")==4 and "TRAVEL_CANCEL_OK" in host
             assert host.count("aggro=true mask=31 hp=")==2
@@ -127,11 +127,11 @@ bobView:false
             effects="SLASH_HEAVEN SLASH_CRESCENT SLASH_TWIN SLASH_GAUNTLET SLASH_STORM THROW_DAGGER TALISMAN_FLIGHT THROW_SHURIKEN SLASH_FAN SLASH_WHIP".split()
             for name in clients:
                 log=(root/(name+'.log')).read_text(errors='replace')
-                for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY'),(816,'SLASH_BAMBOO'),(817,'SLASH_SUNSET')]:
+                for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY'),(816,'SLASH_BAMBOO'),(817,'SLASH_SUNSET'),(818,'SLASH_PLUM'),(819,'BOUND_TALISMAN_BIND')]:
                     assert f'DRAW_FX {n} {fx}' in log,(name,n,fx)
                 if name=='Witness':
-                    for n in [*range(800,810),815,816,817]:assert f'BODY_DRAW {n} ' in log,n
-            print('DUAL_RENDER_OK',len(effects)+3)
+                    for n in [*range(800,810),815,816,817,818]:assert f'BODY_DRAW {n} ' in log,n
+            print('DUAL_RENDER_OK',len(effects)+5)
     elif hunt:
         assert 'HUNT_OK' in host
         for name in clients:

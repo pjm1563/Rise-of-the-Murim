@@ -148,6 +148,74 @@ final class Brushwork {
         for(int i=0;i<6;i++)petal(b,m,0,0,0,PI*i/3+t*.5f,(i%3==0?.32f:.13f)*(1-t),.016f,color,hi,false);
     }
 
+    static void ritual(VertexConsumer b,Matrix4f m,MurimEffectType type,float t,int color,boolean fine){
+        int alpha=color>>>24;
+        int core=(alpha<<24)|0xfff4c9;
+        float bloom=sin(t*PI);
+        switch(type){
+            case TALISMAN_ICE,SKILL_NORTH,TALISMAN_FIRE,SKILL_VOLCANIC,SKILL_EMBER,SKILL_DEMON->{
+                boolean frost=type==TALISMAN_ICE||type==SKILL_NORTH;
+                int count=fine?12:6;
+                for(int i=0;i<count;i++){
+                    float a=2*PI*i/count;
+                    float x=cos(a),y=sin(a),height=(.135f+.075f*sin(i*7.61f))*bloom;
+                    float r=.34f+.035f*cos(i*11);
+                    float bend=frost?0:.065f*sin(t*11+i);
+                    float w=frost?.029f:.044f;
+                    float tx=x*(r+.06f)-bend*y,ty=y*(r+.06f)+bend*x;
+                    for(int side=-1;side<=1;side+=2){
+                        v(b,m,r*x,r*y,.007f,core);
+                        v(b,m,r*x+y*w*side,r*y-x*w*side,.006f,color);
+                        v(b,m,tx,ty,height+.005f,frost?core:color&0xffffff);
+                        v(b,m,(r+.017f)*x,(r+.017f)*y,height*.38f+.005f,side>0?color:core);
+                    }
+                }
+            }
+            case TALISMAN_THUNDER,TALISMAN_STRIKE,SKILL_ARRAY->{
+                for(int i=0;i<(fine?5:3);i++){
+                    float a=2*PI*i/(fine?5:3),x=cos(a)*.31f,y=sin(a)*.31f;
+                    float px=x,py=y,z=.01f;
+                    for(int j=1;j<=7;j++){
+                        float seed=i*38.2f+j*17.1f+(int)(t*14)*6.62f;
+                        float nx=x*(1-j*.11f)+.04f*sin(seed),ny=y*(1-j*.11f)+.037f*cos(5*seed);
+                        float h=.01f+j*.054f*bloom;
+                        v(b,m,px-.006f,py,z,color);v(b,m,px+.006f,py,z,core);
+                        v(b,m,nx+.006f,ny,h,core);v(b,m,nx-.006f,ny,h,color);
+                        px=nx;py=ny;z=h;
+                    }
+                }
+            }
+            case TALISMAN_HEAL,SKILL_SPRING,SKILL_CHIME,SKILL_IRON->{
+                int n=fine?16:8;
+                for(int i=0;i<n;i++){
+                    float a=2*PI*i/n;
+                    float r=(i%2==0?.27f:.185f)*(.36f+.64f*bloom);
+                    float dx=cos(a),dy=sin(a);
+                    for(int side=-1;side<=1;side+=2){
+                        v(b,m,0,0,.016f,core);
+                        v(b,m,r*.55f*dx+.047f*dy*side,r*.55f*dy-.047f*dx*side,.036f,color);
+                        v(b,m,r*dx,r*dy,r*.63f,core);
+                        v(b,m,r*.64f*dx,r*.64f*dy,r*.2f,(alpha/2)<<24|0xfffbca);
+                    }
+                }
+            }
+            case SKILL_MIASMA,SKILL_FOG->{
+                for(int i=0;i<(fine?3:2);i++){
+                    float a=t*4+2*PI*i/3,x=.16f*cos(a),y=.16f*sin(a);
+                    for(int j=1;j<=16;j++){
+                        float u=j/16f,r=.16f+u*.28f;
+                        float nx=cos(a+u*3.8f)*r,ny=sin(a+u*3.8f)*r;
+                        float z=.01f+.17f*u*bloom;
+                        v(b,m,x,y,z-.011f,color);v(b,m,x,y,z+.02f,0x007fed38);
+                        v(b,m,nx,ny,z+.03f,0x007fed38);v(b,m,nx,ny,z,alpha<<24|0xaaff39);
+                        x=nx;y=ny;
+                    }
+                }
+            }
+            default->{}
+        }
+    }
+
     private static void bar(VertexConsumer b,Matrix4f m,float l,float r,float y,int color){
         v(b,m,l,y,0,color);v(b,m,r,y,0,color);
         v(b,m,r,y+.009f,0,color);v(b,m,l,y+.009f,0,color);

@@ -8,6 +8,31 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 public final class Wire {
     private Wire(){}
+    public record Bonds(net.minecraft.util.Identifier dimension,net.minecraft.util.math.Vec3d origin,
+                        boolean formation,java.util.List<Integer> targets) implements CustomPayload {
+        public static final Id<Bonds> ID=new Id<>(Wuxia.id("bonds"));
+        public Bonds {
+            if(!Double.isFinite(origin.lengthSquared())||targets.isEmpty()||targets.size()>12)
+                throw new IllegalArgumentException("binding targets");
+            targets=java.util.List.copyOf(targets);
+        }
+        public static final PacketCodec<RegistryByteBuf,Bonds> CODEC=PacketCodec.of((v,b)->{
+            b.writeIdentifier(v.dimension);
+            b.writeDouble(v.origin.x);b.writeDouble(v.origin.y);b.writeDouble(v.origin.z);
+            b.writeBoolean(v.formation);b.writeByte(v.targets.size());
+            for(int id:v.targets)b.writeVarInt(id);
+        },b->{
+            var dim=b.readIdentifier();
+            var origin=new net.minecraft.util.math.Vec3d(b.readDouble(),b.readDouble(),b.readDouble());
+            boolean formation=b.readBoolean();
+            int n=b.readUnsignedByte();
+            if(n<1||n>12)throw new IllegalArgumentException("binding count");
+            var ids=new java.util.ArrayList<Integer>(n);
+            for(int i=0;i<n;i++)ids.add(b.readVarInt());
+            return new Bonds(dim,origin,formation,ids);
+        });
+        public Id<Bonds> getId(){return ID;}
+    }
     public record Motion(int actor,int kind,int prop) implements CustomPayload {
         public static final int SWORD=1,SABER=2,FIST=3,DART=4,STAFF=5,DASH=6,LEAP=7,READ=8,DRINK=9,PARRY=10,PALM=12,
             SPEAR=13,GLAIVE=14,STAR=15,SNOW=16,EMBER=17,ROAR=18,RAIN=19,SPRING=20,IRON=21,SIGIL=31,PRESS=32,HEAVY=33,BACKSWING=34,DOWNCUT=35,UPCUT=36,SILK=37,TWIN=38,BELL=39,LAUNCHER=40;
@@ -96,6 +121,7 @@ public final class Wire {
     }
     static void register(){
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(Bonds.ID,Bonds.CODEC);
         PayloadTypeRegistry.playS2C().register(kr.wuxia.effect.EffectBatch.ID,kr.wuxia.effect.EffectBatch.CODEC);
         PayloadTypeRegistry.playS2C().register(Number.ID,Number.CODEC);
         PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
