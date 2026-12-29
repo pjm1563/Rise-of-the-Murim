@@ -38,7 +38,7 @@ public final class Wuxia implements ModInitializer {
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long counterEnd,trainingEnd,lastHeavy;
         int heavyBeat;
-        long nextInput, nextMarker, nextGuide, nextTravel, lastCombo, nextNpc,nextGuard;
+        long nextInput, nextMarker, nextGuide, nextTravel, nextPreview, lastCombo, nextNpc,nextGuard;
         int trader=-1;
         boolean debug;
         float before;
@@ -70,7 +70,7 @@ public final class Wuxia implements ModInitializer {
         void step(ServerPlayerEntity p,long now){
             kata.tick(p,now);
             Elixir.step(p);
-            if(now%20==0)Wonders.nearby(p,this);
+            if((p.age+p.getId())%20==0)Wonders.nearby(p,this);
             for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].update(p,this))bolts[i]=null;
             if(seal!=null&&!seal.tick(p))seal=null;
             if(p.isOnGround())extra=0;
@@ -198,7 +198,7 @@ public final class Wuxia implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{Social.register(dispatcher);Practice.register(dispatcher);});
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
-            var id=handler.player.getUuid();ONLINE.remove(id);Social.leave(id);Hint.cancel(id);
+            var id=handler.player.getUuid();Travel.cancel(id);ONLINE.remove(id);Social.leave(id);Hint.cancel(id);
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((p,from,to)->{
             Hint.cancel(p.getUuid());Social.cancel(p.getUuid());attach(p,false);
@@ -221,6 +221,7 @@ public final class Wuxia implements ModInitializer {
             if(entity instanceof Actors.Enemy mob && src.getAttacker() instanceof ServerPlayerEntity p)
                 Social.reward(p,mob.boss());
         });
+        ServerTickEvents.START_SERVER_TICK.register(Travel::startTick);
         ServerTickEvents.END_SERVER_TICK.register(server->{
             long now=server.getOverworld().getTime();
             var list=server.getPlayerManager().getPlayerList();
@@ -233,7 +234,8 @@ public final class Wuxia implements ModInitializer {
                 }
             }
             Travel.tick(server);
-            if(now%3==0)Hint.pump(server);
+            if(now%3==0&&(!Travel.busy()||now%30==0))Hint.pump(server);
+            Travel.endTick();
             if(now%20==0)Social.expire(now);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();Travel.reset();});

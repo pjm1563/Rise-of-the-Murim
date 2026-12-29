@@ -27,6 +27,7 @@ final class Hint {
         final RandomSpreadStructurePlacement spread;
         final BlockPos origin;
         final TagKey<Structure> tag;
+        final TagKey<net.minecraft.world.biome.Biome> biomes;
         int tested,x,z,dx=1,dz;
         Search(int index,boolean scroll,ServerPlayerEntity p){
             this(index,scroll,p.getBlockPos(),p.getServerWorld());
@@ -37,6 +38,7 @@ final class Hint {
             region=district<0||district>=Region.ALL.length?null:Region.ALL[district];
             var key=id(POINTS[index]);
             tag=TagKey.of(RegistryKeys.STRUCTURE,key);
+            biomes=TagKey.of(RegistryKeys.BIOME,key);
             var set=world.getRegistryManager().get(RegistryKeys.STRUCTURE_SET).get(key);
             spread=set!=null&&set.placement() instanceof RandomSpreadStructurePlacement s?s:null;
             spacing=spread==null?0:spread.getSpacing()*16;
@@ -47,7 +49,6 @@ final class Hint {
             var chunk=spread.getStartChunk(world.getSeed(),origin.getX()>>4,origin.getZ()>>4);
             int x=chunk.getCenterX(),z=chunk.getCenterZ();
             if(index>=Wonders.FIRST){
-                var biomes=TagKey.of(RegistryKeys.BIOME,id(POINTS[index]));
                 for(int dx=-24;dx<=24;dx+=24)for(int dz=-24;dz<=24;dz+=24)
                     if(world.getGeneratorStoredBiome((x+dx)>>2,index==Wonders.FIRST?6:24,(z+dz)>>2).isIn(biomes))return true;
                 return false;
@@ -64,7 +65,7 @@ final class Hint {
             for(int i=0;i<64&&more();i++){
                 var candidate=next();
                 if(possible(world,candidate))return world.locateStructure(tag,candidate,0,false);
-                if(System.nanoTime()-start>6_000_000L)break;
+                if(System.nanoTime()-start>2_000_000L)break;
             }
             return null;
         }

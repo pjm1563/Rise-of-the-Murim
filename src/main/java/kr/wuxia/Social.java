@@ -117,11 +117,12 @@ final class Social {
                 String k="집 "+(arg.isEmpty()?"기본":arg);
                 if(cmd.equals("home"))move(p,s.data.spots.get(k));
                 else if(cmd.equals("delhome")){
+                    if(k.equals("집 기본"))Travel.forgetPreview(p);
                     if(!s.data.forget(k)){msg(p,"§e저장된 거점이 없습니다.");return 0;}
                     Wire.send(p,new Wire.Marker(k,0,true));msg(p,"거점을 삭제했습니다.");
                 }
                 else if(!s.data.hasSpace(k)){msg(p,"§e지도 공간이 부족합니다. /delhome 으로 거점을 삭제하세요.");return 0;}
-                else {mark(p,k,p.getBlockPos());msg(p,"§a"+k+" 위치를 저장했습니다.");}
+                else {if(k.equals("집 기본"))Travel.forgetPreview(p);mark(p,k,p.getBlockPos());msg(p,"§a"+k+" 위치를 저장했습니다.");}
             }
             case "warp","setwarp"->{
                 var warps=p.getServer().getOverworld().getPersistentStateManager().getOrCreate(Profile.TYPE,"wuxia_rpg_warps");
@@ -139,14 +140,14 @@ final class Social {
     static void move(ServerPlayerEntity p,Profile.Spot dest){
         var s=get(p);
         if(dest==null||clock(p)<s.nextTravel){msg(p,"§e목적지가 없거나 이동 대기 중입니다.");return;}
-        var pos=BlockPos.fromLong(dest.pos());s.nextTravel=clock(p)+60;
+        var pos=BlockPos.fromLong(dest.pos());
         for(ServerWorld w:p.getServer().getWorlds())if(w.getRegistryKey().getValue().toString().equals(dest.dim())){
             if(!w.getWorldBorder().contains(pos))break;
             Travel.request(p,w,pos);return;
         }
         msg(p,"§c이동할 수 없는 지역입니다.");
     }
-    static void arrive(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
+    static boolean arrive(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
         for(int dy:new int[]{0,1,-1,2,-2,3,-3}){
             var q=pos.up(dy);
             if(!w.getBlockState(q.down()).isSideSolidFullSquare(w,q.down(),net.minecraft.util.math.Direction.UP)
@@ -154,10 +155,11 @@ final class Social {
             var before=point(p);
             if(p.teleport(w,q.getX()+.5,q.getY(),q.getZ()+.5,Set.of(),p.getYaw(),p.getPitch())){
                 get(p).data.remember("back",before);p.fallDistance=0;
-                msg(p,"§a이동했습니다. /back 으로 돌아갈 수 있습니다.");
-            }return;
+                msg(p,"§a이동했습니다. /back 으로 돌아갈 수 있습니다.");return true;
+            }
+            msg(p,"§c이동할 수 없습니다.");return false;
         }
-        msg(p,"§c안전하게 설 곳이 없습니다.");
+        msg(p,"§c안전하게 설 곳이 없습니다.");return false;
     }
     static void party(ServerPlayerEntity p,String cmd,String arg){
         UUID u=p.getUuid();var g=parties.get(u);var pm=p.getServer().getPlayerManager();
