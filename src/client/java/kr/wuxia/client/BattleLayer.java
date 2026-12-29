@@ -18,6 +18,8 @@ public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
     private String meal="";
     private Grip last;
     private int freeze;
+    private boolean mirror;
+    private final dev.kosmx.playerAnim.api.layered.modifier.MirrorModifier flip=new dev.kosmx.playerAnim.api.layered.modifier.MirrorModifier();
     public static float shake;
     public static void init(){
         ModelLoadingPlugin.register(ctx->ctx.addModels(TWIN));
@@ -48,6 +50,11 @@ public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
     }
     static void sync(AbstractClientPlayerEntity p){
         var layer=get(p);if(layer==null)return;
+        boolean left=p.getMainArm()==Arm.LEFT;
+        if(left!=layer.mirror){
+            if(left)layer.addModifierLast(layer.flip);else layer.removeModifier(0);
+            layer.mirror=left;
+        }
         var current=Grip.of(p.getMainHandStack());
         var using=p.isUsingItem()?Grip.meal(p.getActiveItem()):"";
         if(layer.last!=current||!using.equals(layer.meal)||!p.isAlive()){

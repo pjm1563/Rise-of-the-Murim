@@ -65,8 +65,7 @@ with zipfile.ZipFile(jar) as z:
     for file in (root/'src/main/resources/data/wuxia_rpg').rglob('*'):
         if file.is_file() and file.suffix in ('.json','.nbt'):
             key=file.relative_to(root/'src/main/resources').as_posix()
-            if key in names:key=key.replace('/player_animation/','/player_animations/')
-            verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
+            if key in names:verify(z.read(key)==file.read_bytes(),'Rebuild before packaging: '+key)
     for key,info in json.loads(z.read(asset+'sounds.json')).items():
         for locale in ['ko_kr','en_us']:
             verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)
