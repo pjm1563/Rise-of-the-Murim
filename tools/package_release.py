@@ -6,10 +6,11 @@ from export_models import models
 root=Path(__file__).resolve().parents[1]
 release=root/'release'
 release.mkdir(exist_ok=True)
-tag='1.21.1-0.10.0'
+tag='1.21.1-1.1.0'
 jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
 asset='assets/wuxia_rpg/'
 data='data/wuxia_rpg/'
+pa='META-INF/jars/player-animation-lib-fabric-2.0.1+1.21.1.jar'
 api_name='fabric-api-0.116.19+1.21.1.jar'
 
 def verify(ok,what):
@@ -19,7 +20,7 @@ with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
-    verify(meta['id']=='wuxia_rpg' and meta['version']=='0.10.0' and meta['entrypoints']=={
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='1.1.0' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
     for entry in meta['mixins']:
@@ -47,7 +48,7 @@ with zipfile.ZipFile(jar) as z:
         verify('kr/wuxia/effect/'+cls+'.class' in names,cls)
     verify(asset+'effect/core.json' in names,'Blockbench model')
     for n in names:
-        if n=='META-INF/jars/'+api_name:continue
+        if n in ('META-INF/jars/'+api_name,pa):continue
         verify(not n.endswith(('.java','.jar','.py','.wav','.dat','.log','.psd')) and
                'AssetCheck' not in n and '/Checks' not in n and not n.startswith(('kr/wuxia/Field','kr/wuxia/client/Film')) and 'ProbeMixin' not in n,n)
         b=z.read(n)
@@ -70,7 +71,8 @@ with zipfile.ZipFile(jar) as z:
     for n in ['motion','model']:
         print(n, sum(x.compress_size for x in z.infolist() if n in x.filename.lower()))
     api_path='META-INF/jars/'+api_name
-    verify(meta['name']=='Rise of the Murim' and meta.get('jars')==[{'file':api_path}],'single JAR metadata')
+    verify(meta['name']=='Rise of the Murim' and {x['file'] for x in meta['jars']}=={api_path,pa},'single JAR metadata')
+    verify(hashlib.sha256(z.read(pa)).hexdigest()=='21745a2ba2cb41ff6e59f8a8453d14c887c02c1b1205b4d5e073d8aee5f61b6a','PlayerAnimator digest')
     api=z.read(api_path)
     verify(hashlib.sha1(api).hexdigest()=='4f99f687dd94ef664b6c43f7ad038f1cf861e8cf','Fabric API digest')
     with zipfile.ZipFile(io.BytesIO(api)) as nested:

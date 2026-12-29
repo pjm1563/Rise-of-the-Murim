@@ -1,12 +1,15 @@
 plugins {
     id 'fabric-loom' version '1.11.8'
 }
-version = '0.10.0'
+version = project.mod_version
 group = 'kr.wuxia'
 layout.buildDirectory = layout.projectDirectory.dir('out')
 base { archivesName = "Rise-of-the-Murim-1.21.1" }
 
-repositories { mavenCentral() }
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.kosmx.dev/'; content { includeGroup 'dev.kosmx.player-anim' } }
+}
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
@@ -14,6 +17,10 @@ dependencies {
     def api = 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
     modImplementation api
     include api
+    def animator = "dev.kosmx.player-anim:player-animation-lib-fabric:$player_animator_version"
+    modImplementation(animator) { transitive = false }
+    include animator
+    compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.0'
 }
 loom {
     splitEnvironmentSourceSets()
@@ -114,7 +121,7 @@ tasks.named('remapJar') {
                         String path = original.name
                         if (path.endsWith('/Checks.class') || path.contains('AssetCheck') ||
                             path.endsWith('.java') || path.endsWith('.py') || path.endsWith('.wav') ||
-                            path.endsWith('.dat') || path.endsWith('.log') || (path.endsWith('.jar') && path != 'META-INF/jars/fabric-api-0.116.19+1.21.1.jar')) {
+                            path.endsWith('.dat') || path.endsWith('.log') || (path.endsWith('.jar') && !(path in ['META-INF/jars/fabric-api-0.116.19+1.21.1.jar','META-INF/jars/player-animation-lib-fabric-'+player_animator_version+'.jar']))) {
                             throw new GradleException("Unexpected release member " + path)
                         }
                         byte[] bytes = input.getInputStream(original).withCloseable { it.bytes }
