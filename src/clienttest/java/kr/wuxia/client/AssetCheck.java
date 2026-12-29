@@ -76,9 +76,9 @@ public final class AssetCheck implements ClientModInitializer {
             if(page==0&&(!buttons[0].active||!buttons[2].active||progress<=0))throw new AssertionError("training state");
             d.draw();
             try(var pic=ScreenshotRecorder.takeScreenshot(client.getFramebuffer())){
-                pic.writeTo(java.nio.file.Path.of(page==0?"training.png":page==1?"arts.png":"traits.png"));
+                pic.writeTo(java.nio.file.Path.of(page==0?"training.png":page==1?"arts.png":page==3?"traits.png":"quests.png"));
             }catch(java.io.IOException e){throw new AssertionError(e);}
-            if(page!=3){frames=0;switchPage(page==0?1:3);return;}
+            if(page!=4){frames=0;if(page==3)offer=6;switchPage(page==0?1:page==1?3:4);return;}
             System.out.println("TRAINING_OK");client.setScreen(new SettingsPreview());
         }
     }
@@ -155,7 +155,7 @@ public final class AssetCheck implements ClientModInitializer {
             }
             for(String key:new String[]{"cut","hit","jade","dash"})
                 if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
-            if(count!=176)throw new AssertionError("models "+count);
+            if(count!=178)throw new AssertionError("models "+count);
             System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
             c.setScreen(new Display());
         });

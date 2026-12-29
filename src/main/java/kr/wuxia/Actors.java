@@ -58,6 +58,11 @@ public final class Actors {
         }
     }
     public static final class Friend extends PathAwareEntity {
+        private static final net.minecraft.entity.data.TrackedData<Integer> DISTRICT=net.minecraft.entity.data.DataTracker.registerData(Friend.class,net.minecraft.entity.data.TrackedDataHandlerRegistry.INTEGER);
+        @Override protected void initDataTracker(net.minecraft.entity.data.DataTracker.Builder b){
+            super.initDataTracker(b);b.add(DISTRICT,-1);
+        }
+        public int district(){return dataTracker.get(DISTRICT);}
         int school;long lastTraining;
         public Friend(EntityType<? extends Friend> type,World w){super(type,w);setPersistent();setAiDisabled(true);}
         public boolean dummy(){return school<200&&getType()==FRIENDS.get("training_dummy");}
@@ -81,7 +86,11 @@ public final class Actors {
             return false;
         }
         @Override public void writeCustomDataToNbt(NbtCompound n){super.writeCustomDataToNbt(n);n.putInt("School",school);}
-        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");if(school>=210){setInvisible(true);setNoGravity(true);noClip=true;}}
+        @Override public void readCustomDataFromNbt(NbtCompound n){super.readCustomDataFromNbt(n);school=n.getInt("School");
+            dataTracker.set(DISTRICT,switch(school){
+                case 1,10,106->0;case 2,107->1;case 5,11,102,108->2;case 3,4,6,7,8,9,12,101,103,104,105,109->3;default->-1;
+            });
+            if(school>=210){setInvisible(true);setNoGravity(true);noClip=true;}}
         @Override protected ActionResult interactMob(PlayerEntity user,Hand hand){
             if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
                 if(school>=200)return ActionResult.PASS;

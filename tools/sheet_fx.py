@@ -24,6 +24,8 @@ if len(sys.argv)>1:
     for effect,tracks in {
         'JadeMoon':[('sword_slash_diagonal',5.5,0),('sword_cross_slash',4.5,7),('combat_hit_spark',2.6,10),('combat_qi_fragment',5,11)],
         'FrostCrown':[('cultivation_qi_ring',5,0),('spear_multi_thrust',4,7),('talisman_ice',6,10)],
+        'BambooRain':[('sword_trail',4.8,0),('fan_wind_particle',3.8,3),('sword_thrust',3.2,5)],
+        'LotusDusk':[('saber_heavy_slash',4.4,0),('saber_qi_wave',5.2,4),('combat_critical_spark',3.1,7)],
         'ScarletSun':[('talisman_charge',4,0),('saber_ultimate',6,7),('talisman_fire',5,10)]
     }.items():
         project=ET.fromstring('<EffekseerProject><Root><Name>Root</Name><Children/></Root><ToolVersion>1.53</ToolVersion><Version>3</Version><StartFrame>0</StartFrame><EndFrame>62</EndFrame><IsLoop>True</IsLoop></EffekseerProject>')
@@ -44,7 +46,7 @@ if len(sys.argv)>1:
         ET.indent(project)
         ET.ElementTree(project).write(studio/(effect+('.xml' if effect=='JadeMoon' else '.efkproj')),encoding='utf-8',xml_declaration=True)
 layers={}
-for project in [studio/'JadeMoon.xml',studio/'FrostCrown.efkproj',studio/'ScarletSun.efkproj']:
+for project in [studio/'JadeMoon.xml',studio/'FrostCrown.efkproj',studio/'ScarletSun.efkproj',studio/'BambooRain.efkproj',studio/'LotusDusk.efkproj']:
     entries=[]
     for node in ET.parse(project).findall('Root/Children/Node'):
         key=node.findtext('Name')

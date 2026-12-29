@@ -40,7 +40,7 @@ public final class FocusPoint {
             }
             Wuxia.get((net.minecraft.server.network.ServerPlayerEntity)p).sound.play(p,b,ModSounds.HIT,1.65f);
         }else if(k==Grip.FAN){
-            for(int i:new int[]{-1,1})MurimEffectManager.spawn(SLASH_SILK,w,clear(p,a.add(b.subtract(a).rotateY(.46f*i))),y-26*i,r,1.32);
+            for(int i:new int[]{-1,1})MurimEffectManager.spawn(SLASH_FAN,w,clear(p,a.add(b.subtract(a).rotateY(.46f*i))),y-26*i,r,1.32);
         }
         int direction=(p.getMainArm()==Arm.RIGHT?1:-1)*(step==1?-1:1)*(follow?-1:1);
         int stroke=switch(k){

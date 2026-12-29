@@ -50,7 +50,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(grip!=null&&stack.getMaxDamage()==grip.durability&&stack.isIn(grip.tag),"grip and component "+g.key);
             kinds.add(grip);count++;
         }
-        ctx.assertTrue(count==55&&kinds.size()==10,"all groups");
+        ctx.assertTrue(count==57&&kinds.size()==10,"all groups");
         var star=Gear.item("shuriken").getDefaultStack();
         p.setStackInHand(hand,star);star.setDamage(99);
         var s=Wuxia.get(p);
@@ -115,6 +115,31 @@ public class Checks implements FabricGameTest {
         ctx.assertTrue(copy.active==3&&copy.count==1&&copy.visited==64&&copy.cooldown[0]==Wuxia.clock(p)+24000,"restore");
         j.visit(p,7);
         ctx.assertTrue(Journal.act(p,"claim",3)==1&&p.getInventory().count(Gear.item("gold_tael"))==1,"two distinct shrines");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void districtQuests(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Wayfarer"));
+        var d=Wuxia.get(p).data;var j=d.journal;d.choose(1);
+        for(int id=6;id<=9;id++){
+            var job=Journal.Job.byId(id);
+            ctx.assertTrue(Journal.act(p,"take",id)==1&&Journal.act(p,"claim",id)==0,"request "+id);
+            if(id==6){j.visit(p,1);ctx.assertTrue(j.count==0,"wrong village");j.visit(p,7);}
+            else if(id<9){
+                var target=Actors.ENEMIES.get(id==7?"scarlet_regent":"frost_warden").create(w);
+                Journal.killed(target,null);ctx.assertTrue(j.count==0,"unattributed death");
+                Journal.killed(target,p);
+            }else{
+                for(int i=0;i<7;i++){j.visit(p,i);j.visit(p,i);}
+                var saved=Profile.read(d.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager()).journal;
+                ctx.assertTrue(saved.count==7&&saved.visited==127,"distinct locations after save");
+                j.visit(p,7);
+            }
+            int old=p.getInventory().count(Gear.item(job.item));
+            ctx.assertTrue(j.snapshot(p,Wuxia.clock(p)).count()==job.target&&Journal.act(p,"claim",id)==1,"claim "+id);
+            ctx.assertTrue(p.getInventory().count(Gear.item(job.item))==old+job.amount&&Journal.act(p,"claim",id)==0&&Journal.act(p,"take",id)==0,"no duplicate reward "+id);
+        }
         Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
@@ -813,7 +838,7 @@ public class Checks implements FabricGameTest {
                 }
             }
         }
-        ctx.assertTrue(kits.size()==14&&weapons==55&&pills==24&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
+        ctx.assertTrue(kits.size()==14&&weapons==57&&pills==24&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
         var commands=w.getServer().getCommandManager();
         commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
@@ -1044,7 +1069,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==173,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==175,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

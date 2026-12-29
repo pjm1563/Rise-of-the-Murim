@@ -9,7 +9,7 @@ import static kr.wuxia.Wuxia.*;
 final class Dojo {
     static final boolean enabled=Boolean.getBoolean("murim.dojo");
     static final String[] items={"heaven_sword","crescent_saber","twin_swords","vajra_gauntlet","storm_spear",
-        "dagger","formation_talisman","shuriken","war_fan","chain_whip","solar_pill","rice_wine","dumpling","iron_wuxia_sword","diamond_sword","black_iron_greatsword"};
+        "dagger","formation_talisman","shuriken","war_fan","chain_whip","solar_pill","rice_wine","dumpling","iron_wuxia_sword","diamond_sword","black_iron_greatsword","bamboo_sword","sunset_saber"};
     private final DuelTest bouts=new DuelTest();
     boolean tick(Field f,int time,int y,ServerPlayerEntity p,LivingEntity dummy){
         if(time<0)return false;
@@ -29,7 +29,7 @@ final class Dojo {
         }
         if(t==82){
             var held=p.getMainHandStack();
-            boolean ok=index==14?held.isOf(net.minecraft.item.Items.DIAMOND_SWORD):index==15?held.getDamage()>0:index==13?d.moveEnd>0:index>=10?held.isEmpty():held.getDamage()>0;
+            boolean ok=index==14?held.isOf(net.minecraft.item.Items.DIAMOND_SWORD):index>=15?held.getDamage()>0:index==13?d.moveEnd>0:index>=10?held.isEmpty():held.getDamage()>0;
             System.out.println("DOJO_CHECK "+key+" "+held.getDamage()+" "+held.getMaxDamage()+" "+held.getCount()+" "+d.qi+" "+ok);
         }
         return false;

@@ -15,7 +15,11 @@ public final class Journal {
         FOCUS("내공 다지기","30초 운기조식",30,6,"clear_mind_pill",2),
         PATH("강호 순례","다른 기연 비석 2곳에서 수련",2,15,"gold_tael",1),
         DRILL("실전 연무","병기로 적대 몹 10회 적중",10,10,"wound_ointment",4),
-        SERPENT("흑수사 토벌","흑수사 처치에 직접 참여",1,30,"marrow_pill",1);
+        SERPENT("흑수사 토벌","흑수사 처치에 직접 참여",1,30,"marrow_pill",1),
+        FORTRESS("강호성 입문","강호성 비석에서 수련",1,12,"silver_tael",5),
+        REGENT("잔양의 끝","적양무군 토벌",1,35,"sunset_saber",1),
+        WARDEN("설원 검증","설령수호장 토벌",1,35,"bamboo_sword",1),
+        CIRCUIT("팔경 순례","서로 다른 기연 비석 8곳 수련",8,45,"gold_tael",3);
         public final String title,goal,item;
         public final int target,xp,amount;
         Job(String title,String goal,int target,int xp,String item,int amount){
@@ -102,8 +106,11 @@ public final class Journal {
         if(active==Job.FOCUS.id()&&++ticks==20){ticks=0;advance(p,Job.FOCUS);}
     }
     void visit(ServerPlayerEntity p,int i){
-        if(active!=Job.PATH.id()||(visited&(1<<i))!=0)return;
-        visited|=1<<i;advance(p,Job.PATH);
+        if(i<0||i>=8)return;
+        if(i==7)advance(p,Job.FORTRESS);
+        var job=Job.byId(active);
+        if((job!=Job.PATH&&job!=Job.CIRCUIT)||(visited&(1<<i))!=0)return;
+        visited|=1<<i;advance(p,job);
     }
     void practice(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec){
         if(!(target instanceof HostileEntity)&&!(target instanceof Actors.Friend f&&f.dummy()))return;
@@ -120,6 +127,8 @@ public final class Journal {
     }
     static void killed(Actors.Enemy mob,ServerPlayerEntity killer){
         if(mob.is("bandit_warrior")&&killer!=null)get(killer).data.journal.advance(killer,Job.HUNT);
+        if(mob.champion()&&killer!=null&&!killer.isSpectator())
+            get(killer).data.journal.advance(killer,mob.frost()?Job.WARDEN:Job.REGENT);
         if(!mob.is("black_water_serpent"))return;
         for(var p:mob.getWorld().getPlayers()){
             if(p instanceof ServerPlayerEntity user&&user.isAlive()&&!user.isSpectator()&&mob.squaredDistanceTo(user)<=48*48&&

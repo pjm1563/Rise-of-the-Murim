@@ -1,4 +1,24 @@
 {
+  "BambooRain": [
+    [
+      "sword_trail",
+      4.8,
+      0,
+      3
+    ],
+    [
+      "fan_wind_particle",
+      3.8,
+      3,
+      5
+    ],
+    [
+      "sword_thrust",
+      3.2,
+      5,
+      3
+    ]
+  ],
   "FrostCrown": [
     [
       "cultivation_qi_ring",
@@ -42,6 +62,26 @@
       "combat_qi_fragment",
       5.0,
       11,
+      3
+    ]
+  ],
+  "LotusDusk": [
+    [
+      "saber_heavy_slash",
+      4.4,
+      0,
+      3
+    ],
+    [
+      "saber_qi_wave",
+      5.2,
+      4,
+      3
+    ],
+    [
+      "combat_critical_spark",
+      3.1,
+      7,
       3
     ]
   ],

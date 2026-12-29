@@ -122,15 +122,15 @@ bobView:false
         assert host.count('JOURNEY ')==5
     elif dojo:
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
-        assert len(checks)==(16 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
+        assert len(checks)==(18 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
             assert host.count("aggro=true mask=31 hp=")==2
             for line in host.splitlines():
                 if "CHAMPION " in line:assert 0<float(line.split("actor=")[-1])<20,line
-            effects="SLASH_HEAVEN SLASH_CRESCENT SLASH_TWIN SLASH_GAUNTLET SLASH_STORM THROW_DAGGER TALISMAN_FLIGHT THROW_SHURIKEN SLASH_SILK SLASH_STAFF".split()
+            effects="SLASH_HEAVEN SLASH_CRESCENT SLASH_TWIN SLASH_GAUNTLET SLASH_STORM THROW_DAGGER TALISMAN_FLIGHT THROW_SHURIKEN SLASH_FAN SLASH_WHIP".split()
             for name in clients:
                 log=(root/(name+'.log')).read_text(errors='replace')
-                for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY')]:
+                for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY'),(816,'SLASH_BAMBOO'),(817,'SLASH_SUNSET')]:
                     assert f'DRAW_FX {n} {fx}' in log,(name,n,fx)
                 if name=='Witness':
                     for n in range(800,810):assert f'BODY_DRAW {n} ' in log,n

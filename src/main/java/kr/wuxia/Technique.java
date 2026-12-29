@@ -78,8 +78,10 @@ enum Technique {
     crescent_saber("단월승참",0,75,0,4.2,SLASH_CRESCENT,Effect.LAUNCH),
     flowing_sword("청운유영",0,117,0,5.2,SLASH_SILK,Effect.SNARE),
     twin_swords("비취쌍섬",2,12,1.55,17,SLASH_TWIN,Effect.PIERCE),
-    war_fan("청풍관일",3,18,1.52,16,SLASH_SILK,Effect.PIERCE),
-    chain_whip("구절쇄혼",0,75,0,4.5,SLASH_STAFF,Effect.SNARE),
+    war_fan("청풍관일",3,18,1.52,16,SLASH_FAN,Effect.PIERCE),
+    chain_whip("구절쇄혼",0,75,0,4.5,SLASH_WHIP,Effect.SNARE),
+    bamboo_sword("죽엽분광",3,11,1.58,18,SLASH_BAMBOO,Effect.SNARE),
+    sunset_saber("홍련낙일",0,82,0,4.25,SLASH_SUNSET,Effect.BURN),
     fog("오독연무",0,180,0,4.5,SKILL_FOG,Effect.FOG);
 
     enum Effect {STUN,SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}

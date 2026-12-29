@@ -57,7 +57,7 @@ class TrainingScreen extends Screen {
         health=hp;maxHealth=max;
         if(v==seen&&last==ledger)return;
         boolean changedLedger=last!=ledger;
-        if(changedLedger&&ledger.active()!=0)offer=ledger.active();
+        if(changedLedger&&ledger.active()!=0&&(last==null||last.active()!=ledger.active()))offer=ledger.active();
         last=ledger;
         int r=Profile.rank(v.xp()),base=Profile.threshold(r);
         progress=r==5?276:276*(v.xp()-base)/(Profile.threshold(r+1)-base);
@@ -173,7 +173,7 @@ class TrainingScreen extends Screen {
         line(d,"武",19,16,GOLD);
         line(d,client.player==null?"강 호 록":textRenderer.trimToWidth(client.player.getName().getString(),74),42,16,PAPER);
         sprite(d,x+124,y+11,96+16*Profile.rank(seen.xp()),48,16,16);
-        line(d,RANK[Profile.rank(seen.xp())]+" · "+Wuxia.SECTS[seen.sect()]+" · "+SCHOOL[seen.school()],145,16,PAPER);
+        line(d,textRenderer.trimToWidth(RANK[Profile.rank(seen.xp())]+" · "+Wuxia.SECTS[seen.sect()]+" · "+SCHOOL[seen.school()],127),145,16,PAPER);
         switch(page){
             case 0 -> trainingPage(d);
             case 1 -> artsPage(d);
@@ -189,10 +189,15 @@ class TrainingScreen extends Screen {
         }
     }
     void board(){
+        int group=(offer-1)/5;
+        int total=(Journal.JOBS.length+4)/5;
+        button(13,66,23,15,"◀",()->{offer=1+5*Math.floorMod(group-1,total);rebuild();});
+        button(85,66,23,15,"▶",()->{offer=1+5*((group+1)%total);rebuild();});
         for(var j:Journal.JOBS){
             int id=j.id();
+            if((id-1)/5!=group)continue;
             String mark=ledger.active()==id?"◆ ":(ledger.lock()&(1<<(id-1)))!=0?"· ":"";
-            var pick=button(13,68+(id-1)*21,95,19,mark+j.title,()->{offer=id;rebuild();});
+            var pick=button(13,83+(id-1)%5*18,95,17,mark+j.title,()->{offer=id;rebuild();});
             pick.selected=offer==id;
         }
         var job=Journal.Job.byId(offer);
@@ -207,8 +212,9 @@ class TrainingScreen extends Screen {
     void boardPage(DrawContext d){
         var j=Journal.Job.byId(offer);
         int done=ledger.active()==offer?ledger.count():0;
+        line(d,((offer-1)/5+1)+" / "+((Journal.JOBS.length+4)/5),47,69,MUTED);
         line(d,j.title,121,70,GOLD);right(d,done+" / "+j.target,70,JADE);
-        line(d,j==Journal.Job.FOCUS?WuxiaClient.rest.getBoundKeyLocalizedText().getString()+" · "+j.goal:j.goal,121,86,PAPER);
+        line(d,textRenderer.trimToWidth(j==Journal.Job.FOCUS?WuxiaClient.rest.getBoundKeyLocalizedText().getString()+" · "+j.goal:j.goal,171),121,86,PAPER);
         bar(d,x+121,y+100,170,done,j.target,0xff52b79f);
         var reward=Gear.item(j.item).getDefaultStack();
         d.drawItem(reward,x+121,y+111);
@@ -219,7 +225,7 @@ class TrainingScreen extends Screen {
         int value=ledger.mastery(),level=Journal.rank(value);
         var stack=Gear.item(ledger.weapon()).getDefaultStack();
         d.drawItem(stack,x+16,y+184);
-        line(d,stack.getName().getString()+" · "+Journal.RANK[level],38,188,GOLD);
+        line(d,textRenderer.trimToWidth(stack.getName().getString(),99)+" · "+Journal.RANK[level],38,188,GOLD);
         right(d,value+" / "+Journal.next(value)+"   피해 +"+level*2+"%",188,JADE);
         bar(d,x+17,y+203,274,value,Journal.next(value),0xffc79c55);
     }
@@ -251,9 +257,10 @@ class TrainingScreen extends Screen {
         d.fill(x+164,y+65,x+165,y+189,BRASS);
         var a=Arts.get(selection);
         d.drawItem(Gear.item(a.item()).getDefaultStack(),x+171,y+65);
-        line(d,a.name()+(learned(selection)?" "+Manual.NAMES[WuxiaClient.grades[selection]]:""),193,70,GOLD);
+        line(d,textRenderer.trimToWidth(a.name()+(learned(selection)?" "+Manual.NAMES[WuxiaClient.grades[selection]]:""),103),193,70,GOLD);
         int row=85;
         for(var part:textRenderer.wrapLines(Text.literal(a.effect()),126)){
+            if(row>=106)break;
             d.drawText(textRenderer,part,x+171,y+row,0xff251c14,false);row+=10;
         }
         String cost=Arts.passive(selection)?"심법 · 상시 적용":(a.school()==5?"영력 ":"내공 ")+a.cost()+" · "+a.cooldown()/20f+"초";

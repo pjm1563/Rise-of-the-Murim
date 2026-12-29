@@ -64,6 +64,8 @@ final class InkSheets {
         int beat=Math.abs(e.stroke());
         String score=switch(fx){
             case SLASH_HEAVEN,SLASH_AZURE,SLASH_TWIN->beat==3?"JadeMoon":null;
+            case SLASH_BAMBOO->"BambooRain";
+            case SLASH_SUNSET->"LotusDusk";
             case SKILL_GLACIER,SKILL_NORTH->"FrostCrown";
             case SKILL_VOLCANIC,SKILL_DEMON->"ScarletSun";
             default->null;
@@ -89,8 +91,9 @@ final class InkSheets {
         }
         if(quality>=2&&score==null){
             String accent=switch(fx){
-                case SLASH_SILK->"fan_wind_impact";
-                case SLASH_STAFF->beat==3?"whip_tip_crack":beat==1?"whip_trail":"whip_impact";
+                case SLASH_FAN->"fan_wind_impact";
+                case SLASH_SILK->"sword_trail";
+                case SLASH_WHIP->beat==3?"whip_tip_crack":beat==1?"whip_trail":"whip_impact";
                 case SLASH_TWIN->beat==2?"dual_sword_impact":"dual_sword_trail";
                 case SLASH_GAUNTLET,SLASH_KNUCKLE->"gauntlet_qi_charge";
                 case SLASH_STORM,SLASH_SPEAR->"spear_trail";

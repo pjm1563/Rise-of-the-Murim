@@ -137,8 +137,9 @@ public final class WuxiaClient implements ClientModInitializer {
             },.45f);
             addFeature(new net.minecraft.client.render.entity.feature.HeldItemFeatureRenderer<>(this,c.getHeldItemRenderer()));
             skin=Wuxia.id("textures/entity/"+key+".png");
+            if(Actors.FRIENDS.containsKey(key)&&!key.equals("training_dummy"))this.model=new EnvoyModel<T>();
         }
-        @Override public Identifier getTexture(T entity){return entity.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))?Wuxia.id("textures/entity/ice_disciple.png"):skin;}
+        @Override public Identifier getTexture(T entity){return entity instanceof Actors.Friend f&&f.district()>=0?EnvoyModel.skin(f,skin):entity.getMainHandStack().isOf(Gear.item("glacier_dragon_sword"))?Wuxia.id("textures/entity/ice_disciple.png"):skin;}
     }
     static final class Choose extends Screen {
         Choose(){super(Text.literal("첫 무공을 선택하세요"));}

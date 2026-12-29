@@ -71,6 +71,8 @@ public final class Gear extends Item {
             case "xuanming_sword" -> new Spec(1,8.5,1.65,.15,1.8,.06,0,0,12,50,7,false,true);
             case "overlord_saber","dragon_slayer_saber" -> new Spec(2,8,1.25,.10,1.75,0,4,0,15,80,10,false,false);
             case "vajra_gauntlet","vajra_knuckle" -> new Spec(3,5.5,1.85,.14,1.6,0,6,2,0,0,3,false,false);
+            case "bamboo_sword" -> new Spec(1,8,1.87,.18,1.86,.07,0,0,13,38,10,false,false);
+            case "sunset_saber" -> new Spec(2,10,1.21,.12,1.92,0,2,1,18,68,13,false,false);
             case "heaven_sword" -> new Spec(1,10,1.7,.20,2,.08,0,0,14,40,10,false,false);
             default -> switch(kind){
                 case "sword" -> new Spec(1,5,1.6,.08,1.6,0,0,0,12,36,6,false,false);
