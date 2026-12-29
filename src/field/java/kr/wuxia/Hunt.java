@@ -50,7 +50,7 @@ final class Hunt {
         }
         snake=Actors.ENEMIES.get("black_water_serpent").create(w);
         snake.refreshPositionAndAngles(.5,y,8.5,180,0);
-        check(w.spawnEntity(snake)&&!snake.isAiDisabled()&&snake.getHealth()==260,"spawn");
+        check(!snake.isAiDisabled()&&snake.getHealth()==260,"spawn");
         System.out.println("HUNT_START_TICK 190");
         System.out.println("HUNT_START "+snake.getId()+" HP "+snake.getHealth());
     }
@@ -62,7 +62,7 @@ final class Hunt {
         }
         for(var e:w.getEntitiesByClass(MurimEffectEntity.class,snake.getBoundingBox().expand(16),e->true)){
             if(!seen.add(e.getId()))continue;
-            if(e.kind()==MurimEffectType.TRAIL_VENOM)lunges++;
+            if(e.kind()==MurimEffectType.TRAIL_VENOM&&e.scale()>2)lunges++;
             else if(e.kind()==MurimEffectType.SKILL_FOG){fog++;if(phase)lateFog++;}
             else continue;
             System.out.println("HUNT_MOVE "+t+" "+e.kind()+" HP "+snake.getHealth());
@@ -91,7 +91,8 @@ final class Hunt {
         if(t==65)f.slate(701,"run");
         if(t>65&&t<190){run|=a.isSprinting();jump|=a.getY()>y+.45;}
         if(t==190){fight(w,y);f.slate(702,""+snake.getId());}
-        if(t<190)return false;
+        if(t==220)check(w.spawnEntity(snake),"spawn");
+        if(t<220)return false;
         check(t<1170,"timeout");
         if(dead<0){
             observe(w,t);
