@@ -16,6 +16,7 @@ import java.io.*;
 import java.util.concurrent.*;
 
 public final class Film implements ClientModInitializer {
+    private static final boolean dedicated=Boolean.getBoolean("murim.remote");
     private static final boolean regions=Boolean.getBoolean("murim.regions");
     private static final boolean alchemy=Boolean.getBoolean("murim.alchemy");
     private static final boolean tour=Boolean.getBoolean("murim.tour");
@@ -60,6 +61,12 @@ public final class Film implements ClientModInitializer {
     private static final java.util.Set<String> rendered=new java.util.HashSet<>();
     public static void report(String text){
         if(index>=49&&text.contains("|"))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
+    }
+    public static void body(net.minecraft.client.network.AbstractClientPlayerEntity p){
+        if(!dedicated||!camera||index<800||index>815||!p.getGameProfile().getName().equals("Swordsman"))return;
+        var layer=BattleLayer.get(p);
+        if(layer!=null&&layer.isActive()&&rendered.add(index+" body"))
+            System.out.println("BODY_DRAW "+index+" "+p.getMainHandStack().getItem());
     }
     public static void effect(String type){
         if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
@@ -119,7 +126,7 @@ public final class Film implements ClientModInitializer {
         c.options.sprintKey.setPressed(!camera&&index==701&&tick>10&&tick<43);
         c.options.jumpKey.setPressed(!camera&&index==701&&tick>=21&&tick<25);
         c.options.sneakKey.setPressed(!camera&&index==701&&tick>89&&tick<114);
-        c.options.hudHidden=camera&&index==701;
+        c.options.hudHidden=camera&&index==701&&tick<116;
         if(index==701){
             if(camera){
                 for(var user:c.world.getPlayers())if(user!=p&&user.getGameProfile().getName().equals("Swordsman")){
@@ -196,14 +203,36 @@ public final class Film implements ClientModInitializer {
             if(!ready){
                 String screen=c.currentScreen==null?"play":c.currentScreen.getClass().getSimpleName();
                 if(!previous.equals(screen)){System.out.println("SCREEN "+screen);previous=screen;}
-                if(!camera)host(c);
+                if(!camera&&!dedicated)host(c);
             }
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
-                if(!camera&&!tour)listen(c);
+                if(!camera&&!tour&&!dedicated)listen(c);
+                if(dedicated){
+                    if(c.getServer()!=null)throw new IllegalStateException("integrated client");
+                    var loader=net.fabricmc.loader.api.FabricLoader.getInstance();
+                    for(String id:java.util.List.of("sodium","iris"))
+                        System.out.println("CLIENT_RENDERER "+id+" "+loader.getModContainer(id).orElseThrow().getMetadata().getVersion().getFriendlyString());
+                }
                 c.options.hudHidden=!hunt&&(camera||tour);
                 ready=true;ClientPlayNetworking.send(new Field.Ready());
                 System.out.println("FILM_READY "+c.player.getGameProfile().getName());
+            }
+            if(index>=800){
+                ++tick;
+                if(camera)return;
+                if(index==814){
+                    if(tick==34)c.player.swingHand(Hand.MAIN_HAND);
+                }else if(index>=810&&index<=812){
+                    c.options.useKey.setPressed(tick>=19&&tick<58);
+                    if(tick==19)c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                }else if(index==813){
+                    if(tick==20)WuxiaClient.send(209);
+                }else{
+                    if(tick==16||tick==34||tick==52)WuxiaClient.send(205);
+                    if(tick==66&&(index==806||index==807||index==808))c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
+                }
+                return;
             }
             if(hunt){if(index>=700)huntTick(c);return;}
             if(index>=500&&index<=512){

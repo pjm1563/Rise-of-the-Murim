@@ -116,7 +116,7 @@ public final class Actors {
             }
             return ok;
         }
-        private int next,retreat;
+        private int next,retreat,venomEnd;
         private boolean phase;
         private final SoundHelper sounds=new SoundHelper();
         public Enemy(EntityType<? extends Enemy> type,World w){
@@ -156,6 +156,11 @@ public final class Actors {
                 next=Math.min(next,age+15);
                 MurimEffectManager.spawn(SKILL_MIASMA,w,getPos(),getYaw(),0,4.8);
             }
+            if(age<venomEnd&&(venomEnd-age)%3==0){
+                var v=getVelocity();
+                MurimEffectManager.spawn(TRAIL_VENOM,w,getPos().add(0,1.12,0),
+                    (float)Math.toDegrees(Math.atan2(-v.x,v.z)),0,1.28,net.minecraft.item.ItemStack.EMPTY,-1,10);
+            }
             LivingEntity t=getTarget();
             if(t==null||!t.isAlive()||age<next||((age+getId())%5)!=0)return;
             next=age+10;
@@ -164,9 +169,11 @@ public final class Actors {
             Vec3d toward=t.getPos().subtract(getPos()).normalize();
             if(is("black_water_serpent")){
                 if(dist>16){
-                    next=age+(phase?29:45);
+                    next=age+(phase?29:45);venomEnd=age+13;
                     addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
-                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos(),getYaw(),getPitch(),2.2);
+                    MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos().add(toward.multiply(.85)),
+                        (float)Math.toDegrees(Math.atan2(-toward.x,toward.z)),
+                        (float)Math.toDegrees(Math.atan2(-toward.y,toward.horizontalLength())),2.2,net.minecraft.item.ItemStack.EMPTY,-1,16);
                 }else{
                     next=age+(phase?48:72);
                     MurimEffectManager.spawn(SKILL_FOG,w,getPos(),getYaw(),0,10);

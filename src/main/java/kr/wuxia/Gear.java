@@ -43,6 +43,8 @@ public final class Gear extends Item {
     }
     static Spec weapon(String k,String kind){
         return switch(k){
+            case "war_fan" -> new Spec(1,5,1.82,.15,1.6,.05,0,0,9,26,6,false,false);
+            case "chain_whip" -> new Spec(3,6,1.35,.1,1.65,0,0,0,0,0,4,false,false);
             case "black_iron_greatsword" -> new Spec(1,11,.88,.08,1.85,0,6,2,20,78,15,false,false);
             case "sundering_sword" -> new Spec(1,10,1.05,.11,1.8,0,4,1,18,63,12,false,false);
             case "glacier_dragon_sword" -> new Spec(1,8,1.72,.16,1.75,.04,0,0,14,46,9,false,true);
@@ -93,7 +95,8 @@ public final class Gear extends Item {
             mod(b,GENERIC_MAX_HEALTH,"weapon_hp",w.hp,slot,false);
             mod(b,GENERIC_ARMOR,"guard",w.armor,slot,false);
         }else if(k.equals("jade_talisman"))mod(b,GENERIC_MAX_HEALTH,"jade",4,AttributeModifierSlot.OFFHAND,false);
-        return new Settings().maxCount(w!=null||k.endsWith("_talisman")||k.equals("sect_compass")?1:64).attributeModifiers(b.build());
+        if(w!=null)return new Settings().maxDamage(Grip.classify(k,w.type()).durability).attributeModifiers(b.build());
+        return new Settings().maxCount(k.endsWith("_talisman")||k.equals("sect_compass")?1:64).attributeModifiers(b.build());
     }
     Gear(String k,String kind,Spec spec){
         super(kind.equals("manual")?settings(spec,k).component(Manual.DATA,new Manual(Manual.number(k),0)):settings(spec,k));key=k;this.kind=kind;this.spec=spec;
@@ -142,7 +145,15 @@ public final class Gear extends Item {
     public static boolean guarding(LivingEntity e){
         return e.isUsingItem() && e.getActiveHand()==Hand.MAIN_HAND && style(e.getActiveItem())!=0;
     }
-    @Override public int getMaxUseTime(ItemStack stack,LivingEntity user){return spec!=null?72000:0;}
+    @Override public int getMaxUseTime(ItemStack stack,LivingEntity user){return spec!=null?72000:switch(Grip.meal(stack)){case "drink"->32;case "food"->28;case "pill"->21;default->0;};
+    }
+    @Override public UseAction getUseAction(ItemStack stack){
+        return switch(Grip.meal(stack)){case "drink"->UseAction.DRINK;case "pill","food"->UseAction.EAT;default->UseAction.NONE;};
+    }
+    @Override public ItemStack finishUsing(ItemStack stack,World w,LivingEntity user){
+        if(user instanceof ServerPlayerEntity p&&!Grip.meal(stack).isEmpty())consume(p,stack);
+        return stack;
+    }
     static final class Garment extends ArmorItem {
         private final String key;
         Garment(String k,Type t,Settings settings){super(ArmorMaterials.LEATHER,t,settings);key=k;}
@@ -207,12 +218,14 @@ public final class Gear extends Item {
         var raw=Elixir.input(stack);
         if(raw!=null)lines.add(Text.literal("§6화로 · 용광로  "+raw.ticks+"틱 ("+(raw.ticks/20)+"초)"));
         if(form(stack)==Wire.Motion.HEAVY)lines.add(Text.literal("§6보조 손을 비우면 양손으로 잡습니다."));
+        Grip.tooltip(stack,lines);
         if(!kind.equals("material")||key.equals("black_water_fang"))lines.add(Text.translatable("tip.wuxia_rpg."+key));
         if(spec!=null)lines.add(Text.literal("§b"+technique.title+" · "+(technique.shots==0?"범위":technique.shots+"갈래")+
             " "+technique.range+"칸"+(spec.type==3?" · 내공 12 · 3초":"")));
         if(technique!=null&&technique.effect==Technique.Effect.SEAL)
             lines.add(Text.literal("§aY 또는 허공 우클릭 · 투척   §6대상·블록 우클릭 · 부착"));
-        if(spec!=null)lines.add(Text.literal("§7잠행 + 우클릭 유지 · 전방 방어 (내공 6)"));
+        if(spec!=null&&Grip.of(stack)!=Grip.STAR&&Grip.of(stack)!=Grip.TALISMAN)
+            lines.add(Text.literal("§7"+(Grip.of(stack)==Grip.FAN||Grip.of(stack)==Grip.DAGGER?"잠행 + ":"")+"우클릭 유지 · 전방 방어 (처음 5틱 패링)"));
     }
     @Override public boolean hasGlint(ItemStack stack){
         return key.equals("black_water_fang")||key.equals("poison_skill_slab")||key.equals("tang_medal")||super.hasGlint(stack);
@@ -220,7 +233,18 @@ public final class Gear extends Item {
     @Override public TypedActionResult<ItemStack> use(World w,PlayerEntity user,Hand hand){
         var stack=user.getStackInHand(hand);
         if(hand!=Hand.MAIN_HAND||kind.equals("material")||kind.equals("charm"))return TypedActionResult.pass(stack);
-        if(spec!=null && (user.isSneaking() || spec.type==3)){
+        var grip=Grip.of(stack);
+        if(grip==Grip.STAR&&Grip.empty(stack)){
+            if(user instanceof ServerPlayerEntity p){
+                if(user.isSneaking()&&(p.isCreative()||p.getInventory().main.stream().anyMatch(it->it.isOf(Items.IRON_INGOT)))){
+                    if(!p.isCreative())p.getInventory().main.stream().filter(it->it.isOf(Items.IRON_INGOT)).findFirst().orElseThrow().decrement(1);
+                    stack.setDamage(0);msg(p,"§b암기 재장전 완료");
+                }else msg(p,"§e잔탄 없음 · 철괴를 들고 웅크려 우클릭");
+            }
+            return TypedActionResult.consume(stack);
+        }
+        if(!Grip.meal(stack).isEmpty()||grip!=null&&grip!=Grip.STAR&&grip!=Grip.TALISMAN&&
+                (user.isSneaking()||grip!=Grip.FAN&&grip!=Grip.DAGGER)){
             user.setCurrentHand(hand);
             return TypedActionResult.consume(stack);
         }
@@ -319,11 +343,14 @@ public final class Gear extends Item {
             case "dragon_blood_pill"->{if(d.herbs>=2)return;d.herbs++;restore(p,d);}
             case "antidote_pill"->{p.removeStatusEffect(StatusEffects.POISON);p.removeStatusEffect(StatusEffects.WITHER);}
             case "soul_return_pill"->{p.setHealth(p.getMaxHealth());d.energy(d.cap());}
+            case "dumpling"->{p.getHungerManager().add(6,.55f);p.heal(4);}
+            case "jerky"->{p.getHungerManager().add(4,.7f);d.energy(d.qi+12);}
+            case "rice_wine"->{p.removeStatusEffect(StatusEffects.POISON);d.energy(d.qi+24);}
             case "enlightenment_tea"->d.teaEnd=now+6000;
             default->{return;}
         }
         d.markDirty();s.dirty=true;
-        Wire.cue(p,kind.equals("manual")||key.equals("encounter_scroll")?Wire.Motion.READ:Wire.Motion.DRINK,Item.getRawId(this));
+        if(!p.isUsingItem())Wire.cue(p,kind.equals("manual")||key.equals("encounter_scroll")?Wire.Motion.READ:Wire.Motion.DRINK,Item.getRawId(this));
         if(!key.equals("encounter_scroll"))stack.decrementUnlessCreative(1,p);
         MurimEffectType fx=switch(key){
             case "dragon_blood_pill"->ELIXIR_BLOOD;
@@ -331,7 +358,8 @@ public final class Gear extends Item {
             case "immortal_elixir","immortal_pill"->ELIXIR_BREAKTHROUGH;
             default->kind.equals("manual")||key.equals("encounter_scroll")?SKILL_MANUAL:ELIXIR_RECOVERY;
         };
-        MurimEffectManager.spawn(fx,p.getWorld(),fx==ELIXIR_BLOOD?p.getPos().add(0,1,0):p.getPos(),p.getYaw(),0,1.9);
+        if(kind.equals("pill"))FocusPoint.aura(p,fx);
+        else MurimEffectManager.spawn(fx,p.getWorld(),p.getPos(),p.getYaw(),0,1.9);
         s.sound.play(p,p.getPos(),ModSounds.JADE,1.2f);
     }
     static void restore(ServerPlayerEntity p,Profile d){
@@ -348,7 +376,7 @@ public final class Gear extends Item {
     }
     @Override public boolean postHit(ItemStack stack,LivingEntity target,LivingEntity attacker){
         if(attacker instanceof ServerPlayerEntity p && spec!=null){
-            if(spec.type()<=2)MurimEffectManager.spawn(technique.fx,p.getWorld(),p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.5)),p.getYaw(),p.getPitch(),1.35);
+            FocusPoint.swing(p,this,false);
             var s=get(p);
             if(form(stack)==Wire.Motion.HEAVY){
                 if(clock(p)-s.lastHeavy>42)s.heavyBeat=0;
@@ -363,6 +391,7 @@ public final class Gear extends Item {
             }
             Practice.report(p,"@"+key,spec.type<=2?technique.fx:s.critical?SLASH_CRITICAL:SLASH_SPARK,target,target instanceof Actors.Friend?s.melee:s.before-Practice.health(target),false);
             Combat.success(p,target,s.melee,s.critical,spec);
+            Grip.spend(p,1,false);
         }
         return true;
     }

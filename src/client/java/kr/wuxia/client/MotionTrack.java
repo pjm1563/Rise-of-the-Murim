@@ -10,6 +10,19 @@ public final class MotionTrack {
     public interface Owner { MotionTrack wuxia$track(); }
     public static final int GUARD=11;
     private int start,kind,chain,lastSwing=-100;
+    private int attack=-100,beat;
+    void comboCue(int action,int age){attack=age;beat=(action-60)%3;}
+    public int extension(int age){
+        int elapsed=age-attack;
+        return elapsed<2||elapsed>9?0:elapsed<4||elapsed>6?1:2;
+    }
+    public float punch(AbstractClientPlayerEntity p,float delta,int arm){
+        float t=p.age-attack+delta;
+        if(t>12)return p.getHandSwingProgress(delta)*(arm==0?1:0);
+        int first=beat==1?1:0;
+        if(arm!=first&&kr.wuxia.Grip.of(p.getMainHandStack())==kr.wuxia.Grip.FIST)return 0;
+        return Math.max(0,1-Math.abs(t-(arm==first?4:6))*.25f);
+    }
     private float previousSwing;
     private Item previousItem;
     private boolean grounded,started;
@@ -59,6 +72,7 @@ public final class MotionTrack {
         }
     }
     void tick(AbstractClientPlayerEntity p){
+        BattleLayer.sync(p);
         travel(p);
         var held=p.getMainHandStack();
         float swing=p.getHandSwingProgress(1);
@@ -87,6 +101,11 @@ public final class MotionTrack {
     public int sample(AbstractClientPlayerEntity player,float delta,float swing){
         int weapon=Gear.form(player.getMainHandStack());
         boolean block=Gear.guarding(player);
+        float actionTime=player.age-attack+delta;
+        if(actionTime>=0&&actionTime<11&&weapon!=0&&!block){
+            combo(weapon,beat,actionTime/11f,Gear.tempo(player.getMainHandStack()));
+            return weapon;
+        }
         float age=(player.age-start)+delta;
         int len=duration(kind);
         if(age>=0 && age<len && ((kind>STAFF&&kind<SPEAR)||(kind>=SNOW&&kind<SIGIL)||kind==weapon||(weapon==HEAVY&&(kind==BACKSWING||kind==DOWNCUT))||(kind==PRESS&&weapon==SIGIL)) && (!block||kind==PARRY)){
@@ -126,11 +145,17 @@ public final class MotionTrack {
             }
         }else if(beat==2){
             switch(form){
-                case SWORD,SPEAR -> {yaw=.18f*weight;roll=.1f*weight;reach=.96f*hit;pitch=-1.26f*weight;lean=.36f*hit;}
+                case SWORD -> {pitch=-2.35f*weight+2.0f*hit;roll=.17f*weight-.27f*hit;yaw=.35f*weight-.58f*hit;reach=.62f*hit;lean=.43f*hit;}
+                case SPEAR -> {yaw=.18f*weight;roll=.1f*weight;reach=.96f*hit;pitch=-1.26f*weight;lean=.36f*hit;}
                 case SABER,GLAIVE,STAFF -> {pitch=-2.46f*weight+1.7f*hit;roll=.25f*weight;twist*=.46f;lean=.43f*hit;off=1.52f*weight;}
                 case FIST -> {pitch=.32f*weight-1.98f*hit;reach=.61f*hit;lean=.4f*weight-.52f*hit;}
                 case DART,STAR -> {roll+=1.13f*weight-1.85f*hit;reach=.79f*hit;twist*=1.5f;}
             }
+        }
+        if(beat==0&&form==SWORD){
+            pitch=-.32f*weight-1.42f*hit;
+            yaw=.81f*weight-1.89f*hit;
+            roll=.82f*weight-1.75f*hit;
         }
         step+=(beat==1?-.27f:.34f)*hit;
     }

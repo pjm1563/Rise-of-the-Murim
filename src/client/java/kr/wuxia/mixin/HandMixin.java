@@ -7,6 +7,7 @@ import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.*;
+import net.minecraft.util.math.RotationAxis;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -14,6 +15,41 @@ import static kr.wuxia.Wire.Motion.*;
 
 @Mixin(HeldItemRenderer.class)
 abstract class HandMixin {
+    @Inject(method="renderFirstPersonItem",at=@At("HEAD"),cancellable=true)
+    private void wuxia$pair(AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,float swing,ItemStack stack,
+                            float equip,MatrixStack m,VertexConsumerProvider out,int light,CallbackInfo ci){
+        if(hand!=Hand.MAIN_HAND||!stack.isOf(p.getMainHandStack().getItem()))return;
+        var grip=kr.wuxia.Grip.of(stack);
+        boolean paired=grip!=null&&grip.paired();
+        var meal=p.isUsingItem()&&p.getActiveHand()==hand?kr.wuxia.Grip.meal(stack):"";
+        if(!paired&&meal.isEmpty())return;
+        ci.cancel();
+        var track=((MotionTrack.Owner)p).wuxia$track();
+        int count=paired&&p.getOffHandStack().isEmpty()?2:1;
+        for(int i=0;i<count;i++){
+            int sign=(p.getMainArm()==Arm.RIGHT?1:-1)*(i==0?1:-1);
+            m.push();
+            if(paired){
+                boolean fist=grip==kr.wuxia.Grip.FIST;
+                float strike=track.punch(p,delta,i);
+                float guard=kr.wuxia.Gear.guarding(p)?1:0;
+                m.translate(sign*(.46+(fist?0:.15)-strike*.25-guard*.13)+track.sway,(fist?-.31:-.36)+track.bob+.11*strike+.15*guard-equip*.47,-.72-strike*.36);
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sign*(fist?12:21)*strike));
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-strike*(fist?11:55)));
+            }else{
+                float t=Math.min(1,(p.getItemUseTime()+delta)/stack.getMaxUseTime(p));
+                float lift=Math.min(1,Math.min(t*3.7f,(1-t)*6));
+                lift=lift*lift*(3-2*lift);
+                boolean drink=meal.equals("drink");
+                float chew=meal.equals("food")?.032f*lift*(float)Math.cos(6*Math.PI*t):0;
+                m.translate(sign*(.48-.42*lift),-.41+.19*lift+chew,-.78+.24*lift);
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(lift*(drink?84:meal.equals("pill")?34:18)));
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-sign*lift*16));
+            }
+            ((HeldItemRenderer)(Object)this).renderItem(p,stack,sign==1?net.minecraft.client.render.model.json.ModelTransformationMode.FIRST_PERSON_RIGHT_HAND:net.minecraft.client.render.model.json.ModelTransformationMode.FIRST_PERSON_LEFT_HAND,sign<0,m,out,light);
+            m.pop();
+        }
+    }
     @Inject(method="renderFirstPersonItem",at=@At("HEAD"),cancellable=true)
     private void wuxia$heavy(AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,float swing,ItemStack stack,
                              float equip,MatrixStack m,VertexConsumerProvider out,int light,CallbackInfo ci){
@@ -50,17 +86,35 @@ abstract class HandMixin {
         m.pop();
         ci.cancel();
     }
-    @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true,ordinal=3)
-    private float wuxia$steady(float equip,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
-                               float swing,ItemStack stack,float original,MatrixStack matrices,VertexConsumerProvider vertices,int light){
-        if(hand!=Hand.MAIN_HAND||stack.getItem()!=p.getMainHandStack().getItem()||kr.wuxia.Gear.form(stack)==0)return equip;
-        return equip*.15f;
-    }
-    @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true)
-    private ItemStack wuxia$prop(ItemStack stack,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
-                                  float swing,ItemStack original,float equip,MatrixStack matrices,VertexConsumerProvider vertices,int light){
-        if(hand!=Hand.MAIN_HAND || p.isUsingItem())return stack;
-        return ((MotionTrack.Owner)p).wuxia$track().display(p.age,stack);
+    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="renderFirstPersonItem")
+    private void wuxia$held(AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,float swing,ItemStack stack,
+                             float equip,MatrixStack matrices,VertexConsumerProvider vertices,int light,
+                             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> next){
+        if(hand==Hand.MAIN_HAND){
+            if(stack.isOf(p.getMainHandStack().getItem())&&kr.wuxia.Gear.form(stack)!=0)equip*=.15f;
+            if(!p.isUsingItem())stack=((MotionTrack.Owner)p).wuxia$track().display(p.age,stack);
+        }
+        var grip=kr.wuxia.Grip.of(stack);
+        boolean pair=grip==kr.wuxia.Grip.DUAL;
+        boolean blade=pair||grip==kr.wuxia.Grip.SWORD||grip==kr.wuxia.Grip.SABER
+            ||stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS);
+        if(!blade){
+            next.call(p,delta,pitch,hand,swing,stack,equip,matrices,vertices,light);
+            return;
+        }
+        int side=(p.getMainArm()==Arm.RIGHT?1:-1)*(hand==Hand.MAIN_HAND?1:-1);
+        boolean heavy=kr.wuxia.Gear.form(stack)==HEAVY;
+        float scale=pair?.81f:heavy?.84f:.77f;
+        var window=net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        float aspect=(float)window.getFramebufferWidth()/Math.max(1,window.getFramebufferHeight());
+        float edge=Math.clamp((aspect-1.33f)*.2f,-.15f,.09f);
+        matrices.push();
+        try{
+            matrices.translate(pair?0:side*(heavy?.065f:.56f*(1-scale)+edge),
+                heavy?-.105f:pair?-.125f:-.52f*(1-scale)-.080f,-.72f*(1-scale));
+            matrices.scale(scale,scale,scale);
+            next.call(p,delta,pitch,hand,swing,stack,equip,matrices,vertices,light);
+        }finally{matrices.pop();}
     }
     @Inject(method="renderFirstPersonItem",at=@At(value="INVOKE",ordinal=1,
         target="Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))

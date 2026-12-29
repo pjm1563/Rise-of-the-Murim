@@ -32,6 +32,14 @@ final class Bolt implements Predicate<Entity> {
     private final ServerPlayerEntity caster;
     private double remaining;
     private boolean dead;
+    private StarProjectile star;
+    Vec3d position(){return pos;}
+    Vec3d speed(){return velocity;}
+    void launch(){
+        if(technique==Technique.shuriken||technique==Technique.fan)star=StarProjectile.fire(caster,this);
+    }
+    boolean update(ServerPlayerEntity p,Wuxia.Session s){return star==null?tick(p,s):!dead&&!star.isRemoved();}
+
     Bolt(ServerPlayerEntity p,Gear.Spec spec){
         this(p,spec,0,null,spec.power(),new Volley());
     }
@@ -39,7 +47,7 @@ final class Bolt implements Predicate<Entity> {
         this.volley=volley;caster=p;
         this.spec=spec;this.technique=technique;this.power=power;
         remaining=technique==null?48:technique.range;
-        pos=last=p.getEyePos();
+        pos=last=FocusPoint.hand(p,false);
         velocity=p.getRotationVec(1).rotateY(yawOffset).multiply(technique!=null?technique.speed:spec.type()==4?1.35:.85);
         maxHits=technique==Technique.dagger?2:technique!=null&&(technique.effect==Technique.Effect.PIERCE||technique.effect==Technique.Effect.ICE)?3:
             spec.type()==4||spec==Combat.PALM?1:Math.min(3,1+Wuxia.get(p).data.rank()/2);
@@ -92,7 +100,7 @@ final class Bolt implements Predicate<Entity> {
             return discard();
         }
         pos=end;
-        if(last.squaredDistanceTo(pos)>=1){
+        if(star==null&&last.squaredDistanceTo(pos)>=1){
             MurimEffectType type=seal?TALISMAN_FLIGHT:technique!=null?technique.fx:spec==Arts.NEEDLE?SKILL_RAIN:spec==Combat.PALM?SKILL_PALM:spec.cold()?SLASH_FROST:SLASH_NORMAL;
             if(seal||type==SKILL_BARRAGE||type==THROW_SHADOW||type==THROW_VIPER||type==THROW_SOUL||type==THROW_DAGGER||type==THROW_SHURIKEN){
                 String prop=seal?technique.name():type==SKILL_BARRAGE||type==THROW_SOUL?"poison_needle":

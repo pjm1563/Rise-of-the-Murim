@@ -1,0 +1,54 @@
+[52452079768 / Swordsman]
+DOJO_CHECK heaven_sword 3 250 1 60 true
+DOJO_CHECK crescent_saber 3 300 1 60 true
+DOJO_CHECK twin_swords 3 175 1 60 true
+DOJO_CHECK vajra_gauntlet 3 350 1 60 true
+DOJO_CHECK storm_spear 3 285 1 60 true
+DOJO_CHECK dagger 3 150 1 61 true
+DOJO_CHECK formation_talisman 1 75 1 64 true
+DOJO_CHECK shuriken 1 100 1 60 true
+DOJO_CHECK war_fan 4 125 1 55 true
+DOJO_CHECK chain_whip 3 275 1 64 true
+DOJO_CHECK solar_pill 0 0 0 19 true
+DOJO_CHECK rice_wine 0 0 0 43 true
+DOJO_CHECK dumpling 0 0 0 19 true
+DOJO_CHECK iron_wuxia_sword 0 250 1 52 true
+
+[52452269770 / Swordsman]
+HUNT_CLICK 의뢰 수락
+HUNT_START_TICK 190
+HUNT_START 320 HP 260.0
+HUNT_MOVE 225 TRAIL_VENOM HP 260.0
+DRAW_FX 702 TRAIL_VENOM
+HUNT_HP 240 260.0 20.0 20.0
+HUNT_MOVE 270 SKILL_FOG HP 260.0
+DRAW_FX 702 SKILL_FOG
+HUNT_HP 280 239.056 19.433334 20.0
+HUNT_HP 320 218.112 17.690672 20.0
+HUNT_MOVE 345 SKILL_FOG HP 186.696
+HUNT_HP 360 165.752 16.734673 20.0
+HUNT_PHASE 392 HP 123.864
+HUNT_HP 400 123.864 13.158671 19.2
+HUNT_MOVE 410 SKILL_FOG HP 113.392
+HUNT_HP 440 92.448 11.87067 19.778666
+HUNT_MOVE 460 SKILL_FOG HP 81.976
+HUNT_HP 480 61.031998 8.790669 18.774668
+HUNT_MOVE 510 SKILL_FOG HP 40.087997
+HUNT_HP 520 29.615997 7.5026684 17.58267
+HUNT_KILL 559 sprint true jump true lunges 1 fog 5 late 3 poison true phase true bite true damage true
+HUNT_CREDIT Swordsman mastery 11 count 1
+HUNT_CREDIT Witness mastery 10 count 1
+HUNT_DROP black_water_fang ground 1 held 0
+HUNT_DROP poison_skill_slab ground 1 held 0
+HUNT_DROP tang_medal ground 1 held 0
+HUNT_DROP black_water_fang ground 0 held 1
+HUNT_DROP poison_skill_slab ground 0 held 1
+HUNT_DROP tang_medal ground 0 held 1
+HUNT_CLICK 보상 받기
+HUNT_OK 2 players, 3 drops collected, 2 single claims
+
+[52452269770 / Witness]
+HUNT_CLICK 의뢰 수락
+DRAW_FX 702 TRAIL_VENOM
+DRAW_FX 702 SKILL_FOG
+HUNT_CLICK 보상 받기

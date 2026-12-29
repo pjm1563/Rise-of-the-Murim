@@ -9,6 +9,58 @@ import net.minecraft.entity.attribute.EntityAttributes;
 
 public class Checks implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void equipmentRules(TestContext ctx){
+        var w=ctx.getWorld();var hand=net.minecraft.util.Hand.MAIN_HAND;
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Arms"));
+        var d=Wuxia.get(p).data;d.choose(4);d.books=16;
+        int count=0;var kinds=java.util.EnumSet.noneOf(Grip.class);
+        for(var item:Gear.ALL.values()){
+            if(!(item instanceof Gear g)||g.spec==null)continue;
+            var stack=item.getDefaultStack();var grip=Grip.of(stack);
+            ctx.assertTrue(grip!=null&&stack.getMaxDamage()==grip.durability&&stack.isIn(grip.tag),"grip and component "+g.key);
+            kinds.add(grip);count++;
+        }
+        ctx.assertTrue(count==55&&kinds.size()==10,"all groups");
+        var star=Gear.item("shuriken").getDefaultStack();
+        p.setStackInHand(hand,star);star.setDamage(99);
+        var s=Wuxia.get(p);
+        Combat.cast(p,((Gear)star.getItem()).spec);
+        ctx.assertTrue(star.getCount()==1&&Grip.empty(star)&&s.bolts[0]!=null,"last shot keeps item");
+        int before=d.qi;d.attackEnd=0;
+        Combat.cast(p,((Gear)star.getItem()).spec);
+        ctx.assertTrue(d.qi==before&&d.attackEnd==0,"empty clip");
+        p.getInventory().setStack(2,net.minecraft.item.Items.IRON_INGOT.getDefaultStack());p.setSneaking(true);
+        star.use(w,p,hand);p.setSneaking(false);
+        ctx.assertTrue(star.getDamage()==0&&p.getInventory().count(net.minecraft.item.Items.IRON_INGOT)==0,"reload");
+        var paper=Gear.item("fire_talisman").getDefaultStack();
+        p.setStackInHand(hand,paper);Grip.spend(p,1,false);ctx.assertTrue(paper.getDamage()==0,"free paper melee");
+        Grip.spend(p,1,true);ctx.assertTrue(paper.getDamage()==1,"seal wear");
+        var meal=Gear.item("dumpling").getDefaultStack();
+        p.setStackInHand(hand,meal);p.setHealth(5);meal.use(w,p,hand);
+        ctx.assertTrue(p.isUsingItem()&&meal.getCount()==1&&p.getHealth()==5,"no instant eat");
+        p.stopUsingItem();ctx.assertTrue(meal.getCount()==1&&p.getHealth()==5,"cancelled bite");
+        meal.finishUsing(w,p);
+        ctx.assertTrue(meal.isEmpty()&&p.getHealth()==9,"food completion");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void dualContact(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Twin"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);s.data.choose(1);
+        var weapon=Gear.item("twin_swords").getDefaultStack();p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,weapon);
+        var e=Actors.ENEMIES.get("bandit_warrior").create(w);
+        e.setPosition(p.getPos().add(0,0,2));e.setAiDisabled(true);w.spawnEntity(e);
+        long now=Wuxia.clock(p);float hp=e.getHealth();s.kata.begin(p);s.kata.tick(p,now+3);
+        ctx.assertTrue(e.getHealth()==hp,"windup");
+        s.kata.tick(p,now+4);float first=e.getHealth();
+        ctx.assertTrue(first<hp&&weapon.getDamage()==1,"right edge");
+        s.kata.tick(p,now+6);
+        ctx.assertTrue(e.getHealth()<first&&weapon.getDamage()==1,"left edge with one durability");
+        e.discard();Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void contracts(TestContext ctx){
         var w=ctx.getWorld();var regs=w.getRegistryManager();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pilgrim"));
@@ -278,7 +330,7 @@ public class Checks implements FabricGameTest {
             System.out.println("DAMAGE_OK "+g.key+" "+delta);
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
-        ctx.assertTrue(tested==45,"all weapons");
+        ctx.assertTrue(tested==47,"all weapons");
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));
@@ -731,14 +783,14 @@ public class Checks implements FabricGameTest {
                 }
             }
         }
-        ctx.assertTrue(kits.size()==13&&weapons==53&&pills==21&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
+        ctx.assertTrue(kits.size()==14&&weapons==55&&pills==24&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
         var commands=w.getServer().getCommandManager();
         commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
         commands.executeWithPrefix(p.getCommandSource().withLevel(2),"murim testall");
-        ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==13,"operator grant");
+        ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==14,"operator grant");
         int filled=(int)p.getInventory().main.stream().filter(st->!st.isEmpty()).count();
-        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+13,"full inventory");
+        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+14,"full inventory");
         System.out.println("MANUAL_OK "+pages.size()+" KITS "+kits.size());
         ctx.complete();
     }
@@ -962,7 +1014,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(w.getStructureTemplateManager().getTemplate(Wuxia.id(site)).isPresent(),site);
             ctx.assertTrue(w.getRegistryManager().get(RegistryKeys.STRUCTURE).containsId(Wuxia.id(site)),"worldgen "+site);
         }
-        ctx.assertTrue(Gear.ALL.size()==168,"catalog");
+        ctx.assertTrue(Gear.ALL.size()==173,"catalog");
         for(var type:Actors.FRIENDS.values()){
             var npc=type.create(w);ctx.assertTrue(npc!=null&&npc.getMaxHealth()==40,"npc");
         }

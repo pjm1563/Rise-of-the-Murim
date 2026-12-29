@@ -24,10 +24,13 @@ final class Combat {
         double dot=dx*front.x+dz*front.z;
         if(dot<=0 || dot*dot<.25*(dx*dx+dz*dz))return false;
         int cost=s.data.passive()==21?3:6;
+        boolean parry=p.getItemUseTime()<=5;
+        if(!parry)Grip.spend(p,amount>=6&&Grip.of(p.getMainHandStack())==Grip.FAN?2:1,false);
+        else if(src.getAttacker() instanceof Staggered enemy)enemy.wuxia$stun(12);
         s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
         MurimEffectManager.spawn(SLASH_SPARK,p.getWorld(),p.getEyePos().add(front.multiply(.7)),p.getYaw(),0,1);
         s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
-        Wire.cue(p,Wire.Motion.PARRY);msg(p,"§b✦ 막기 · 내공 −"+cost);return true;
+        Wire.cue(p,Wire.Motion.PARRY);msg(p,(parry?"§6✦ 튕겨내기":"§b✦ 막기")+" · 내공 −"+cost);return true;
     }
     static boolean ready(ServerPlayerEntity p,Session s,long end,int cost){
         long left=end-clock(p);
@@ -60,6 +63,7 @@ final class Combat {
             if(!(p.getMainHandStack().getItem() instanceof Gear weapon)||weapon.spec!=spec)return;
             float power=spec.type()==3?spec.power()+4:spec.power();
             power=Manual.power(d,Arts.foundation(d.school),power);
+            if(Grip.empty(p.getMainHandStack()))return;
             if(weapon.technique==Technique.shuriken)power*=1+Manual.bonus(d.grade(35))/200f;
             if(contact!=null){
                 if(weapon.technique.effect!=Technique.Effect.SEAL||s.seal!=null)return;
@@ -72,7 +76,8 @@ final class Combat {
         Wire.cue(p,contact!=null?Wire.Motion.PRESS:palm?Wire.Motion.PALM:Gear.form(p.getMainHandStack()));
         if(palm)MurimEffectManager.spawn(SKILL_PALM,p.getWorld(),p.getEyePos().add(p.getRotationVec(1)),p.getYaw(),p.getPitch(),1.1);
         else if(contact==null&&p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
-            MurimEffectManager.spawn(g.technique.effect==Technique.Effect.SEAL?TALISMAN_FLIGHT:g.technique.fx,p.getWorld(),p.getEyePos().add(p.getRotationVec(1).multiply(1.25)),p.getYaw(),p.getPitch(),1.12);
+            MurimEffectManager.spawn(g.technique.effect==Technique.Effect.SEAL?TALISMAN_FLIGHT:g.technique.fx,p.getWorld(),FocusPoint.tip(p,Grip.of(p.getMainHandStack()),false),p.getYaw(),p.getPitch(),1.12);
+        if(!palm)Grip.spend(p,1,true);
         s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){

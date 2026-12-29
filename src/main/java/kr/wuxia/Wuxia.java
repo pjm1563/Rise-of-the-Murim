@@ -33,6 +33,7 @@ public final class Wuxia implements ModInitializer {
     }
     static final class Session {
         final Profile data;
+        final Kata kata=new Kata();
         final SoundHelper sound=new SoundHelper();
         final Bolt[] bolts=new Bolt[Bolt.MAX_ACTIVE_PER_OWNER];
         long counterEnd,trainingEnd,lastHeavy;
@@ -67,9 +68,10 @@ public final class Wuxia implements ModInitializer {
                       (int)Math.max(0,d.moveEnd-now),cost,flags,d.books,d.slots,d.spirit,d.spiritCap(),d.blessings,d.choices,d.traits));
         }
         void step(ServerPlayerEntity p,long now){
+            kata.tick(p,now);
             Elixir.step(p);
             if(now%20==0)Wonders.nearby(p,this);
-            for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].tick(p,this))bolts[i]=null;
+            for(int i=0;i<bolts.length;i++)if(bolts[i]!=null&&!bolts[i].update(p,this))bolts[i]=null;
             if(seal!=null&&!seal.tick(p))seal=null;
             if(p.isOnGround())extra=0;
             if(dash>0)Combat.trail(p,this);
@@ -125,6 +127,8 @@ public final class Wuxia implements ModInitializer {
     static void input(ServerPlayerEntity p,int action){
         if(!p.isAlive()||p.isSpectator()||p.isRemoved())return;
         var s=get(p);long now=clock(p);
+        if(action==205){s.kata.begin(p);return;}
+        if(action==209){s.kata.evade(p);return;}
         if(now<s.nextInput)return;
         s.nextInput=now+3;
         if((action>=1&&action<=4)||action==19){
@@ -190,7 +194,7 @@ public final class Wuxia implements ModInitializer {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register();
+        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register(); Kata.register(); StarProjectile.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{Social.register(dispatcher);Practice.register(dispatcher);});
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{
@@ -203,6 +207,7 @@ public final class Wuxia implements ModInitializer {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,src,amount)->{
             if(entity instanceof ServerPlayerEntity p){
                 if(src.getAttacker() instanceof ServerPlayerEntity a && Social.allies(a,p))return false;
+                if(get(p).kata.evadeEnd>clock(p)&&!src.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY))return false;
                 get(p).meditating=false;
                 if(Arts.counter(p,src.getAttacker()))return false;
                 if(Combat.guard(p,src,amount))return false;

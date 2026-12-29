@@ -79,9 +79,10 @@ public final class Field implements ModInitializer {
         dummy=Actors.FRIENDS.get("training_dummy").create(w);
         dummy.refreshPositionAndAngles(.5,y,3.15,180,0);w.spawnEntity(dummy);
         for(var i:Gear.ALL.values())if(i instanceof Gear g&&g.spec!=null)weapons.add(g);
-        if(weapons.size()!=53)throw new IllegalStateException("armory changed");
+        if(weapons.size()!=55)throw new IllegalStateException("armory changed");
         System.out.println("ARENA "+y+" "+weapons.size());
     }
+    private final Dojo dojo=new Dojo();
     private final Hunt hunt=new Hunt();
     void slate(int i,String title){
         var card=new Slate(i,title);
@@ -503,6 +504,10 @@ public final class Field implements ModInitializer {
         if(ready.size()<(tour?1:2))return;
         ServerWorld w=server.getOverworld();
         if(++time==0){
+            if(Boolean.getBoolean("murim.remote")){
+                if(!server.isDedicated())throw new IllegalStateException("expected dedicated");
+                System.out.println("DEDICATED "+server.getCurrentPlayerCount()+" seed "+w.getSeed());
+            }
             actor=server.getPlayerManager().getPlayer("Swordsman");
             viewer=server.getPlayerManager().getPlayer("Witness");
             if(!Journey.mode.isEmpty())viewer=actor;
@@ -529,6 +534,13 @@ public final class Field implements ModInitializer {
         }
         if(!Journey.mode.isEmpty()){
             if(journey.tick(actor,time)){
+                slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
+            }
+            return;
+        }
+        if(Dojo.enabled){
+            if(time==16)look(viewer,new Vec3d(-1.46,y+1.36,2.41),new Vec3d(.5,y+1.08,1.05));
+            if(dojo.tick(this,time-70,y,actor,dummy)){
                 slate(-2,"done");ready.clear();System.out.println("FIELD_DONE");
             }
             return;

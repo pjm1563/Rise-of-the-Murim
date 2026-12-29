@@ -78,6 +78,8 @@ enum Technique {
     crescent_saber("단월승참",0,75,0,4.2,SLASH_CRESCENT,Effect.LAUNCH),
     flowing_sword("청운유영",0,117,0,5.2,SLASH_SILK,Effect.SNARE),
     twin_swords("비취쌍섬",2,12,1.55,17,SLASH_TWIN,Effect.PIERCE),
+    war_fan("청풍관일",3,18,1.52,16,SLASH_SILK,Effect.PIERCE),
+    chain_whip("구절쇄혼",0,75,0,4.5,SLASH_STAFF,Effect.SNARE),
     fog("오독연무",0,180,0,4.5,SKILL_FOG,Effect.FOG);
 
     enum Effect {STUN,SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
@@ -102,7 +104,7 @@ enum Technique {
             for(int i=0;i<s.bolts.length&&fired<shots;i++){
                 if(s.bolts[i]!=null)continue;
                 float yaw=(float)(shots==1?0:shots==2?angle*fired:angle*(2.0*fired/(shots-1)-1));
-                s.bolts[i]=new Bolt(p,spec,yaw,this,power,volley);fired++;
+                s.bolts[i]=new Bolt(p,spec,yaw,this,power,volley);s.bolts[i].launch();fired++;
             }
             return true;
         }
@@ -124,8 +126,9 @@ enum Technique {
         if(this==flash||this==sundering_sword)for(int i=-1;i<=1;i++)
             MurimEffectManager.spawn(SKILL_FLASH,p.getWorld(),p.getPos().add(front.rotateY(i*.49f).multiply(2.45)).add(0,1,0),p.getYaw(),0,2);
         boolean ground=fx.form==MurimEffectType.Form.WAVE||fx.form==MurimEffectType.Form.SEAL;
-        var origin=ground?p.getPos():p.getPos().add(front.multiply(1.35)).add(0,1.05,0);
-        MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),0,ground?range*2:Math.min(3,range*.62));
+        var grip=Grip.of(p.getMainHandStack());
+        var origin=ground?p.getPos():grip==null?p.getEyePos().add(p.getRotationVec(1)):FocusPoint.tip(p,grip,false);
+        MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),ground?0:p.getPitch(),ground?range*2:Math.min(3,range*.62));
         return true;
     }
     boolean strike(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float power){

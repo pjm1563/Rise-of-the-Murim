@@ -102,10 +102,10 @@ public enum Elixir {
             default -> throw new IllegalStateException();
         }
         var item=stack.getItem();
-        Wire.cue(p,Wire.Motion.DRINK,Item.getRawId(item));
+        if(!p.isUsingItem())Wire.cue(p,Wire.Motion.DRINK,Item.getRawId(item));
         stack.decrementUnlessCreative(1,p);
         d.markDirty();s.dirty=true;
-        MurimEffectManager.spawn(fx,p.getWorld(),p.getPos().add(0,this==BLOOD?1:0,0),p.getYaw(),0,2.15);
+        FocusPoint.aura(p,fx);
         s.sound.play(p,p.getPos(),ModSounds.JADE,1.1f+ordinal()*.08f);
         p.sendMessage(Text.literal("§6[").append(item.getName()).append(" §7| §b"+fx.name()+" §7| §a"+line+
             " §7| §fHP "+Math.round(p.getHealth())+"§6]"),true);

@@ -32,7 +32,7 @@ for i,(title,caption,right) in enumerate(stages):
         subs+=label(mid,e,1256,476,'2단계    /    체력 절반 이하에서 가속',23,gold,6)
     else:
         subs+=label(s,e,1256,476,right,23,gold,6)
-    subs+=label(s,e,24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 0.10.0',18,slate,4)
+    subs+=label(s,e,24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.1.0',18,slate,4)
     subs+=label(s,e,1256,509,'로컬 멀티플레이    ·    자동 조작    ·    연무장 소환',18,slate,6)
 graph='[0:v][1:v]hstack,pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xc7b48b:t=fill'
 encode(['-i','Swordsman.mp4','-i','Witness.mp4'],graph,'Murim-Hunt',subs,e)
