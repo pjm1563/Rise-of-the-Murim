@@ -30,8 +30,8 @@ final class Journey {
         if(time==90){field.slate(720,"run");origin=p.getZ();departed=System.nanoTime();loaded.clear();}
         if(time==220){
             System.out.println("GROUND "+mode+" "+(p.getZ()-origin));
-            p.teleport(world,.5,Math.max(108,p.getY()+16),p.getZ(),0,24);
-            p.getAbilities().flying=true;p.sendAbilitiesUpdate();
+            p.teleport(world,.5,Math.max(96,p.getY()+8),p.getZ(),0,38);
+            p.getAbilities().flying=true;p.getAbilities().setFlySpeed(.025f);p.sendAbilitiesUpdate();
             field.slate(721,"flight");
         }
         if(time>=90&&time<600)trail.add(System.nanoTime()-start);
@@ -45,7 +45,8 @@ final class Journey {
         }
     }
     int index,quiet;
-    long start,requested,landed,call;
+    long start,requested,landed,call,opened;
+    int select;
     final List<Long> ticks=new ArrayList<>();
     boolean tick(ServerPlayerEntity p,int time){
         var w=p.getServerWorld();
@@ -57,13 +58,20 @@ final class Journey {
         if(index==stops.length)return true;
         var pos=stops[index];
         int x=pos.getX()>>4,z=pos.getZ()>>4;
-        if(requested==0){
+        var spot=new Profile.Spot("minecraft:overworld",pos.asLong());
+        if(opened==0){
             if(w.getChunkManager().isChunkLoaded(x,z))throw new IllegalStateException("warm chunk "+pos);
-            var spot=new Profile.Spot("minecraft:overworld",pos.asLong());
             Wuxia.get(p).nextTravel=0;
+            Wuxia.get(p).data.remember("집 기본",spot);
+            opened=System.nanoTime();
+            select=time+40;
+            Social.execute(p,"homes","");
+        }
+        if(time<select){ticks.add(System.nanoTime()-start);return false;}
+        if(requested==0){
             requested=System.nanoTime();
             if(mode.equals("sync"))Social.arrive(p,w,pos);
-            else Social.move(p,spot);
+            else Social.execute(p,"home","");
             call=System.nanoTime()-requested;
         }
         long now=System.nanoTime();
@@ -79,6 +87,7 @@ final class Journey {
         System.out.printf(Locale.ROOT,"JOURNEY %s %d %d %.3f %.3f %.3f %.3f %.3f %d%n",
             mode,index,ticks.size(),call/1e6,(landed-requested)/1e6,(now-requested)/1e6,
             ticks.get((int)Math.ceil(.95*ticks.size())-1)/1e6,ticks.getLast()/1e6,ticks.stream().filter(t->t>50_000_000L).count());
-        ticks.clear();requested=landed=0;quiet=0;index++;return false;
+        System.out.printf(Locale.ROOT,"MENU %s %d %.3f %.3f%n",mode,index,(requested-opened)/1e6,(landed-opened)/1e6);
+        ticks.clear();opened=requested=landed=0;quiet=0;index++;return false;
     }
 }

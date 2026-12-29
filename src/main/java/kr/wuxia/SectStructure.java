@@ -31,9 +31,14 @@ public final class SectStructure extends Structure {
     @Override protected Optional<StructurePosition> getStructurePosition(Context c){
         int x=c.chunkPos().getCenterX(),z=c.chunkPos().getCenterZ(),y=height(c,x,z);
         if(y<min||y>max)return Optional.empty();
+        var candidate=StructurePoolBasedGenerator.generate(c,pool,Optional.empty(),1,new BlockPos(x,y-1,z),false,
+            Optional.empty(),32,StructurePoolAliasLookup.EMPTY,DimensionPadding.NONE,StructureLiquidSettings.IGNORE_WATERLOGGING);
+        if(candidate.isEmpty())return candidate;
+        var anchor=candidate.get().position();
+        if(!c.biomePredicate().test(c.chunkGenerator().getBiomeSource().getBiome(anchor.getX()>>2,anchor.getY()>>2,anchor.getZ()>>2,
+                c.noiseConfig().getMultiNoiseSampler())))return Optional.empty();
         for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
             if(Math.abs(height(c,x+a*8,z+b*8)-y)>slope)return Optional.empty();
-        return StructurePoolBasedGenerator.generate(c,pool,Optional.empty(),1,new BlockPos(x,y-1,z),false,
-            Optional.empty(),32,StructurePoolAliasLookup.EMPTY,DimensionPadding.NONE,StructureLiquidSettings.IGNORE_WATERLOGGING);
+        return candidate;
     }
 }

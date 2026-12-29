@@ -43,8 +43,8 @@ jobs:
         run: |
           python3 -m pip install --quiet imageio-ffmpeg
           if [ "$REMOTE" = true ] && [ "$BENCH" = true ]; then
-            files=(src/main/java/kr/wuxia/{Travel,Region,RegionalFlora}.java)
-            for f in "${files[@]}"; do git show "f2a80d5:$f" > "$f"; done
+            files=(src/main/java/kr/wuxia/{Travel,Social,SectStructure}.java)
+            for f in "${files[@]}"; do git show "7f0e897:$f" > "$f"; done
             bash gradlew --no-daemon -PfieldChecks runClient runServer
             MURIM_JOURNEY=before xvfb-run -a python3 tools/field.py
             for f in "${files[@]}"; do git show "HEAD:$f" > "$f"; done

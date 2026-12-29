@@ -12,6 +12,9 @@ import static kr.wuxia.Wuxia.*;
 final class Travel {
     private static final ChunkTicketType<Integer> TICKET=ChunkTicketType.create("murim_travel",Integer::compare,1200);
     private static final Map<UUID,Travel> queue=new LinkedHashMap<>();
+    private static final ChunkTicketType<Integer> PREVIEW=ChunkTicketType.create("murim_home",Integer::compare,160);
+    private static Travel preview;
+    private static long nextPreview;
     private final ServerPlayerEntity owner;
     private final ServerWorld from,to;
     private final BlockPos position;
@@ -29,17 +32,37 @@ final class Travel {
             if(manager.getWorldChunk(x,z)==null)return false;
         return true;
     }
+    static void prepare(ServerPlayerEntity p,Profile.Spot dest){
+        if(dest==null||preview!=null||!queue.isEmpty()||clock(p)<nextPreview||clock(p)<get(p).nextTravel)return;
+        var pos=BlockPos.fromLong(dest.pos());
+        for(var w:p.getServer().getWorlds())if(w.getRegistryKey().getValue().toString().equals(dest.dim())){
+            if(!w.getWorldBorder().contains(pos))return;
+            var t=new Travel(p,w,pos);
+            if(t.ready())return;
+            nextPreview=clock(p)+160;
+            preview=t;
+            w.getChunkManager().addTicket(PREVIEW,t.chunk,1,p.getId());
+            return;
+        }
+    }
+    private static void clearPreview(){
+        if(preview==null)return;
+        preview.to.getChunkManager().removeTicket(PREVIEW,preview.chunk,1,preview.owner.getId());
+        preview=null;
+    }
     static void request(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
         if(queue.containsKey(p.getUuid())){msg(p,"§e이미 이동을 준비 중입니다.");return;}
         var t=new Travel(p,w,pos);
-        if(t.ready()){Social.arrive(p,w,pos);return;}
+        if(t.ready()){Social.arrive(p,w,pos);if(preview!=null&&preview.owner==p)clearPreview();return;}
         if(queue.size()>=16){msg(p,"§e이동이 혼잡합니다. 잠시 후 다시 시도하세요.");return;}
         if(queue.size()<2)t.load();
         queue.put(p.getUuid(),t);
+        if(queue.size()>=2||preview!=null&&preview.owner==p)clearPreview();
         p.sendMessage(net.minecraft.text.Text.literal("§b목적지를 준비합니다. 4블록 밖으로 움직이면 취소됩니다.")
             .append(Social.link("이동 취소","/tpcancel")));
     }
     static void cancel(UUID id){
+        if(preview!=null&&id.equals(preview.owner.getUuid()))clearPreview();
         var t=queue.remove(id);
         if(t!=null)t.release();
     }
@@ -51,6 +74,10 @@ final class Travel {
         if(loading)to.getChunkManager().removeTicket(TICKET,chunk,1,owner.getId());
     }
     static void tick(MinecraftServer server){
+        if(preview!=null){
+            var p=preview.owner;
+            if(server.getPlayerManager().getPlayer(p.getUuid())!=p||!p.isAlive()||p.getWorld()!=preview.from||clock(p)>=nextPreview)clearPreview();
+        }
         if(queue.isEmpty())return;
         int running=0;
         var it=queue.values().iterator();
@@ -69,5 +96,5 @@ final class Travel {
             t.release();it.remove();
         }
     }
-    static void reset(){queue.clear();}
+    static void reset(){queue.clear();preview=null;nextPreview=0;}
 }

@@ -385,7 +385,8 @@ public class Checks implements FabricGameTest {
             System.out.println("DAMAGE_OK "+g.key+" "+delta);
             java.util.Arrays.fill(s.bolts,null);mob.discard();tested++;
         }
-        ctx.assertTrue(tested==47,"all weapons");
+        long weapons=Gear.ALL.values().stream().filter(item->item instanceof Gear g&&g.spec!=null).count();
+        ctx.assertTrue(tested>=49&&tested+TalismanType.values().length==weapons,"weapon coverage "+tested+"/"+weapons);
         var poisoned=Actors.ENEMIES.get("bandit_warrior").create(w);
         poisoned.setPosition(p.getPos().add(0,0,1.8));w.spawnEntity(poisoned);
         poisoned.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,60,0));

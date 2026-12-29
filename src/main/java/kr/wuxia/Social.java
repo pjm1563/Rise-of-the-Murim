@@ -104,6 +104,7 @@ final class Social {
             case "spawn"->{var w=p.getServer().getOverworld();move(p,new Profile.Spot("minecraft:overworld",w.getSpawnPos().asLong()));}
             case "back"->move(p,s.data.spots.get("back"));
             case "homes"->{
+                Travel.prepare(p,s.data.spots.get("집 기본"));
                 var list=Text.literal("§6내 거점");
                 for(String key:s.data.spots.keySet())if(key.startsWith("집 ")){
                     String name=key.substring(2);
