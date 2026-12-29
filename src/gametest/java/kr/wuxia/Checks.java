@@ -9,6 +9,58 @@ import net.minecraft.entity.attribute.EntityAttributes;
 
 public class Checks implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void equipmentRules(TestContext ctx){
+        var w=ctx.getWorld();var hand=net.minecraft.util.Hand.MAIN_HAND;
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Arms"));
+        var d=Wuxia.get(p).data;d.choose(4);d.books=16;
+        int count=0;var kinds=java.util.EnumSet.noneOf(Grip.class);
+        for(var item:Gear.ALL.values()){
+            if(!(item instanceof Gear g)||g.spec==null)continue;
+            var stack=item.getDefaultStack();var grip=Grip.of(stack);
+            ctx.assertTrue(grip!=null&&stack.getMaxDamage()==grip.durability&&stack.isIn(grip.tag),"grip and component "+g.key);
+            kinds.add(grip);count++;
+        }
+        ctx.assertTrue(count==55&&kinds.size()==10,"all groups");
+        var star=Gear.item("shuriken").getDefaultStack();
+        p.setStackInHand(hand,star);star.setDamage(99);
+        var s=Wuxia.get(p);
+        Combat.cast(p,((Gear)star.getItem()).spec);
+        ctx.assertTrue(star.getCount()==1&&Grip.empty(star)&&s.bolts[0]!=null,"last shot keeps item");
+        int before=d.qi;d.attackEnd=0;
+        Combat.cast(p,((Gear)star.getItem()).spec);
+        ctx.assertTrue(d.qi==before&&d.attackEnd==0,"empty clip");
+        p.getInventory().setStack(2,net.minecraft.item.Items.IRON_INGOT.getDefaultStack());p.setSneaking(true);
+        star.use(w,p,hand);p.setSneaking(false);
+        ctx.assertTrue(star.getDamage()==0&&p.getInventory().count(net.minecraft.item.Items.IRON_INGOT)==0,"reload");
+        var paper=Gear.item("fire_talisman").getDefaultStack();
+        p.setStackInHand(hand,paper);Grip.spend(p,1,false);ctx.assertTrue(paper.getDamage()==0,"free paper melee");
+        Grip.spend(p,1,true);ctx.assertTrue(paper.getDamage()==1,"seal wear");
+        var meal=Gear.item("dumpling").getDefaultStack();
+        p.setStackInHand(hand,meal);p.setHealth(5);meal.use(w,p,hand);
+        ctx.assertTrue(p.isUsingItem()&&meal.getCount()==1&&p.getHealth()==5,"no instant eat");
+        p.stopUsingItem();ctx.assertTrue(meal.getCount()==1&&p.getHealth()==5,"cancelled bite");
+        meal.finishUsing(w,p);
+        ctx.assertTrue(meal.isEmpty()&&p.getHealth()==9,"food completion");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void dualContact(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Twin"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);s.data.choose(1);
+        var weapon=Gear.item("twin_swords").getDefaultStack();p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,weapon);
+        var e=Actors.ENEMIES.get("bandit_warrior").create(w);
+        e.setPosition(p.getPos().add(0,0,2));e.setAiDisabled(true);w.spawnEntity(e);
+        long now=Wuxia.clock(p);float hp=e.getHealth();s.kata.begin(p);s.kata.tick(p,now+3);
+        ctx.assertTrue(e.getHealth()==hp,"windup");
+        s.kata.tick(p,now+4);float first=e.getHealth();
+        ctx.assertTrue(first<hp&&weapon.getDamage()==1,"right edge");
+        s.kata.tick(p,now+6);
+        ctx.assertTrue(e.getHealth()<first&&weapon.getDamage()==1,"left edge with one durability");
+        e.discard();Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void contracts(TestContext ctx){
         var w=ctx.getWorld();var regs=w.getRegistryManager();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pilgrim"));

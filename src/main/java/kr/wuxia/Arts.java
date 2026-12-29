@@ -87,6 +87,8 @@ public final class Arts {
             msg(p,"§e해당 계열의 무기를 드세요.");return;
         }
         if(!Combat.readyResource(p,s,a.cost,a.school==5))return;
+        var grip=Grip.of(p.getMainHandStack());
+        if(a.school==4&&Grip.empty(p.getMainHandStack())){msg(p,"§e투척 잔탄이 없습니다.");return;}
         if(id==35){
             if(!p.getMainHandStack().isOf(Gear.item("shuriken"))){msg(p,"§e수리검을 드세요.");return;}
             Gear weapon=(Gear)p.getMainHandStack().getItem();
@@ -146,7 +148,12 @@ public final class Arts {
             case IRON->SKILL_IRON;
             default->SKILL_MANUAL;
         };
-        var origin=a.cue==SNOW||a.cue==RAIN?p.getPos().add(0,1,0).add(p.getRotationVec(1).multiply(1.6)):p.getPos();
+        var origin=switch(a.cue){
+            case SNOW,RAIN,STAR->grip==null?p.getEyePos():FocusPoint.tip(p,grip,false);
+            case ROAR->p.getEyePos();
+            default->p.getPos();
+        };
+        if(a.school==5||a.school==4&&grip==Grip.STAR)Grip.spend(p,1,true);
         double size=switch(a.cue){case SNOW->2.7;case EMBER->8;case ROAR->10;case RAIN->1.2;default->2.2;};
         if(id<36)MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
         Manual.aura(p,d.grade(id));

@@ -12,8 +12,9 @@ abstract class MeleeMixin {
     private void start(net.minecraft.entity.Entity target,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
         Gear.beginMelee(this,target);
     }
-    @ModifyArg(method="attack",at=@At(value="INVOKE",target="Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"),index=1)
-    private float wuxiaDamage(float damage){
-        return Gear.melee(this,damage);
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="attack",at=@At(value="INVOKE",target="Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
+    private boolean wuxiaDamage(net.minecraft.entity.Entity target,net.minecraft.entity.damage.DamageSource source,float damage,
+                                com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> next){
+        return next.call(target,source,Gear.melee(this,damage));
     }
 }

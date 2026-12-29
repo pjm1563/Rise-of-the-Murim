@@ -86,17 +86,15 @@ abstract class HandMixin {
         m.pop();
         ci.cancel();
     }
-    @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true,ordinal=3)
-    private float wuxia$steady(float equip,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
-                               float swing,ItemStack stack,float original,MatrixStack matrices,VertexConsumerProvider vertices,int light){
-        if(hand!=Hand.MAIN_HAND||stack.getItem()!=p.getMainHandStack().getItem()||kr.wuxia.Gear.form(stack)==0)return equip;
-        return equip*.15f;
-    }
-    @ModifyVariable(method="renderFirstPersonItem",at=@At("HEAD"),argsOnly=true)
-    private ItemStack wuxia$prop(ItemStack stack,AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,
-                                  float swing,ItemStack original,float equip,MatrixStack matrices,VertexConsumerProvider vertices,int light){
-        if(hand!=Hand.MAIN_HAND || p.isUsingItem())return stack;
-        return ((MotionTrack.Owner)p).wuxia$track().display(p.age,stack);
+    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="renderFirstPersonItem")
+    private void wuxia$held(AbstractClientPlayerEntity p,float delta,float pitch,Hand hand,float swing,ItemStack stack,
+                             float equip,MatrixStack matrices,VertexConsumerProvider vertices,int light,
+                             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> next){
+        if(hand==Hand.MAIN_HAND){
+            if(stack.isOf(p.getMainHandStack().getItem())&&kr.wuxia.Gear.form(stack)!=0)equip*=.15f;
+            if(!p.isUsingItem())stack=((MotionTrack.Owner)p).wuxia$track().display(p.age,stack);
+        }
+        next.call(p,delta,pitch,hand,swing,stack,equip,matrices,vertices,light);
     }
     @Inject(method="renderFirstPersonItem",at=@At(value="INVOKE",ordinal=1,
         target="Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
