@@ -22,18 +22,19 @@ selection = [
     ('TALISMAN_FORMATION','원형 진법의 바깥을 도는 팔괘'),
     ('SLASH_SUNSET','불꽃이 튀어 오르는 홍련의 호')
 ]
-full=len(selection)*66
+duration=[33 if fx=='TALISMAN_FORMATION' else 16 for fx,_ in selection]
+full=sum(duration)*3
 subs=header(1280,536)
 for x,y,text,size,color,anchor in [
     (24,28,'병기별 무공',23,jade,4),
     (320,69,'기존    /    1.1.2',21,ivory,5),(960,69,'개선    /    1.1.3',21,gold,5),
     (24,509,'Minecraft Java 1.21.1    /    Fabric    /    무공 단독 재생',18,slate,4),
-    (1256,509,'게임 화면 녹화    ·    0.5배속',18,slate,6)]:
+    (1256,509,'게임 화면 녹화    ·    1/3배속    ·    중앙 확대',18,slate,6)]:
     subs+=label(0,full,x,y,text,size,color,anchor)
 clips=[]
 for i,(fx,caption) in enumerate(selection):
     weapon,art=weapons[fx]
-    a=i*66;b=a+66
+    a=sum(duration[:i])*3;b=a+duration[i]*3
     subs+=label(a,b,640,28,weapon+'    ·    '+art,28,gold)
     subs+=label(a,b,1256,28,f'{i+1:02}    /    {len(selection):02}',21,slate,6)
     subs+=label(a,b,24,475,caption,22,jade,4)
@@ -42,11 +43,13 @@ for i,(fx,caption) in enumerate(selection):
     for side,ids,book in zip(sides,names,frames):
         start,n=book[200+ids.index(fx)]
         assert n==33
-        inputs+=['-ss',str(start/20),'-t','1.65','-i',str(side/'Swordsman.mp4')]
+        inputs+=['-ss',str(start/20),'-t',str(duration[i]/20),'-i',str(side/'Swordsman.mp4')]
     name=f'ink-{i:02}.mp4'
-    run(*inputs,'-filter_complex','[0:v][1:v]hstack[v]','-map','[v]','-an','-frames:v','33',
+    crop='crop=384:216,scale=640:360:flags=lanczos,setsar=1'
+    run(*inputs,'-filter_complex',f'[0:v]{crop}[a];[1:v]{crop}[b];[a][b]hstack[v]',
+        '-map','[v]','-an','-frames:v',str(duration[i]),
         '-c:v','libx264','-preset','veryfast','-crf','14',name)
     clips.append('file '+name)
 Path('ink.txt').write_text('\n'.join(clips),encoding='utf8')
-graph='[0:v]setpts=2*PTS,fps=20,tpad=stop_mode=clone:stop_duration=0.15,pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xc7b48b:t=fill'
+graph='[0:v]setpts=3*PTS,fps=20,tpad=stop_mode=clone:stop_duration=0.15,pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xc7b48b:t=fill'
 encode(['-f','concat','-safe','1','-i','ink.txt'],graph,'Murim-Ink-1.1.3',subs,full)

@@ -91,6 +91,33 @@ public class Checks implements FabricGameTest {
         e.discard();Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void cancelCombat(TestContext ctx){
+        var w=ctx.getWorld();
+        var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Cancel"));
+        p.refreshPositionAndAngles(ctx.getAbsolutePos(new BlockPos(2,1,1)),0,0);
+        var s=Wuxia.get(p);s.data.choose(1);
+        var weapon=Gear.item("twin_swords").getDefaultStack();
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,weapon);
+        var mob=Actors.ENEMIES.get("bandit_warrior").create(w);
+        mob.setPosition(p.getPos().add(0,0,2));mob.setAiDisabled(true);w.spawnEntity(mob);
+        float hp=mob.getHealth();
+        long now=Wuxia.clock(p);
+        s.kata.begin(p);s.kata.cancel();
+        s.kata.tick(p,now+4);s.kata.tick(p,now+6);
+        ctx.assertTrue(mob.getHealth()==hp&&weapon.getDamage()==0,"cancelled combo");
+        var paper=(Gear)Gear.item("binding_talisman");
+        TalismanType.attach(p,paper.technique,paper.spec,8,TalismanType.Contact.body(p,mob));
+        ctx.assertTrue(s.seal!=null,"mark on body");
+        mob.discard();
+        ctx.assertTrue(!s.seal.tick(p),"end mark on removed body");
+        var path=new Combat.PathCheck(p);
+        var box=p.getBoundingBox();
+        ctx.assertTrue(path.loaded(box)&&path.loaded(box),"loaded and cached");
+        var far=box.offset(100000,0,100000);
+        ctx.assertTrue(!path.loaded(far)&&!path.loaded(far)&&path.loaded(box),"no forced terrain load or false cache hit");
+        Wuxia.ONLINE.remove(p.getUuid());ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void contracts(TestContext ctx){
         var w=ctx.getWorld();var regs=w.getRegistryManager();
         var p=net.fabricmc.fabric.api.entity.FakePlayer.get(w,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Pilgrim"));
