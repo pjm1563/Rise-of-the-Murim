@@ -146,7 +146,7 @@ final class Social {
                 ||!w.isAir(q)||!w.isAir(q.up()))continue;
             var before=point(p);
             if(p.teleport(w,q.getX()+.5,q.getY(),q.getZ()+.5,Set.of(),p.getYaw(),p.getPitch())){
-                get(p).data.remember("back",before);get(p).nextTravel=clock(p)+60;p.fallDistance=0;
+                get(p).data.remember("back",before);p.fallDistance=0;
                 msg(p,"§a이동했습니다. /back 으로 돌아갈 수 있습니다.");
             }return;
         }

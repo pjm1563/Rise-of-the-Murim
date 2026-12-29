@@ -24,7 +24,10 @@ final class Travel {
     }
     private boolean ready(){
         var manager=to.getChunkManager();
-        return manager.isChunkLoaded(chunk.x,chunk.z)&&manager.getWorldChunk(chunk.x,chunk.z)!=null;
+        if(!manager.isChunkLoaded(chunk.x,chunk.z))return false;
+        for(int x=chunk.x-1;x<=chunk.x+1;x++)for(int z=chunk.z-1;z<=chunk.z+1;z++)
+            if(manager.getWorldChunk(x,z)==null)return false;
+        return true;
     }
     static void request(ServerPlayerEntity p,ServerWorld w,BlockPos pos){
         if(queue.containsKey(p.getUuid())){msg(p,"§e이미 이동을 준비 중입니다.");return;}
@@ -41,11 +44,11 @@ final class Travel {
         if(t!=null)t.release();
     }
     private void load(){
-        to.getChunkManager().addTicket(TICKET,chunk,0,owner.getId());
+        to.getChunkManager().addTicket(TICKET,chunk,1,owner.getId());
         loading=true;
     }
     private void release(){
-        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,0,owner.getId());
+        if(loading)to.getChunkManager().removeTicket(TICKET,chunk,1,owner.getId());
     }
     static void tick(MinecraftServer server){
         if(queue.isEmpty())return;
