@@ -22,6 +22,8 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
     private static final int LIGHT=LightmapTextureManager.MAX_LIGHT_COORDINATE;
     private static final String[] FACES={"north","south","west","east","up","down"};
     private static final int[][] CORNERS={{5,4,0,1},{6,7,3,2},{4,6,2,0},{7,5,1,3},{4,5,7,6},{2,3,1,0}};
+    public static int quality=2;
+    private final InkSheets sheets;
     private final Point[] model;
 
     private record Point(float x,float y,float z,float u,float v){}
@@ -29,6 +31,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
 
     public MurimEffectRenderer(EntityRendererFactory.Context ctx){
         super(ctx);
+        sheets=new InkSheets(ctx);
         var mesh=new ArrayList<Point>();
         try(var reader=ctx.getResourceManager().openAsReader(Wuxia.id("effect/core.json"))){
             var root=JsonParser.parseReader(reader).getAsJsonObject();
@@ -58,7 +61,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         double r=e.scale()*e.kind().size*1.5+2;
         return e.shouldRender(e.squaredDistanceTo(x,y,z))&&frustum.isVisible(new Box(e.getPos(),e.getPos()).expand(r));
     }
-    private static void vertex(VertexConsumer b,Matrix4f m,float x,float y,float z,int color,float u,float v){
+    static void vertex(VertexConsumer b,Matrix4f m,float x,float y,float z,int color,float u,float v){
         b.vertex(m,x,y,z).color(color).texture(u,v).overlay(OverlayTexture.DEFAULT_UV).light(LIGHT).normal(0,1,0);
     }
     private static void tile(MatrixStack m,VertexConsumerProvider out,int cell,int color,float w,float h){
@@ -94,9 +97,9 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             for(int j=0;j<2;j++){
                 float q=t-j*.16f;
                 if(q<0||q>.9f)continue;
-                float w=stroke==4?.15f+q*.65f:.09f+q*.32f;
+                float w=stroke<=6?.15f+q*.65f:.09f+q*.32f;
                 m.push();
-                m.translate(0,0,(stroke==4?.29:1.1)*(q-.5));
+                m.translate(0,0,(stroke<=6?.29:1.1)*(q-.5));
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(155*q+40*j));
                 tile(m,out,5,((int)(alpha*(1-q))<<24)|rgb,w,w);
                 tile(m,out,6,((int)(alpha*(1-q)*.8f)<<24)|0xf8ffff,w*.83f,w*.83f);
@@ -149,6 +152,9 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         float fade=Math.min(1,(1-t)*1.7f)*Math.min(1,.4f+t*8);
         int color=(Math.round(fade*244)<<24)|type.rgb;
         if(fade<=0)return;
+        int detail=quality;
+        if(detail>0&&dispatcher.getSquaredDistanceToCamera(e)<(detail==1?256:1600))
+            sheets.draw(e,delta,m,out,dispatcher.getRotation(),detail);
         float spin=form.spin*t;
         m.push();
         if(type==SKILL_SONIC){

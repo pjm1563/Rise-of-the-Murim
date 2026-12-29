@@ -1,0 +1,823 @@
+{
+  "sword_slash_horizontal": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "sword_slash_vertical": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "sword_slash_diagonal": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "sword_thrust": [
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "sword_qi_projectile": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "sword_cross_slash": [
+    40,
+    40,
+    40,
+    45,
+    50,
+    50,
+    50
+  ],
+  "sword_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "sword_impact": [
+    30,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "sword_ultimate": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    80,
+    80,
+    80,
+    100,
+    120
+  ],
+  "saber_heavy_slash": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_downward_slash": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_spin_slash": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_qi_wave": [
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_ground_shockwave": [
+    40,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "saber_impact": [
+    30,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "saber_ultimate": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    70,
+    80,
+    80,
+    90,
+    100,
+    110
+  ],
+  "dual_sword_left_slash": [
+    30,
+    30,
+    40,
+    40,
+    40,
+    40
+  ],
+  "dual_sword_right_slash": [
+    30,
+    30,
+    40,
+    40,
+    40,
+    40
+  ],
+  "dual_sword_cross_slash": [
+    30,
+    30,
+    35,
+    40,
+    45,
+    45,
+    45
+  ],
+  "dual_sword_combo": [
+    30,
+    35,
+    35,
+    40,
+    45,
+    45,
+    45,
+    45
+  ],
+  "dual_sword_flurry": [
+    35,
+    35,
+    35,
+    40,
+    55,
+    45,
+    45
+  ],
+  "dual_sword_trail": [
+    45,
+    45,
+    45,
+    45
+  ],
+  "dual_sword_impact": [
+    25,
+    30,
+    40,
+    45,
+    45,
+    45
+  ],
+  "dual_sword_ultimate": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    70,
+    80,
+    80,
+    85,
+    90,
+    100
+  ],
+  "gauntlet_punch": [
+    45,
+    35,
+    45,
+    50,
+    50
+  ],
+  "gauntlet_qi_charge": [
+    70,
+    70,
+    70,
+    70
+  ],
+  "gauntlet_palm_strike": [
+    50,
+    40,
+    50,
+    50,
+    55,
+    55
+  ],
+  "gauntlet_impact": [
+    30,
+    35,
+    40,
+    45,
+    45,
+    45
+  ],
+  "gauntlet_combo_impact": [
+    30,
+    35,
+    35,
+    40,
+    45,
+    45
+  ],
+  "gauntlet_shockwave": [
+    40,
+    45,
+    45,
+    50,
+    50,
+    50
+  ],
+  "gauntlet_ground_impact": [
+    40,
+    45,
+    45,
+    50,
+    50,
+    55,
+    60
+  ],
+  "gauntlet_ultimate": [
+    80,
+    60,
+    60,
+    60,
+    60,
+    90,
+    90,
+    80,
+    80,
+    90,
+    100
+  ],
+  "spear_thrust": [
+    40,
+    35,
+    50,
+    50,
+    45
+  ],
+  "spear_piercing_qi": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "spear_sweep": [
+    40,
+    40,
+    40,
+    50,
+    50,
+    50
+  ],
+  "spear_multi_thrust": [
+    30,
+    35,
+    35,
+    40,
+    45,
+    45,
+    45
+  ],
+  "spear_dash": [
+    35,
+    35,
+    40,
+    40,
+    45,
+    50
+  ],
+  "spear_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "spear_impact": [
+    30,
+    35,
+    40,
+    45,
+    45,
+    45
+  ],
+  "spear_ultimate": [
+    70,
+    60,
+    70,
+    60,
+    60,
+    90,
+    80,
+    80,
+    80,
+    90,
+    100
+  ],
+  "dagger_short_slash": [
+    30,
+    30,
+    35,
+    40,
+    40
+  ],
+  "dagger_cross_slash": [
+    30,
+    30,
+    35,
+    40,
+    40,
+    40
+  ],
+  "dagger_impact": [
+    25,
+    30,
+    35,
+    40,
+    40,
+    40
+  ],
+  "dagger_shadow_trail": [
+    45,
+    45,
+    45,
+    45
+  ],
+  "dagger_dash": [
+    35,
+    30,
+    40,
+    45,
+    50
+  ],
+  "dagger_rapid_slash": [
+    28,
+    28,
+    28,
+    32,
+    32,
+    36,
+    36
+  ],
+  "dagger_shadow_burst": [
+    40,
+    40,
+    45,
+    45,
+    50,
+    50
+  ],
+  "dagger_ultimate": [
+    70,
+    60,
+    60,
+    60,
+    70,
+    90,
+    80,
+    80,
+    80,
+    90,
+    100
+  ],
+  "talisman_charge": [
+    110,
+    110,
+    130,
+    110
+  ],
+  "talisman_projectile_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "talisman_activation": [
+    45,
+    45,
+    55,
+    70,
+    60,
+    55
+  ],
+  "talisman_paper_fragment": [
+    40,
+    35,
+    35,
+    40,
+    40,
+    40
+  ],
+  "talisman_seal": [
+    50,
+    45,
+    45,
+    70,
+    55,
+    55
+  ],
+  "talisman_fire": [
+    40,
+    40,
+    50,
+    55,
+    50,
+    50
+  ],
+  "talisman_ice": [
+    40,
+    40,
+    50,
+    55,
+    50,
+    50
+  ],
+  "talisman_lightning": [
+    35,
+    35,
+    45,
+    55,
+    45,
+    45
+  ],
+  "talisman_poison": [
+    40,
+    40,
+    50,
+    55,
+    50,
+    50
+  ],
+  "talisman_healing": [
+    45,
+    45,
+    50,
+    60,
+    55,
+    55
+  ],
+  "talisman_ultimate": [
+    70,
+    60,
+    70,
+    70,
+    70,
+    80,
+    100,
+    80,
+    80,
+    90,
+    100
+  ],
+  "throwing_star_spin": [
+    45,
+    45,
+    45,
+    45
+  ],
+  "throwing_star_trail": [
+    40,
+    40,
+    40,
+    40
+  ],
+  "throwing_star_multi_throw": [
+    40,
+    40,
+    45,
+    45,
+    45,
+    45
+  ],
+  "throwing_star_piercing_trail": [
+    40,
+    40,
+    40,
+    40
+  ],
+  "throwing_star_impact": [
+    28,
+    32,
+    36,
+    40,
+    40,
+    40
+  ],
+  "throwing_star_metal_fragment": [
+    35,
+    35,
+    40,
+    40,
+    45,
+    45
+  ],
+  "throwing_star_ultimate": [
+    70,
+    60,
+    60,
+    60,
+    70,
+    90,
+    80,
+    80,
+    80,
+    90,
+    100
+  ],
+  "fan_wind_arc": [
+    40,
+    45,
+    55,
+    70,
+    60,
+    65
+  ],
+  "fan_wind_cone": [
+    45,
+    45,
+    55,
+    70,
+    55,
+    55
+  ],
+  "fan_wind_wave": [
+    60,
+    60,
+    60,
+    60
+  ],
+  "fan_vortex": [
+    55,
+    55,
+    55,
+    55,
+    55,
+    55,
+    55,
+    55
+  ],
+  "fan_wind_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "fan_wind_impact": [
+    35,
+    35,
+    40,
+    50,
+    45,
+    45
+  ],
+  "fan_wind_particle": [
+    80,
+    80,
+    80,
+    80
+  ],
+  "fan_ultimate": [
+    60,
+    60,
+    65,
+    65,
+    70,
+    110,
+    70,
+    70,
+    75,
+    80,
+    90
+  ],
+  "whip_curve_slash": [
+    40,
+    45,
+    55,
+    75,
+    55,
+    55
+  ],
+  "whip_s_curve": [
+    40,
+    45,
+    55,
+    70,
+    60,
+    55
+  ],
+  "whip_spiral": [
+    40,
+    40,
+    45,
+    50,
+    55,
+    55,
+    55
+  ],
+  "whip_trail": [
+    50,
+    50,
+    50,
+    50
+  ],
+  "whip_tip_crack": [
+    40,
+    35,
+    35,
+    40,
+    40,
+    45
+  ],
+  "whip_impact": [
+    35,
+    35,
+    40,
+    50,
+    45,
+    45
+  ],
+  "whip_binding": [
+    50,
+    45,
+    50,
+    70,
+    70,
+    60
+  ],
+  "whip_ultimate": [
+    60,
+    60,
+    65,
+    65,
+    75,
+    95,
+    85,
+    80,
+    80,
+    85,
+    95
+  ],
+  "combat_hit_spark": [
+    30,
+    35,
+    40,
+    45,
+    45
+  ],
+  "combat_critical_spark": [
+    35,
+    35,
+    40,
+    45,
+    50,
+    50
+  ],
+  "combat_block": [
+    35,
+    35,
+    40,
+    45,
+    45
+  ],
+  "combat_parry": [
+    30,
+    35,
+    35,
+    40,
+    45,
+    50
+  ],
+  "combat_dodge": [
+    35,
+    35,
+    40,
+    45,
+    45
+  ],
+  "combat_dust": [
+    40,
+    45,
+    50,
+    55,
+    60
+  ],
+  "combat_qi_fragment": [
+    35,
+    40,
+    45,
+    50,
+    55
+  ],
+  "combat_metal_fragment": [
+    35,
+    35,
+    40,
+    45,
+    50
+  ],
+  "combat_shockwave": [
+    35,
+    40,
+    45,
+    50,
+    55,
+    60
+  ],
+  "movement_dash_trail": [
+    35,
+    35,
+    40,
+    45,
+    45
+  ],
+  "movement_wind": [
+    70,
+    70,
+    70,
+    70
+  ],
+  "movement_afterimage": [
+    35,
+    35,
+    40,
+    45,
+    50
+  ],
+  "movement_landing_dust": [
+    35,
+    40,
+    45,
+    55,
+    60,
+    65
+  ],
+  "cultivation_qi": [
+    50,
+    55,
+    60,
+    70,
+    95,
+    75
+  ],
+  "cultivation_qi_ring": [
+    50,
+    55,
+    60,
+    65,
+    70,
+    75
+  ],
+  "cultivation_breakthrough": [
+    55,
+    60,
+    65,
+    70,
+    75,
+    90,
+    130,
+    90,
+    85,
+    90,
+    100
+  ],
+  "cultivation_protection": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+  ]
+}

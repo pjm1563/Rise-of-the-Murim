@@ -45,8 +45,8 @@ public final class FocusPoint {
         int direction=(p.getMainArm()==Arm.RIGHT?1:-1)*(step==1?-1:1)*(follow?-1:1);
         int stroke=switch(k){
             case SWORD,SABER,DUAL,DAGGER,FAN,WHIP->1+step;
-            case FIST->4;
-            case SPEAR->5;
+            case FIST->4+step;
+            case SPEAR->7+step;
             default->0;
         };
         MurimEffectManager.swing(k==Grip.TALISMAN?TALISMAN_FLIGHT:g.technique.fx,w,b,y,r,
