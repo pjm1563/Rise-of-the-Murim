@@ -25,12 +25,12 @@ final class DuelTest {
                 var at=new BlockPos(-23,y+9,-23);
                 var fort=w.getStructureTemplateManager().getTemplate(Wuxia.id("jianghu_fortress")).orElseThrow();
                 if(!fort.place(w,at,at,new StructurePlacementData(),w.getRandom(),2))throw new IllegalStateException("fort placement");
-                Field.look(p,new Vec3d(29,y+45,48),new Vec3d(0,y+20,0));
-                Field.look(viewer,new Vec3d(-17,y+23,26),new Vec3d(0,y+21,0));
+                Field.look(p,new Vec3d(14,y+41,36),new Vec3d(0,y+22,-3));
+                Field.look(viewer,new Vec3d(-6,y+18,15),new Vec3d(0,y+23,-12));
                 f.slate(-1,"load");
             }
-            if(time==475)f.slate(822,"jianghu_fortress");
-            return time>=575;
+            if(time==510)f.slate(822,"jianghu_fortress");
+            return time>=610;
         }
         int t=time%220;
         boolean frost=time>=220;

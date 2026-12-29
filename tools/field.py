@@ -67,7 +67,7 @@ try:
     if dedicated:
         import remote
         remote.renderers(root)
-        remote.server(root/'Server',4)
+        remote.server(root/'Server',6 if dojo else 4)
         start('Server','Server',['-Dmurim.remote=true','-Dmurim.dojo='+str(dojo).lower(),'-Dmurim.hunt='+str(hunt).lower(),'-Dmurim.journey='+journey],['nogui'])
         wait_for(['Server'],'Done (',260)
     elif tour:clients=['Swordsman']
@@ -91,7 +91,7 @@ joinedFirstServer:true
 skipMultiplayerWarning:true
 onboardAccessibility:false
 bobView:false
-'''.replace('Distance:6','Distance:4' if dedicated and tour else 'Distance:6' if tour or wonders else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
+'''.replace('Distance:6','Distance:4' if dedicated and tour else 'Distance:6' if tour or wonders or dedicated and dojo else 'Distance:4' if regions else 'Distance:2').replace('guiScale:1','guiScale:2' if regions else 'guiScale:1'))
         if not tour:
             with (root/name/'options.txt').open('a') as f:f.write('lang:ko_kr\n')
         extra=['--quickPlayMultiplayer','127.0.0.1:25586'] if dedicated or name=='Witness' else []
@@ -125,6 +125,8 @@ bobView:false
         assert len(checks)==(16 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
             assert host.count("aggro=true mask=31 hp=")==2
+            for line in host.splitlines():
+                if "CHAMPION " in line:assert 0<float(line.split("actor=")[-1])<20,line
             effects="SLASH_HEAVEN SLASH_CRESCENT SLASH_TWIN SLASH_GAUNTLET SLASH_STORM THROW_DAGGER TALISMAN_FLIGHT THROW_SHURIKEN SLASH_SILK SLASH_STAFF".split()
             for name in clients:
                 log=(root/(name+'.log')).read_text(errors='replace')
