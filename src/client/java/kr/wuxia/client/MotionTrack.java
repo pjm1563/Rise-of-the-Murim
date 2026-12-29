@@ -145,11 +145,17 @@ public final class MotionTrack {
             }
         }else if(beat==2){
             switch(form){
-                case SWORD,SPEAR -> {yaw=.18f*weight;roll=.1f*weight;reach=.96f*hit;pitch=-1.26f*weight;lean=.36f*hit;}
+                case SWORD -> {pitch=-2.35f*weight+2.0f*hit;roll=.17f*weight-.27f*hit;yaw=.35f*weight-.58f*hit;reach=.62f*hit;lean=.43f*hit;}
+                case SPEAR -> {yaw=.18f*weight;roll=.1f*weight;reach=.96f*hit;pitch=-1.26f*weight;lean=.36f*hit;}
                 case SABER,GLAIVE,STAFF -> {pitch=-2.46f*weight+1.7f*hit;roll=.25f*weight;twist*=.46f;lean=.43f*hit;off=1.52f*weight;}
                 case FIST -> {pitch=.32f*weight-1.98f*hit;reach=.61f*hit;lean=.4f*weight-.52f*hit;}
                 case DART,STAR -> {roll+=1.13f*weight-1.85f*hit;reach=.79f*hit;twist*=1.5f;}
             }
+        }
+        if(beat==0&&form==SWORD){
+            pitch=-.32f*weight-1.42f*hit;
+            yaw=.81f*weight-1.89f*hit;
+            roll=.82f*weight-1.75f*hit;
         }
         step+=(beat==1?-.27f:.34f)*hit;
     }

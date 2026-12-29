@@ -35,7 +35,7 @@ jobs:
         with:
           name: murim-checks
           path: |
-            release/*-1.1.0.jar
+            release/*-1.1.1.jar
             out/gametest.xml
             run/*.png
             run/logs/latest.log

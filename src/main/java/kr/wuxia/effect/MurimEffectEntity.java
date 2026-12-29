@@ -16,6 +16,7 @@ public final class MurimEffectEntity extends Entity {
 
     private static final TrackedData<ItemStack> SEAL=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.ITEM_STACK);
     private static final TrackedData<Integer> ANCHOR=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Byte> STROKE=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.BYTE);
     private static final TrackedData<Integer> LIFE=DataTracker.registerData(MurimEffectEntity.class,TrackedDataHandlerRegistry.INTEGER);
 
     public MurimEffectEntity(EntityType<? extends MurimEffectEntity> type,World world){
@@ -31,12 +32,15 @@ public final class MurimEffectEntity extends Entity {
         b.add(SEAL,ItemStack.EMPTY);
         b.add(ANCHOR,-1);
         b.add(LIFE,0);
+        b.add(STROKE,(byte)0);
     }
     void pin(ItemStack item,int anchor,int life){
         dataTracker.set(SEAL,item.copy());
         dataTracker.set(ANCHOR,anchor);
         dataTracker.set(LIFE,Math.clamp(life,1,80));
     }
+    public int stroke(){return dataTracker.get(STROKE);}
+    void stroke(int value){dataTracker.set(STROKE,(byte)value);}
     public ItemStack seal(){return dataTracker.get(SEAL);}
     private int life(){
         int limit=dataTracker.get(LIFE);

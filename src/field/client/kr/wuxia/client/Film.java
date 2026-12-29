@@ -62,6 +62,12 @@ public final class Film implements ClientModInitializer {
     public static void report(String text){
         if(index>=49&&text.contains("|"))System.out.println("ACTION "+index+" "+tick+" "+text.replaceAll("§.",""));
     }
+    public static void body(net.minecraft.client.network.AbstractClientPlayerEntity p){
+        if(!dedicated||!camera||index<800||index>815||!p.getGameProfile().getName().equals("Swordsman"))return;
+        var layer=BattleLayer.get(p);
+        if(layer!=null&&layer.isActive()&&rendered.add(index+" body"))
+            System.out.println("BODY_DRAW "+index+" "+p.getMainHandStack().getItem());
+    }
     public static void effect(String type){
         if(index>=0&&rendered.add(index+" "+type))System.out.println("DRAW_FX "+index+" "+type);
     }
@@ -215,7 +221,9 @@ public final class Film implements ClientModInitializer {
             if(index>=800){
                 ++tick;
                 if(camera)return;
-                if(index>=810&&index<=812){
+                if(index==814){
+                    if(tick==34)c.player.swingHand(Hand.MAIN_HAND);
+                }else if(index>=810&&index<=812){
                     c.options.useKey.setPressed(tick>=19&&tick<58);
                     if(tick==19)c.interactionManager.interactItem(c.player,Hand.MAIN_HAND);
                 }else if(index==813){

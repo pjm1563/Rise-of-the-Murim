@@ -36,16 +36,22 @@ for key,(a,b,wind,hit,end,twist) in poses.items():
         if key=='fist' and step==2:w,h,e=(-23,-12,15),(-85,3,2),(-142,8,-9)
         if key=='talisman':w,h,e=(-73,-45+step*12,17),(-84,2,5),(-71,24-step*11,-8)
         if key in ('whip','fan','star') and step==1:w,h,e=mirror(wind),mirror(hit),mirror(end)
+        if key in ('sword','saber','dual','fan','whip','dagger'):
+            twist2=min(60,twist+8)
+            if step==1:w,h,e=(-98,50,-37),(-93,0,16),(-74,-57,61)
+            if step==2:w,h,e=(-168,-20,20),(-92,6,4),(-28,17,-11)
+            if key in ('sword','dual') and step==0:w,h,e=(-25,-60,68),(-93,12,5),(-144,48,-37)
+        else:twist2=twist
         def arms(x,left):
             if key in ('dual','fist') and step==1:return mirror(left),mirror(x)
             return x,left
         support=(-77,-34,-8) if key in ('spear','talisman') else (-52,-8,-21)
         delay=mirror(w) if key=='dual' else support
         moves=[frame(0,a,b,0,2,0),
-               frame(3,*arms(w,b),sign*twist,-7,-14*sign,ease='linear'),
-               frame(4,*arms(h,delay),-sign*twist*.3,12+step*3,18*sign,ease='inQuad'),
-               frame(5,*arms(e,mirror(h) if key=='dual' else support),-sign*twist,14,22*sign),
-               frame(7,*arms(e,mirror(e) if key=='dual' else b),-sign*twist*.68,9,16*sign,ease='inOutQuad'),
+               frame(3,*arms(w,b),sign*twist2,-9,-17*sign,ease='linear'),
+               frame(4,*arms(h,delay),-sign*twist2*.3,12+step*4,21*sign,ease='inQuad'),
+               frame(5,*arms(e,mirror(h) if key=='dual' else support),-sign*twist2,17,25*sign),
+               frame(7,*arms(e,mirror(e) if key=='dual' else b),-sign*twist2*.76,10,17*sign,ease='inOutQuad'),
                frame(11,a,b,0,2,0)]
         save(key+'_'+name,moves)
 for meal,duration in [('pill',21),('drink',32),('food',28)]:

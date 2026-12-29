@@ -55,7 +55,7 @@ final class Kata {
         boolean follow=t==6;
         active=!follow&&(grip==Grip.DUAL||grip==Grip.WHIP);
         var g=(Gear)weapon.getItem();
-        FocusPoint.swing(p,g,grip==Grip.DUAL&&(step==1)!=follow||grip==Grip.FIST&&step==1);
+        FocusPoint.swing(p,g,grip==Grip.DUAL&&(step==1)!=follow||grip==Grip.FIST&&step==1,step,follow);
         double reach=grip.reach;
         if(Gear.form(weapon)==Wire.Motion.HEAVY)reach=3.8;
         var eye=p.getEyePos();var front=p.getRotationVec(1);

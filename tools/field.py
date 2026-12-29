@@ -118,7 +118,16 @@ bobView:false
         assert host.count('JOURNEY ')==5
     elif dojo:
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
-        assert len(checks)==14 and all(l.endswith("true") for l in checks),checks
+        assert len(checks)==(16 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
+        if dedicated:
+            effects="SLASH_HEAVEN SLASH_CRESCENT SLASH_TWIN SLASH_GAUNTLET SLASH_STORM THROW_DAGGER TALISMAN_FLIGHT THROW_SHURIKEN SLASH_SILK SLASH_STAFF".split()
+            for name in clients:
+                log=(root/(name+'.log')).read_text(errors='replace')
+                for n,fx in [*enumerate(effects,800),(815,'SLASH_HEAVY')]:
+                    assert f'DRAW_FX {n} {fx}' in log,(name,n,fx)
+                if name=='Witness':
+                    for n in range(800,810):assert f'BODY_DRAW {n} ' in log,n
+            print('DUAL_RENDER_OK',len(effects)+1)
     elif hunt:
         assert 'HUNT_OK' in host
         for name in clients:
@@ -166,6 +175,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['BODY_DRAW ','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','HUNT_','JOURNEY ','NATURAL_WONDER ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

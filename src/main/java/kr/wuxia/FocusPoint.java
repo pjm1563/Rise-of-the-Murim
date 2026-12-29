@@ -27,7 +27,7 @@ public final class FocusPoint {
         };
         return clear(p,hand(p,left).add(p.getRotationVec(1).multiply(range-.26)));
     }
-    static void swing(PlayerEntity p,Gear g,boolean left){
+    static void swing(PlayerEntity p,Gear g,boolean left,int step,boolean follow){
         var k=Grip.of(p.getMainHandStack());if(k==null)return;
         var w=p.getWorld();Vec3d a=hand(p,left),b=tip(p,k,left);
         float y=p.getYaw(),r=p.getPitch();
@@ -42,7 +42,15 @@ public final class FocusPoint {
         }else if(k==Grip.FAN){
             for(int i:new int[]{-1,1})MurimEffectManager.spawn(SLASH_SILK,w,clear(p,a.add(b.subtract(a).rotateY(.46f*i))),y-26*i,r,1.32);
         }
-        MurimEffectManager.spawn(k==Grip.TALISMAN?TALISMAN_FLIGHT:g.technique.fx,w,b,y,r,k==Grip.FIST?1.25:k==Grip.TALISMAN?.8:1.65);
+        int direction=(p.getMainArm()==Arm.RIGHT?1:-1)*(step==1?-1:1)*(follow?-1:1);
+        int stroke=switch(k){
+            case SWORD,SABER,DUAL,DAGGER,FAN,WHIP->1+step;
+            case FIST->4;
+            case SPEAR->5;
+            default->0;
+        };
+        MurimEffectManager.swing(k==Grip.TALISMAN?TALISMAN_FLIGHT:g.technique.fx,w,b,y,r,
+            k==Grip.FIST?1.25:k==Grip.TALISMAN?.8:k==Grip.DAGGER?1.16:k==Grip.DUAL?1.43:1.65,direction*stroke);
     }
     static void aura(PlayerEntity p,MurimEffectType fx){
         MurimEffectManager.spawn(fx,p.getWorld(),abdomen(p),p.getYaw(),0,1.45);
