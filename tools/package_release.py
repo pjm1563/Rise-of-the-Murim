@@ -59,6 +59,7 @@ with zipfile.ZipFile(jar) as z:
         if n.endswith('.nbt'):verify(gzip.decompress(b)[0]==10,n)
         if n.endswith('.png'):
             size=(18,18) if "/mob_effect/" in n else (256,128) if n.endswith('/effect_atlas.png') else (32,32) if '/entity/effect/' in n else (64,32) if '/models/armor/' in n else (64,64) if '/entity/' in n else (16,16)
+            if '/textures/gui/jianghu.png' in n:size=(256,256)
             if '/textures/murim/' in n:
                 count=len(json.loads(z.read(asset+'effect/timing.json'))[Path(n).stem])
                 w,h=struct.unpack('>II',b[16:24])

@@ -38,37 +38,9 @@ public final class WuxiaClient implements ClientModInitializer {
         label=weapon.getBoundKeyLocalizedText().getString()+" "+v.cost()+(Options.hideTimers?"":" "+time(cooldown))+
             "   "+dash.getBoundKeyLocalizedText().getString()+" "+dashCost+(Options.hideTimers?"":" "+time(move));
     }
-    static void hud(DrawContext d,MinecraftClient c,int x){
-        var v=snapshot;var p=c.player;var font=c.textRenderer;
-        Ink.frame(d,x,8,156,91);
-        d.drawTextWithShadow(font,TrainingScreen.RANK[Profile.rank(v.xp())]+"  ·  "+Wuxia.SECTS[v.sect()],x+10,15,Ink.GOLD);
-        if((v.flags()&1)!=0)d.drawTextWithShadow(font,"운기",x+120,15,Ink.JADE);
-        var job=Journal.Job.byId(ledger.active());
-        if(job!=null){
-            Ink.frame(d,x,102,156,23);
-            String progress=ledger.count()>=job.target?"보상 수령":ledger.count()+"/"+job.target;
-            d.drawTextWithShadow(font,job.title,x+10,110,Ink.GOLD);
-            d.drawTextWithShadow(font,progress,x+146-font.getWidth(progress),110,Ink.JADE);
-        }
-        gauge(d,c,x,29,"체력",(int)Math.ceil(p.getHealth()),(int)Math.ceil(p.getMaxHealth()),0xffdb6356);
-        gauge(d,c,x,41,"내공",v.qi(),v.max(),0xff53c2a6);
-        gauge(d,c,x,53,"영력",v.spirit(),v.spiritMax(),0xffa191e6);
-        d.drawTextWithShadow(font,font.trimToWidth(label,138),x+9,67,Ink.PAPER);
-        for(int slot=0;slot<2;slot++){
-            var art=Arts.get(Arts.at(v.slots(),slot));
-            String key=(slot==0?first:second).getBoundKeyLocalizedText().getString();
-            d.drawTextWithShadow(font,font.trimToWidth(key+" "+(art==null?"─":art.name()),67),x+9+slot*70,81,art==null?Ink.MUTED:Ink.GOLD);
-        }
-    }
-    static void gauge(DrawContext d,MinecraftClient c,int x,int y,String name,int value,int max,int color){
-        d.drawTextWithShadow(c.textRenderer,name,x+9,y,Ink.PAPER);
-        Ink.bar(d,x+34,y+2,65,value,max,color);
-        String amount=value+"/"+max;
-        d.drawTextWithShadow(c.textRenderer,amount,x+146-c.textRenderer.getWidth(amount),y,Ink.PAPER);
-    }
     @Override public void onInitializeClient(){
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ledger.ID,(v,c)->ledger=v);
-        HitboxView.register();RefiningTooltip.register();
+        HitboxView.register();Floating.register();RefiningTooltip.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
         });
@@ -79,9 +51,9 @@ public final class WuxiaClient implements ClientModInitializer {
         evade=key("evade",GLFW.GLFW_KEY_LEFT_ALT);
         dash=key("dash",GLFW.GLFW_KEY_R);map=key("map",GLFW.GLFW_KEY_M);
         training=key("training",GLFW.GLFW_KEY_K);quick=key("quick",GLFW.GLFW_KEY_J);palm=key("palm",GLFW.GLFW_KEY_Z);
-        first=key("first",GLFW.GLFW_KEY_X);second=key("second",GLFW.GLFW_KEY_C);weapon=key("weapon",GLFW.GLFW_KEY_Y);
+        first=key("first",GLFW.GLFW_KEY_X);second=key("second",GLFW.GLFW_KEY_V);weapon=key("weapon",GLFW.GLFW_KEY_Y);
         cycle=key("cycle",GLFW.GLFW_KEY_B);
-        rest=key("rest",GLFW.GLFW_KEY_V);heal=key("heal",GLFW.GLFW_KEY_G);qi=key("qi",GLFW.GLFW_KEY_H);
+        rest=key("rest",GLFW.GLFW_KEY_G);heal=key("heal",GLFW.GLFW_KEY_C);qi=key("qi",GLFW.GLFW_KEY_H);
         ClientPlayNetworking.registerGlobalReceiver(Wire.Hud.ID,(h,c)->{
             if(h.flags()==128){c.client().setScreen(new Choose());return;}
             boolean draw=h.choices()!=0&&(snapshot==null||snapshot.choices()==0);
@@ -95,6 +67,7 @@ public final class WuxiaClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.ID,(m,c)->{
             var world=c.client().world;
             if(world!=null && world.getEntityById(m.actor()) instanceof net.minecraft.client.network.AbstractClientPlayerEntity p){
+                if(p==c.client().player)ScrollHud.motion(m.kind());
                 var track=((MotionTrack.Owner)p).wuxia$track();
                 if(m.kind()>=60){
                     BattleLayer.cue(p,m.kind());
@@ -102,7 +75,7 @@ public final class WuxiaClient implements ClientModInitializer {
                 }else track.start(m.kind(),p.age,m.prop());
             }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;ledger=EMPTY;grades=new byte[Manual.COUNT];HitboxView.clear();label="";jumped=false;});
+        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{atlas.clear();snapshot=null;ledger=EMPTY;grades=new byte[Manual.COUNT];HitboxView.clear();Floating.pool.clear();ScrollHud.reset();label="";jumped=false;});
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             if(c.player==null||c.world==null)return;
             BattleLayer.shake*=.46f;
@@ -141,16 +114,7 @@ public final class WuxiaClient implements ClientModInitializer {
                 if(effect.shouldShowIcon())space=Math.max(space,effect.getEffectType().value().isBeneficial()?20:46);
             }
             if(space>0&&c.isDemo())space+=15;
-            boolean right=!Options.hideMap&&Options.left;
-            draw.getMatrices().push();
-            if(right)draw.getMatrices().translate(0,space,0);
-            hud(draw,c,right?draw.getScaledWindowWidth()-164:8);
-            draw.getMatrices().pop();
-            if(!Options.hideMap){
-                int top=11+(Options.left?0:space);
-                int r=Math.min(Options.radius,Math.max(16,(draw.getScaledWindowHeight()-top-44)/2));
-                atlas.draw(draw,c,Options.left?r+10:draw.getScaledWindowWidth()-r-10,r+top,r,4);
-            }
+            ScrollHud.draw(draw,c,space,false);
         });
         Actors.FRIENDS.forEach((k,t)->EntityRendererRegistry.register(t,c->new Human<Actors.Friend>(c,k)));
         Actors.ENEMIES.forEach((k,t)->EntityRendererRegistry.register(t,c->k.equals("black_water_serpent")?new SerpentRenderer(c):new Human<Actors.Enemy>(c,k)));

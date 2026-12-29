@@ -29,6 +29,13 @@ public final class Wire {
         send(p,cue);
         for(var viewer:PlayerLookup.tracking(p))if(viewer!=p && viewer.squaredDistanceTo(p)<=48*48) send(viewer,cue);
     }
+    public record Number(int actor,float amount,int style) implements CustomPayload {
+        public static final Id<Number> ID=new Id<>(Wuxia.id("number"));
+        static final PacketCodec<RegistryByteBuf,Number> CODEC=PacketCodec.of((n,b)->{
+            b.writeVarInt(n.actor);b.writeFloat(n.amount);b.writeByte(n.style);
+        },b->new Number(b.readVarInt(),b.readFloat(),b.readUnsignedByte()));
+        public Id<Number> getId(){return ID;}
+    }
     public record Input(int action) implements CustomPayload {
         public static final Id<Input> ID=new Id<>(Wuxia.id("input"));
         public static final PacketCodec<RegistryByteBuf,Input> CODEC=PacketCodec.of((v,b)->b.writeByte(v.action),b->new Input(b.readUnsignedByte()));
@@ -89,6 +96,7 @@ public final class Wire {
     }
     static void register(){
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
+        PayloadTypeRegistry.playS2C().register(Number.ID,Number.CODEC);
         PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
         PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
         PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);

@@ -43,6 +43,10 @@ final class Practice {
     }
     static float health(LivingEntity e){return e.getHealth()+e.getAbsorptionAmount();}
     static void report(ServerPlayerEntity p,String label,MurimEffectType fx,LivingEntity e,float amount,boolean heal){
+        report(p,label,fx,e,amount,heal,false);
+    }
+    static void report(ServerPlayerEntity p,String label,MurimEffectType fx,LivingEntity e,float amount,boolean heal,boolean crit){
+        if(amount>0)Wire.send(p,new Wire.Number(e.getId(),amount,heal?2:crit?1:fx.name().contains("POISON")?3:0));
         if(get(p).debug)Wire.send(p,new Wire.Bounds(e.getBoundingBox(),0,0,1));
         boolean dummy=e instanceof Actors.Friend f&&f.dummy();
         String number=String.format(Locale.ROOT,"%.1f",Math.max(0,amount));

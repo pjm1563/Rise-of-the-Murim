@@ -48,6 +48,44 @@ final class Atlas {
             cursor=(cursor+1)%LIMIT;size=Math.min(LIMIT,size+1);
         }
     }
+    void compass(DrawContext d,MinecraftClient c){
+        var p=c.player;var a=Options.cfg;var f=c.textRenderer;
+        int px=p.getBlockX(),pz=p.getBlockZ(),s=a.zoom;
+        double yaw=a.rotate?Math.toRadians(180-p.getYaw()):0;
+        double sin=Math.sin(yaw),cos=Math.cos(yaw);
+        for(int j=-34;j<34;j++){
+            int half=Math.min(34,48-Math.abs(j));d.fill(41-half,41+j,41+half,42+j,0xf018201e);
+        }
+        int cell=16/s;
+        for(int i=0;i<size;i++){
+            int dx=xs[i]*16+8-px,dz=zs[i]*16+8-pz;
+            if(Math.abs(dx)>40*s||Math.abs(dz)>40*s)continue;
+            int x=(int)Math.round((cos*dx-sin*dz)/s),y=(int)Math.round((sin*dx+cos*dz)/s);
+            int radius=Math.max(1,cell/2);
+            if(Math.max(Math.abs(x),Math.abs(y))+radius>36||Math.abs(x)+Math.abs(y)+cell>51)continue;
+            d.fill(41+x-radius,41+y-radius,41+x+radius,41+y+radius,colors[i]);
+        }
+        for(var pin:visible){
+            int dx=pin.x-px,dz=pin.z-pz;
+            int x=(int)((cos*dx-sin*dz)/s),y=(int)((sin*dx+cos*dz)/s);
+            if(Math.hypot(x,y)<30)Ink.sprite(d,33+x,31+y,80,64,16,16);
+        }
+        Ink.sprite(d,1,1,0,64,80,80);
+        double facing=a.rotate?Math.PI:Math.toRadians(p.getYaw());
+        int x=41-(int)Math.round(Math.sin(facing)*5),y=41+(int)Math.round(Math.cos(facing)*5);
+        d.fill(39,39,43,43,Ink.PAPER);d.fill(x-1,y-1,x+2,y+2,Ink.JADE);
+        d.drawCenteredTextWithShadow(f,"N",41+(int)(sin*28),37-(int)(cos*28),Ink.GOLD);
+        if(a.showZone){
+            var key=c.world.getBiome(p.getBlockPos()).getKey().orElse(null);
+            if(key!=null){
+                String zone=net.minecraft.text.Text.translatable(key.getValue().toTranslationKey("biome")).getString();
+                Ink.panel(d,1,78,80,15,4);
+                String name=f.trimToWidth(zone,66);
+                d.drawText(f,name,41-f.getWidth(name)/2,82,0xff362419,false);
+            }
+        }
+        if(a.coords||a.clock)d.drawCenteredTextWithShadow(f,(a.coords?px+" "+pz:"")+(a.clock?"  "+((c.world.getTimeOfDay()/1000+6)%24)+"h":""),41,94,Ink.PAPER);
+    }
     void draw(DrawContext d,MinecraftClient c,int x,int y,int r,int scale){
         if(c.player==null)return;
         int px=c.player.getBlockX(),pz=c.player.getBlockZ();

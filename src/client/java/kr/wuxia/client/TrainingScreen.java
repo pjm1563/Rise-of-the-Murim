@@ -23,6 +23,21 @@ class TrainingScreen extends Screen {
     Wire.Hud seen;
     Wire.Ledger last;
     int offer=1;
+    private long opened=System.currentTimeMillis(),closing;
+    @Override public void render(DrawContext d,int mx,int my,float delta){
+        long time=System.currentTimeMillis();
+        if(closing!=0&&time-closing>180){super.close();return;}
+        float f=Options.cfg.still?1f:closing==0?Math.min(1,(time-opened)/270f):Math.max(0,1-(time-closing)/180f);
+        if(f<1){
+            int half=Math.max(1,(int)(160*f));
+            d.enableScissor(width/2-half,0,width/2+half,height);
+        }
+        try{super.render(d,mx,my,delta);}finally{if(f<1)d.disableScissor();}
+    }
+    @Override public void close(){
+        if(Options.cfg.still||snapshot==null||client.player==null){super.close();return;}
+        if(closing==0){closing=System.currentTimeMillis();tone(.74f);}
+    }
     float health,maxHealth;
     TrainingScreen(){this(0);}
     TrainingScreen(int tab){super(Text.literal("강호록"));page=tab;}
@@ -59,6 +74,7 @@ class TrainingScreen extends Screen {
             var b=button(10+i*58,40,56,18,TABS[i],()->switchPage(tab));
             b.selected=page==i;b.active=seen.school()!=0||tab==3;
         }
+        button(278,11,18,18,"⚙",()->client.setScreen(new Options(this)));
         switch(page){
             case 0 -> {
                 for(int i=0;i<3;i++){
@@ -141,16 +157,23 @@ class TrainingScreen extends Screen {
         }
     }
     void line(DrawContext d,String s,int dx,int dy,int color){
-        d.drawTextWithShadow(textRenderer,s,x+dx,y+dy,color);
+        if(dy>=59){
+            int ink=color==GOLD?0xff882d20:color==JADE?0xff185145:color==VIOLET?0xff4a3269:color==MUTED?0xff624c37:0xff251c14;
+            if(page==0&&dy>=110&&dy<=190)d.drawTextWithShadow(textRenderer,s,x+dx,y+dy,color);
+            else d.drawText(textRenderer,s,x+dx,y+dy,ink,false);
+        }else d.drawTextWithShadow(textRenderer,s,x+dx,y+dy,color);
     }
     void right(DrawContext d,String s,int dy,int color){line(d,s,292-textRenderer.getWidth(s),dy,color);}
     @Override public void renderBackground(DrawContext d,int mx,int my,float delta){
         if(seen==null)return;
         d.fill(0,0,width,height,0xac071015);
-        frame(d,x,y,308,222);mountain(d,x+6,y+5);
+        panel(d,x,y,308,222,4);mountain(d,x+6,y+5);
+        panel(d,x-3,y+2,9,218,1);panel(d,x+302,y+2,9,218,1);
         d.fill(x+15,y+10,x+33,y+30,RED);
-        line(d,"武",19,16,GOLD);line(d,"강 호 록",42,16,PAPER);
-        right(d,Wuxia.SECTS[seen.sect()]+"  /  "+SCHOOL[seen.school()],16,GOLD);
+        line(d,"武",19,16,GOLD);
+        line(d,client.player==null?"강 호 록":textRenderer.trimToWidth(client.player.getName().getString(),74),42,16,PAPER);
+        sprite(d,x+124,y+11,96+16*Profile.rank(seen.xp()),48,16,16);
+        line(d,RANK[Profile.rank(seen.xp())]+" · "+Wuxia.SECTS[seen.sect()]+" · "+SCHOOL[seen.school()],145,16,PAPER);
         switch(page){
             case 0 -> trainingPage(d);
             case 1 -> artsPage(d);

@@ -30,7 +30,7 @@ final class Combat {
         s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
         MurimEffectManager.spawn(SLASH_SPARK,p.getWorld(),p.getEyePos().add(front.multiply(.7)),p.getYaw(),0,1);
         s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
-        Wire.cue(p,Wire.Motion.PARRY);msg(p,(parry?"§6✦ 튕겨내기":"§b✦ 막기")+" · 내공 −"+cost);return true;
+        Wire.send(p,new Wire.Number(p.getId(),0,parry?4:5));Wire.cue(p,Wire.Motion.PARRY);msg(p,(parry?"§6✦ 튕겨내기":"§b✦ 막기")+" · 내공 −"+cost);return true;
     }
     static boolean ready(ServerPlayerEntity p,Session s,long end,int cost){
         long left=end-clock(p);
@@ -103,7 +103,7 @@ final class Combat {
             Practice.report(p,name,fx,target,0,false);
             return false;
         }
-        Practice.report(p,name,fx,target,target instanceof Actors.Friend?damage:before-Practice.health(target),false);
+        Practice.report(p,name,fx,target,target instanceof Actors.Friend?damage:before-Practice.health(target),false,critical);
         success(p,target,damage,critical,spec);
         return true;
     }
