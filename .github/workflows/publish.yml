@@ -1,0 +1,47 @@
+name: Publish verified Murim 1.1.1
+on:
+  push:
+    branches: [feature/murim-0.4]
+permissions: {}
+jobs:
+  release:
+    if: contains(github.event.head_commit.message, '[publish-1.1.1]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    env:
+      VERIFIED: 7d9baa014d5a213eef4317b8909460caf7ac363e
+      RUN_ID: '52506688141'
+      JAR: Rise-of-the-Murim-1.21.1-1.1.1.jar
+      SHA: a1a28f0e5e6d1ba2c4e4cb878c1e755fa0fbc5343253777c3a032fc5a78fe9c6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 15
+          persist-credentials: false
+      - name: Confirm build and production source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg rev "$VERIFIED" '.conclusion=="success" and .head_sha==$rev and .name=="Murim checks"'
+          git diff --exit-code "$VERIFIED" HEAD -- src/main src/client build.gradle settings.gradle gradle.properties gradle License.md THIRD_PARTY_LICENSES.md tools/package_release.py
+      - uses: actions/download-artifact@v5
+        with:
+          name: murim-checks
+          github-token: ${{ github.token }}
+          run-id: ${{ env.RUN_ID }}
+          path: dist
+      - name: Publish a single Fabric mod and check the uploaded file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$SHA  dist/release/$JAR" | sha256sum -c -
+          gh release create v1.1.1 "dist/release/$JAR" --target "$GITHUB_SHA" --title "Rise of the Murim 1.1.1 · 강호성" --notes-file docs/RELEASE_1.1.1.md --latest
+          gh release view v1.1.1 --json url,tagName,isDraft,assets | tee "$RUNNER_TEMP/release.json"
+          jq -e --arg file "$JAR" '.isDraft==false and (.assets|length)==1 and .assets[0].name==$file and .assets[0].state=="uploaded"' "$RUNNER_TEMP/release.json"
+          gh release download v1.1.1 -p "$JAR" -D checked
+          echo "$SHA  checked/$JAR" | sha256sum -c -
