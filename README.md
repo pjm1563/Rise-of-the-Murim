@@ -1,22 +1,22 @@
 # Rise of the Murim
 
-**개발 버전 1.1.3** · [병기별 궤적과 서버 검증 기록](docs/TEST_1.1.3.md)
+**1.2.0 · 독과 약수** · [양조록과 12종 처방](docs/brewing.md) · [성능 점검과 부하 시험 결과](docs/performance.md) · [변경 기록](docs/RELEASE_1.2.0.md)
 
-매화검의 꽃잎과 비취쌍검의 교차 검기, 현철중검의 묵직한 횡베기를 추가했습니다. 짧은 전투 효과는 근처 플레이어에게 모아서 보내고 거점 이동은 서버가 바쁜 틱을 피해 처리합니다. 개발 버전을 시험할 때는 서버와 클라이언트 모두 1.1.3을 사용하세요.
+양조대에서 어색한 물약에 독감자를 넣어 **청사독**을 만드세요. 청사독에 거미줄을 넣으면 움직임과 공격력을 떨어뜨리는 연골산, 한옥을 넣으면 독과 둔화를 함께 거는 빙수산이 됩니다. 완성된 독에는 화약을 넣어 던질 수 있습니다. `/murim brew`로 야생에서도 조합과 효력을 확인하세요.
 
 Minecraft Java 1.21.1용 무협 RPG입니다. 다섯 계열에서 무공을 익히고 열두 문파 중 한 곳에 입문합니다. 기존 캐릭터의 계열, 문파, 비급과 숙련은 그대로 이어집니다.
 
-## 정식 버전 1.1.2 설치
+## 정식 버전 1.2.0 설치
 
-Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [1.1.2 JAR](https://github.com/pjm1563/Rise-of-the-Murim/releases/download/v1.1.2/Rise-of-the-Murim-1.21.1-1.1.2.jar) 하나만 넣습니다. Fabric API 0.116.19와 PlayerAnimator 2.0.1이 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
+Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기존 모드 JAR을 빼고 [1.2.0 JAR](https://github.com/pjm1563/Rise-of-the-Murim/releases/download/v1.2.0/Rise-of-the-Murim-1.21.1-1.2.0.jar) 하나만 넣습니다. Fabric API 0.116.19와 PlayerAnimator 2.0.1이 내장되어 있습니다. 서버와 클라이언트 모두 같은 버전이 필요합니다. 새 지형과 추가된 문파 사부는 처음 생성되는 청크에서 찾을 수 있습니다.
 
-**1.1.2 검객의 길** · [치트 OFF와 ON 명령어 및 의뢰 9개](docs/commands.md) · [보안 지원 범위](SECURITY.md)
+**1.2.0 명령어와 지원** · [치트 OFF와 ON 명령어 및 의뢰 9개](docs/commands.md) · [보안 지원 범위](SECURITY.md)
 
 검술에 팔꿈치와 손목의 시간차를 주고 착검 시 검을 낮췄습니다. 화산·마교·북해·중원 장로의 복식과 관모를 구분했습니다. 강호성 입문과 팔경 순례를 진행하고, 적양무군 또는 설령수호장 토벌 의뢰를 완료해 **낙일홍련도**와 **청죽유엽검**을 획득하세요. 두 병기는 각각 근거리 화염 베기와 세 갈래 속박 검기를 사용합니다.
 
-[Blockbench 검객 골격](studio/swordsmanship/sword.geo.json)을 열고 [검술 모션](studio/swordsmanship/sword.animation.json)을 불러오세요. [전체 모션 44개](studio/swordsmanship/animation.json), [파지와 키프레임](docs/blades.md), [병기별 이펙트 도감](docs/weapon_effects.md)을 함께 제공합니다. 게임은 일부 검술 동작에 관절 데이터를 직접 적용하고 다른 병기는 PlayerAnimator와 무기별 보정으로 재생합니다.
+[Blockbench 검객 골격](studio/swordsmanship/sword.geo.json)을 열고 [검술 모션](studio/swordsmanship/sword.animation.json)을 불러오세요. [전체 모션 44개](studio/swordsmanship/animation.json), [파지와 키프레임](docs/blades.md), [병기별 이펙트 도감](docs/weapon_effects.md)을 함께 제공합니다. 어깨·팔꿈치·손목과 허벅지·무릎이 이어서 움직입니다. 매화검의 첫 사선은 위에서 아래로 베고, 봉인속박부는 맞은 적의 몸을 법진에서 뻗은 두 사슬로 묶습니다.
 
-[검증 기록과 시험 환경](TEST_REPORT.md) · [의뢰 화면](docs/quests.png) · [환경설정](docs/settings.png)
+[1.2.0 전용 서버 측정](docs/performance.md) · [1.1.3 시험](docs/TEST_1.1.3.md) · [이전 시험 환경](TEST_REPORT.md) · [의뢰 화면](docs/quests.png) · [환경설정](docs/settings.png)
 
 ![화산의 매화 장로, 마교의 혈월 장로, 북해의 한옥 장로, 중원의 표국 장로](docs/elders.png)
 
@@ -97,7 +97,7 @@ Java 21과 Fabric Loader 0.20.1을 사용하세요. 월드를 백업한 뒤 기�
 
 비급 42종은 일반, 희귀, 에픽, 전설, 신화 등급으로 나뉩니다. 계열과 문파 조건을 충족하면 우클릭으로 습득하며, 기존 캐릭터의 무공과 장착 슬롯은 유지됩니다. 서버의 `config/murim-manuals.properties`에서 야생 출현율을 조절할 수 있습니다.
 
-`/murim hitbox on`과 `/murim hitbox off`로 본인 화면의 판정 표시를 전환합니다. 권한 레벨 2 이상이면 가방에 14칸을 비우고 `/murim testall`로 시험 상자를 받을 수 있습니다.
+`/murim hitbox on`과 `/murim hitbox off`로 본인 화면의 판정 표시를 전환합니다. 권한 레벨 2 이상이면 가방에 15칸을 비우고 `/murim testall`로 시험 상자를 받을 수 있습니다.
 
 ## 커스텀 이펙트 1단계
 

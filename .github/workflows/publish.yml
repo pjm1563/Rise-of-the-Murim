@@ -1,21 +1,21 @@
-name: Publish verified Murim 1.1.2
+name: Publish verified Murim 1.2.0
 on:
   push:
     branches: [feature/murim-0.4]
 permissions: {}
 jobs:
   release:
-    if: contains(github.event.head_commit.message, '[publish-1.1.2]')
+    if: contains(github.event.head_commit.message, '[publish-1.2.0]')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
       actions: read
       contents: write
     env:
-      VERIFIED: 4178e36792a3a6cf7b819f3cddb7285c5a72a433
-      RUN_ID: '52554948709'
-      JAR: Rise-of-the-Murim-1.21.1-1.1.2.jar
-      SHA: 8349757147c6398c67969df7ea3ba2f5082082ed956349ddb743fc476cde64a6
+      VERIFIED: 448038a81b086ef0f3b11e94874f75a141a0412d
+      RUN_ID: '52673530360'
+      JAR: Rise-of-the-Murim-1.21.1-1.2.0.jar
+      SHA: 45cd6e19495585647f5a2374cdcfb053755dd8da8416fe6cedd62d87cbca5c2a
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,7 +27,8 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg rev "$VERIFIED" '.conclusion=="success" and .head_sha==$rev and .name=="Murim checks"'
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52554948523" | jq -e --arg rev "$VERIFIED" '.conclusion=="success" and .head_sha==$rev and .name=="Murim field capture"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52673530419" | jq -e --arg rev "$VERIFIED" '.conclusion=="success" and .head_sha==$rev and .name=="Murim field capture"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52673626727" | jq -e --arg rev "10f63372561e1b70be0b406d99ca2dcc9544ee5f" '.conclusion=="success" and .head_sha==$rev and .name=="Murim field capture"'
           python3 tools/verify_gallery.py docs/effect-capture.txt
           git diff --exit-code "$VERIFIED" HEAD -- src/main src/client build.gradle settings.gradle gradle.properties gradle License.md THIRD_PARTY_LICENSES.md tools/package_release.py
       - uses: actions/download-artifact@v5
@@ -42,8 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "$SHA  dist/release/$JAR" | sha256sum -c -
-          gh release create v1.1.2 "dist/release/$JAR" --target "$GITHUB_SHA" --title "Rise of the Murim 1.1.2 · 검객의 길" --notes-file docs/RELEASE_1.1.2.md --latest
-          gh release view v1.1.2 --json url,tagName,isDraft,assets | tee "$RUNNER_TEMP/release.json"
+          gh release create v1.2.0 "dist/release/$JAR" --target "$GITHUB_SHA" --title "Rise of the Murim 1.2.0 · 독과 약수" --notes-file docs/RELEASE_1.2.0.md --latest
+          gh release view v1.2.0 --json url,tagName,isDraft,assets | tee "$RUNNER_TEMP/release.json"
           jq -e --arg file "$JAR" '.isDraft==false and (.assets|length)==1 and .assets[0].name==$file and .assets[0].state=="uploaded"' "$RUNNER_TEMP/release.json"
-          gh release download v1.1.2 -p "$JAR" -D checked
+          gh release download v1.2.0 -p "$JAR" -D checked
           echo "$SHA  checked/$JAR" | sha256sum -c -

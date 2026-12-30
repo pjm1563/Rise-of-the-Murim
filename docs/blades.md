@@ -2,7 +2,7 @@
 
 ## Blockbench에서 동작 불러오기
 
-[편집본](../release/Wuxia-Studio-1.21.1.zip)을 풀고 `studio/swordsmanship`의 모델을 엽니다. 애니메이션 탭에서 JSON을 가져오고 이름 끝의 `idle`, `rise`, `cut`, `down`을 차례대로 재생합니다. 모델의 칼날은 파지 확인용입니다. 실제 게임 아이템은 편집본의 Blockbench 폴더에 있습니다.
+[편집본](../release/Wuxia-Studio-1.21.1.zip)을 풀고 `studio/swordsmanship`의 모델을 엽니다. 애니메이션 탭에서 JSON을 가져오고 검은 이름 끝의 `idle`, `diagonal`, `cut`, `down`을 차례대로 재생합니다. 모델의 칼날은 파지 확인용입니다. 실제 게임 아이템은 편집본의 Blockbench 폴더에 있습니다.
 
 | 모델 | 애니메이션 |
 | --- | --- |

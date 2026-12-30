@@ -1,4 +1,4 @@
-# 강호 명령어 · Fabric 1.21.1 / 모드 1.1.2
+# 강호 명령어 · Fabric 1.21.1 / 모드 1.2.0
 
 대괄호 안은 생략할 수 있습니다. 꺾쇠 안에는 실제 값을 넣습니다. 다른 모드가 같은 명령어를 먼저 등록하면 그 명령어가 우선합니다.
 
@@ -9,6 +9,7 @@
 | `/wuxia`, `/wuxia guide` | 안내와 입문서 재지급 |
 | `/wuxia compass` | 입문한 문파의 위치 탐색 |
 | `/murim quest take <번호>`, `/murim quest cancel <번호>`, `/murim quest claim <번호>` | 의뢰 수락, 포기, 보상 수령 |
+| `/murim brew` | [무림 양조록](brewing.md)에서 독 8종과 약수 4종의 조합과 효력 확인 |
 | `/murim hitbox [on 또는 off]` | 내 화면의 투사체·대상·범위·각도 표시 전환 |
 | `/sethome [이름]`, `/home [이름]`, `/delhome [이름]` | 개인 거점 저장, 이동, 삭제. 이름을 생략하면 기본 거점을 사용 |
 | `/homes` | 이동할 거점 선택. 기본 거점을 최대 8초간 미리 준비 |
@@ -44,7 +45,9 @@
 
 | 채팅에 입력 | 기능 |
 | --- | --- |
-| `/murim testall` | 시험 상자에 무기, 부적, 영약, 미정련 영단, 5등급 비급 지급. 가방에 14칸이 필요합니다 |
+| `/murim testall` | 시험 상자에 무기, 부적, 영약, 미정련 영단, 5등급 비급, 투척 독과 약수 지급. 가방에 15칸이 필요합니다 |
+| `/murim benchmark full <1~3>` | [10초 부하 시험](performance.md). 플레이어 위치에 강도별 목인 6·12·24기 소환. 서버당 한 번에 한 명만 실행 |
+| `/murim benchmark clean` | 시험 전용 객체를 즉시 제거. 서버 콘솔에서도 사용 가능 |
 | `/setwarp <이름>` | 현재 위치를 공용 워프로 저장 |
 | `/gamemode creative`, `/gamemode survival`, `/gamemode spectator` | 크리에이티브, 생존, 관전 |
 | `/give @s wuxia_rpg:bamboo_sword`, `/give @s wuxia_rpg:sunset_saber` | 신규 검과 도 시험 |

@@ -1,4 +1,4 @@
-# Rise of the Murim 1.1.2
+# Rise of the Murim 1.2.0
 
 [자동 태세·연격·의뢰·병기 숙련과 이전 테스트 결과](docs/hunt.md)
 
@@ -6,7 +6,7 @@ Minecraft Java Edition **1.21.1** · Java **21** · Fabric Loader **0.20.1** · 
 
 [3단계 연단술과 복용 효과](docs/alchemy.md) · [2단계 조작법, 비급 설정, 판정 표시와 멀티플레이 측정](docs/phase2.md) · [17종 조합법](docs/market.md)
 
-[1.1.2 명령어와 의뢰](docs/commands.md) · [병기별 이펙트 57종](docs/weapon_effects.md) · [검객 모션](docs/blades.md)
+[1.2.0 명령어와 의뢰](docs/commands.md) · [병기별 이펙트 57종](docs/weapon_effects.md) · [검객 모션](docs/blades.md)
 
 ## 모델 편집
 
@@ -22,7 +22,7 @@ Minecraft Java Edition **1.21.1** · Java **21** · Fabric Loader **0.20.1** · 
 ## 시작하기
 
 1. [Fabric 설치 도구](https://fabricmc.net/use/installer/)에서 게임 버전 1.21.1과 로더 0.20.1을 선택한다. 게임과 서버가 종료된 상태에서 진행한다.
-2. [GitHub 릴리즈의 Rise-of-the-Murim-1.21.1-1.1.2.jar](https://github.com/pjm1563/Rise-of-the-Murim/releases/tag/v1.1.2) 하나를 해당 프로필의 `mods` 폴더에 복사한다. Fabric API와 PlayerAnimator를 내장했다. 멀티플레이는 서버와 참여자 모두 같은 버전을 쓴다.
+2. [GitHub 릴리즈의 Rise-of-the-Murim-1.21.1-1.2.0.jar](https://github.com/pjm1563/Rise-of-the-Murim/releases/tag/v1.2.0) 하나를 해당 프로필의 `mods` 폴더에 복사한다. Fabric API와 PlayerAnimator를 내장했다. 멀티플레이는 서버와 참여자 모두 같은 버전을 쓴다.
 3. 이전 `murim` 0.1.0과 동시 사용이 차단된다. 0.1.0에서 진행도 자동 이전은 지원하지 않는다. 기존 월드는 백업하며 자연 생성은 새로 생성되는 청크에서 확인한다.
 4. 체질 뽑기권 5장으로 서로 다른 후보 다섯 중 둘을 확정한다. 후보를 나중에 고르려면 K로 다시 연다. 처음 받은 **기초 무공 선택서**를 우클릭하거나 `/wuxia guide`를 입력한다. 선택은 캐릭터당 한 번이다. 무소속으로 시작해 무기와 비급, 나침반을 받는다. 비급을 우클릭해 읽는다.
 5. 나침반 또는 `/wuxia compass`로 오버월드의 문파를 찾는다. 한 번에 최대 81개 후보를 검사하므로 주변에 결과가 없을 수 있다. 다른 곳으로 이동한 뒤 다시 시도한다. 문파와 계열이 맞으면 본당 사부나 입문 비석을 우클릭해 가입하고 도포와 전용 비급을 받는다.
@@ -79,6 +79,10 @@ Minecraft Java Edition **1.21.1** · Java **21** · Fabric Loader **0.20.1** · 
 - `/tpa 이름`, `/tpahere 이름`, `/tpaccept` 또는 `/tpyes`, `/tpdeny` 또는 `/tpno`, `/tpcancel`, `/tptoggle`. 60초 이내 상대방이 동의해야 이동한다.
 - `/sethome [이름]`, `/homes`, `/home [이름]`, `/delhome [이름]`, `/spawn`, `/back`, `/warp [이름]`, `/setwarp 이름`을 지원한다. 공용 워프 등록은 권한 레벨 2 이상이다. 이동 대기는 3초이며 /back은 이 모드의 명령으로 이동하기 직전 위치로 돌아간다. 같은 이름의 명령이 먼저 등록돼 있으면 덮어쓰지 않는다.
 
+## 양조와 부하 시험
+
+야생에서는 `/murim brew`로 [양조록](docs/brewing.md)을 읽습니다. 관리자는 `/murim benchmark full 1`로 10초 시험을 시작합니다. 강도는 1부터 3까지입니다. 중단은 `/murim benchmark clean`으로 할 수 있습니다. [측정 방법과 시험 결과](docs/performance.md)를 확인하세요.
+
 ## 개발과 성능 점검
 
 경로는 저장소 루트를 기준으로 읽는다. 모든 리소스가 포함되어 있어 일반 빌드에는 Python이 필요 없다. Windows에서 개발 클라이언트가 시작 중 경로 변환 오류를 내면 짧은 영문 경로에서 실행한다. 테스트 플래그는 배포 빌드와 분리한다.
@@ -95,7 +99,7 @@ python tools/package_release.py
 | 등록 | `src/main/java/kr/wuxia/Wuxia.java`가 Gear, Relics, Actors, SectStructure, Wire, ModSounds, Social을 연결한다. Yarn 1.21.1의 실제 클래스명은 AttributeModifiersComponent다. |
 | 과도한 틱 작업 | Wuxia.Session에서 플레이어별 10틱 상태 비교, 20틱 내공 회복을 분산한다. Actors의 특수 공격은 5틱 분산과 개별 대기를 사용한다. Hint는 서버 전체 3틱에 위치 후보 한 곳만 검사한다. 동기식 후보 조회 자체의 비용은 남는다. |
 | 투사체와 소리 | Combat과 Bolt는 시전자당 3개, 32틱, 1~3회로 제한한다. 짧은 이동 구간과 벽을 먼저 검사하고 미로드 청크에서 폐기한다. 서버 가상 투사체라 청크에 저장하지 않는다. 궤적 효과는 1블록 이상 이동 시 생성하며 SoundHelper는 발신자별 4틱 간격으로 재생한다. 22.05 kHz 모노 OGG 3개와 게임 내 차임 이벤트 하나를 사용한다. |
-| 패킷과 저장 | Wire가 입력과 HUD·마커·동작 알림을 분리한다. 스킬은 시전자와 48블록 내 추적자에게 시작만 전송한다. Profile은 UUID별 저장, 기본값 생략, 좌표 long 압축, 귀환 좌표 외 최대 64개 지점으로 제한한다. 차원 이동과 퇴장 시 임시 동작과 탐색을 정리한다. |
+| 패킷과 저장 | Wire가 입력과 HUD·마커·동작 알림을 분리한다. 스킬은 시전자와 32블록 내 추적자에게 시작만 전송한다. Profile은 UUID별 저장, 기본값 생략, 좌표 long 압축, 귀환 좌표 외 최대 64개 지점으로 제한한다. 차원 이동과 퇴장 시 임시 동작과 탐색을 정리한다. |
 | 클라이언트 | `src/client/java/kr/wuxia/client/` 아래 MotionTrack, Clothes, Atlas, WuxiaClient 및 `kr/wuxia/mixin/`의 시점별 믹스인이 담당한다. 프레임마다 관절 배열을 만들지 않는다. 지도는 주변 로드 청크의 대표색을 10틱마다 최대 9개 표본으로 수집하고 2,048개를 순환 보관한다. 지형 표본은 차원과 접속 세션 한정이고 등록 지점은 저장한다. |
 | 모델과 구조물 | `tools/generate.py`, `tools/armory.py`, `tools/phase2.py`, `tools/alchemy.py`, `tools/sites_data.py`, `tools/villages.py`, `tools/regions.py`, `tools/recipes.py`가 리소스를 재생성한다. 수작업 수정 전 원본을 보관한다. 178개 아이템을 입체 모델로 표시한다. 무기와 취선옥패는 13개 기본 형태를 사용하며 개별 장식이 추가된다. 손의 기준점은 (8,8,8)이다. 색상은 16×16 재질 시트, 착용 장비는 64×32, 인체 UV는 64×64이다. 구조물은 `src/main/resources/data/wuxia_rpg/structure`와 `worldgen`의 Jigsaw 정의로 연결된다. |
 | 패키징 | Java 21 컴파일의 사용 중단 경고를 오류로 처리한다. `build.gradle`은 테스트 진입점, 원본 오디오와 고정 버전 Fabric API 이외의 중첩 JAR을 거부한다. `tools/package_release.py`는 CRC, 모델, 패킷용 모드 메타데이터, 자막, OGG, 구조물 등과 Fabric API 체크섬을 검사한다. |

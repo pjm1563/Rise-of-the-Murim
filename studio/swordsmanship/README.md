@@ -1,4 +1,4 @@
-# 검술 동작 편집본 1.1.4
+# 검술 동작 편집본 1.2.0
 
 Blockbench에서 Bedrock 모델인 `sword.geo.json`, `greatsword.geo.json`, `dual.geo.json` 중 하나를 엽니다. 애니메이션 탭에서 `animation.json`을 불러오면 11개 자세의 대기 동작과 3단 공격을 확인할 수 있습니다. 검만 편집할 때는 `sword.animation.json`을 사용합니다. 두 파일에 같은 검 모션이 있으므로 한 번에 하나만 불러오세요.
 
