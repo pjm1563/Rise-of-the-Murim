@@ -989,6 +989,29 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void compactCombatData(TestContext ctx){
+        var reg=ctx.getWorld().getRegistryManager();
+        var profile=new Profile();
+        profile.books=1L<<3;
+        var empty=profile.writeNbt(new net.minecraft.nbt.NbtCompound(),reg);
+        ctx.assertTrue(!empty.contains("questTimers")&&!empty.contains("grades")&&!empty.contains("weapons"),"omit defaults");
+        profile.grades[3]=4;
+        profile.journal.cooldown[2]=791;
+        var data=profile.writeNbt(new net.minecraft.nbt.NbtCompound(),reg);
+        ctx.assertTrue(data.getLongArray("questTimers").length==3&&data.getByteArray("grades").length==4,"trim suffix");
+        var saved=Profile.read(data,reg);
+        ctx.assertTrue(saved.grade(3)==4&&saved.journal.cooldown[2]==791&&saved.journal.cooldown[3]==0,"restore sparse arrays");
+        var buf=new net.minecraft.network.RegistryByteBuf(io.netty.buffer.Unpooled.buffer(),reg);
+        try{
+            Wire.Ranks.CODEC.encode(buf,new Wire.Ranks(profile.grades));
+            ctx.assertTrue(buf.readableBytes()==5&&java.util.Arrays.equals(profile.grades,Wire.Ranks.CODEC.decode(buf).values()),"sparse rank packet");
+        }finally{buf.release();}
+        var forward=new net.minecraft.util.math.Vec3d(0,0,1);
+        ctx.assertTrue(Technique.scythe.inArc(new net.minecraft.util.math.Vec3d(2,0,0),forward)
+            &&!Technique.scythe.inArc(forward.negate(),forward)&&!Technique.scythe.inArc(forward.multiply(6),forward),"combat cone");
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void brewing(TestContext ctx){
         var registry=ctx.getWorld().getBrewingRecipeRegistry();
         var contents=net.minecraft.component.DataComponentTypes.POTION_CONTENTS;
@@ -1035,6 +1058,7 @@ public class Checks implements FabricGameTest {
         var buffer=new net.minecraft.network.RegistryByteBuf(io.netty.buffer.Unpooled.buffer(),world.getRegistryManager());
         try{
             kr.wuxia.effect.EffectBatch.CODEC.encode(buffer,batch);
+            ctx.assertTrue(buffer.readableBytes()<2560,"compressed 96 marks");
             var packet=kr.wuxia.effect.EffectBatch.CODEC.decode(buffer);
             ctx.assertTrue(packet.equals(batch)&&buffer.readableBytes()==0,"batch round trip");
             var e=packet.marks().getFirst().entity(world);

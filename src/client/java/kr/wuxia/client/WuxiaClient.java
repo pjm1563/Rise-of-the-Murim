@@ -85,7 +85,7 @@ public final class WuxiaClient implements ClientModInitializer {
             if(cooldown>0||move>0){cooldown=Math.max(0,cooldown-1);move=Math.max(0,move-1);
                 if(!Options.hideTimers && ((elapsed&1)==0||cooldown+move==0))refresh();}
             for(var p:c.world.getPlayers()){
-                if(c.player.squaredDistanceTo(p)<=48*48)((MotionTrack.Owner)p).wuxia$track().tick(p);
+                if(c.player.squaredDistanceTo(p)<=32*32)((MotionTrack.Owner)p).wuxia$track().tick(p);
             }
             if(++elapsed%10==0)atlas.sample(c);
             boolean jump=c.options.jumpKey.isPressed();

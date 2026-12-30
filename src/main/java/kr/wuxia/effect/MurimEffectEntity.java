@@ -75,7 +75,11 @@ public final class MurimEffectEntity extends Entity {
         if(id<0)return;
         var anchor=getWorld().getEntityById(id);
         if(anchor==null||!anchor.isAlive()||squaredDistanceTo(anchor)>100){discard();return;}
-        setPosition(anchor.getBoundingBox().getCenter().add(Vec3d.fromPolar(0,getYaw()).multiply(anchor.getWidth()*.5+.06)));
+        double r=anchor.getWidth()*.5+.06;
+        float yaw=getYaw()*((float)Math.PI/180f);
+        var box=anchor.getBoundingBox();
+        setPosition((box.minX+box.maxX)*.5-net.minecraft.util.math.MathHelper.sin(yaw)*r,
+            (box.minY+box.maxY)*.5,(box.minZ+box.maxZ)*.5+net.minecraft.util.math.MathHelper.cos(yaw)*r);
     }
     @Override public boolean isAttackable(){return false;}
     @Override public boolean isPushable(){return false;}

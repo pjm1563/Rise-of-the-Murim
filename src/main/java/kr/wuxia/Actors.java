@@ -215,8 +215,8 @@ public final class Actors {
                 }else{
                     next=age+(phase?48:72);
                     MurimEffectManager.spawn(SKILL_FOG,w,getPos(),getYaw(),0,10);
-                    for(var p:w.getPlayers(p->!p.isSpectator()&&!p.isCreative()&&squaredDistanceTo(p)<25&&canSee(p)))
-                        if(p.damage(getDamageSources().mobAttack(this),phase?9:6))
+                    for(var p:w.getPlayers())
+                        if(!p.isSpectator()&&!p.isCreative()&&squaredDistanceTo(p)<25&&canSee(p)&&p.damage(getDamageSources().mobAttack(this),phase?9:6))
                             p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80,phase?1:0,false,false,true));
                 }
                 sounds.play(this,getPos(),ModSounds.HIT,.6f);return;
@@ -231,8 +231,9 @@ public final class Actors {
             if(boss()||is("tomb_guardian")){
                 next=age+(phase?45:75);
                 double radius=phase?5:3.5;
-                for(var p:w.getPlayers(p->!p.isSpectator() && squaredDistanceTo(p)<radius*radius && canSee(p)
-                        && (phase || p.getPos().subtract(getPos()).dotProduct(toward)>0))){
+                for(var p:w.getPlayers()){
+                    if(p.isSpectator()||squaredDistanceTo(p)>=radius*radius||
+                        (!phase&&p.getPos().subtract(getPos()).dotProduct(toward)<=0)||!canSee(p))continue;
                     if(p.damage(getDamageSources().mobAttack(this),boss()?10:7))
                         p.takeKnockback(1,getX()-p.getX(),getZ()-p.getZ());
                 }

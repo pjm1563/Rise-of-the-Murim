@@ -24,7 +24,8 @@ final class SealChains {
             point(b,m,p,tangent,side,X[i]*.61f,Y[i]*.45f,edge);
         }
     }
-    static void draw(VertexConsumer b,Matrix4f m,MurimEffectEntity e,float delta,int detail){
+    private final Vector3f p=new Vector3f(),u=new Vector3f(),v=new Vector3f(),normal=new Vector3f();
+    void draw(VertexConsumer b,Matrix4f m,MurimEffectEntity e,float delta,int detail){
         var target=e.captive();
         if(target==null||!target.isAlive()||target.isRemoved())return;
         var diff=target.getLerpedPos(delta).subtract(e.getPos());
@@ -39,7 +40,6 @@ final class SealChains {
         int alpha=Math.round(248*fade)<<24;
         int edge=alpha|(gold?0xffba3c:0xb471ff),dark=alpha|(gold?0x67380f:0x33185a);
         int light=alpha|(gold?0xfff6bc:0xf4dfff);
-        var p=new Vector3f();var u=new Vector3f();var v=new Vector3f();var normal=new Vector3f();
         int arms=detail==0?2:gold?3:2;
         boolean fine=detail>=2;
         for(int strand=0;strand<arms;strand++){

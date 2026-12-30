@@ -37,6 +37,14 @@ final class Benchmark {
     private final ArrayList<Entity> transientEntities=new ArrayList<>();
     private final List<ServerPlayerEntity> viewers=new ArrayList<>();
     private final LongAdder bytes=new LongAdder(),packets=new LongAdder();
+    private final List<java.lang.management.GarbageCollectorMXBean> collectors=java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
+    private long gcCount,gcMs;
+    private void readGc(int sign){
+        for(var collector:collectors){
+            gcCount+=sign*Math.max(0,collector.getCollectionCount());
+            gcMs+=sign*Math.max(0,collector.getCollectionTime());
+        }
+    }
     private long start,sampleAt,totalNs,maxNs,heapStart,heapMax,tests,hits,created,encodes;
     private int ticks,sampleTicks,activeFx,peakFx,peakShots;
     private double minTps=20;
@@ -81,6 +89,7 @@ final class Benchmark {
         }
         followPlayer=null;
         active=b;
+        b.readGc(-1);
         b.heapStart=b.heapMax=heap();
         b.tell("강도 "+level+" · 목인 "+(6<<(level-1))+"기 · 10초 · 중단 /murim benchmark clean");
         return 1;
@@ -197,13 +206,12 @@ final class Benchmark {
             double reach=Math.min(6,art.range);
             var forward=pos.subtract(origin).normalize();
             var end=origin.add(forward.multiply(reach));
-            double threshold=Math.cos(Math.toRadians(art.angle));
             for(var target:world.getEntitiesByClass(Actors.Friend.class,new Box(origin,origin).expand(reach),e->e.getType()==Actors.TARGET)){
                 tests++;
                 if(target.squaredDistanceTo(origin)>reach*reach)continue;
                 if(art.shots>0){
                     if(target.getBoundingBox().expand(.25).raycast(origin,end).isEmpty())continue;
-                }else if(target.getPos().subtract(origin).normalize().dotProduct(forward)<threshold)continue;
+                }else if(!art.inArc(target.getPos().subtract(origin),forward))continue;
                 hits++;
                 target.setHealth(target.getHealth()<=2?target.getMaxHealth():target.getHealth()-1);
             }
@@ -227,7 +235,9 @@ final class Benchmark {
     private void finish(String reason){
         if(active!=this)return;
         active=null;
-        long elapsed=Math.max(1,System.nanoTime()-(start==0?System.nanoTime():start));
+        long now=System.nanoTime();
+        long elapsed=Math.max(1,now-start);
+        readGc(1);
         long used=heap();
         int removed=0;
         for(var e:transientEntities)if(!e.isRemoved()){e.discard();removed++;}
@@ -239,12 +249,12 @@ final class Benchmark {
         for(var p:viewers)if(!p.isRemoved())Wire.send(p,new Wire.Trial(-id,owner.getId()));
         viewers.clear();
         if(ticks>0){
-            if(sampleTicks>0&&System.nanoTime()-sampleAt>=SECOND/2)minTps=Math.min(minTps,sampleTicks*1e9/(System.nanoTime()-sampleAt));
+            if(sampleTicks>0&&(now-sampleAt>=SECOND/2||sampleTicks==ticks))minTps=Math.min(minTps,sampleTicks*1e9/Math.max(1,now-sampleAt));
             tell(String.format(Locale.ROOT,"%s · 강도 %d · %.2f초 %d틱 · TPS 최저 %.2f 평균 %.2f · MSPT 평균 %.2f 최대 %.2f",
                 reason,intensity,elapsed/1e9,ticks,minTps,Math.min(20,ticks*1e9/elapsed),totalNs/1e6/ticks,maxNs/1e6));
             tell(String.format(Locale.ROOT,"힙 증감 %+.1f MiB · 최고 %.1f MiB · 서버 효과 종료 시 %d 최대 %d · 투사체 최대 %d",
                 mib(used-heapStart),mib(heapMax),activeFx,peakFx,peakShots));
-            tell("모드 통신 "+packets.sum()+"건 "+bytes.sum()+" B · 판정 "+hits+"/"+tests+" · NBT 왕복 "+encodes+" · 생성 "+created);
+            tell("모드 통신 "+packets.sum()+"건 "+bytes.sum()+" B · 판정 "+hits+"/"+tests+" · NBT 왕복 "+encodes+" · 생성 "+created+" · GC "+gcCount+"회 "+gcMs+" ms");
         }
         followTime=System.nanoTime()+2*SECOND;followHeap=heap();followPlayer=owner.getUuid();
         tell("BENCH_CLEAN "+reason+" · 제거 "+removed+" · 잔여 "+remaining+" · 힙 "+Math.round(mib(followHeap))+" MiB");

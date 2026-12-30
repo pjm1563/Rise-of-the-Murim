@@ -56,7 +56,7 @@ public final class Wuxia implements ModInitializer {
         void sync(ServerPlayerEntity p,long now,boolean force){
             Profile d=data;
             var journal=d.journal.snapshot(p,now,ledger);
-            if(force||!journal.equals(ledger)){ledger=journal;Wire.send(p,journal);}
+            if(force||journal!=ledger){ledger=journal;Wire.send(p,journal);}
             int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
             if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
                 && d.spirit==lastSpirit&&d.blessings==lastBlessings&&d.traits==lastTraits&&d.choices==lastChoices

@@ -101,40 +101,39 @@ public final class JointRig {
         m.multiply(hands[idx]);
         m.translate((idx==0?1:-1)/16.0,-.625,.125);
     }
-    private static Quaternionf rotation(ModelPart p){
-        return new Quaternionf().rotationZYX(p.roll,p.yaw,p.pitch);
-    }
-    private static void orient(ModelPart p,Quaternionf q){
-        var v=q.normalize().getEulerAnglesZYX(new Vector3f());
+    private final Quaternionf chain=new Quaternionf(),upperRotation=new Quaternionf();
+    private final Vector3f hold=new Vector3f(),jointAxis=new Vector3f(),elbowDir=new Vector3f(),elbowPos=new Vector3f(),temp=new Vector3f();
+    private void orient(ModelPart p,Quaternionf q){
+        var v=q.normalize().getEulerAnglesZYX(temp);
         p.pitch=v.x;p.yaw=v.y;p.roll=v.z;
     }
     private void support(int sign){
         var lead=limbs[mirrored?1:0];var rear=limbs[mirrored?0:1];
         var a=lead.upper;var b=rear.upper;
-        var q=rotation(a);
-        var grip=new Vector3f(lead.center,4,0).rotate(q);
-        q.mul(rotation(lead.lower));
-        grip.add(new Vector3f(0,4,0).rotate(q));
-        q.mul(rotation(lead.palm));
-        grip.add(new Vector3f(0,1,-1).rotate(q));
-        grip.add(new Vector3f(sign*1.1f,0,2.45f).rotate(q.mul(hands[mirrored?1:0])));
+        var q=chain.rotationZYX(a.roll,a.yaw,a.pitch);
+        var grip=hold.set(lead.center,4,0).rotate(q);
+        q.rotateZYX(lead.lower.roll,lead.lower.yaw,lead.lower.pitch);
+        grip.add(temp.set(0,4,0).rotate(q));
+        q.rotateZYX(lead.palm.roll,lead.palm.yaw,lead.palm.pitch);
+        grip.add(temp.set(0,1,-1).rotate(q));
+        grip.add(temp.set(sign*1.1f,0,2.45f).rotate(q.mul(hands[mirrored?1:0])));
         grip.add(a.pivotX-b.pivotX,a.pivotY-b.pivotY,a.pivotZ-b.pivotZ);
         float len=grip.length();
         if(len<.001f)return;
-        var axis=new Vector3f(grip).div(len);
+        var axis=jointAxis.set(grip).div(len);
         float pull=Math.clamp(len-10,.0f,1.35f);
         b.pivotX+=axis.x*pull;b.pivotY+=axis.y*pull;b.pivotZ+=axis.z*pull;
         float reach=Math.clamp(len-pull,2.3f,9.98f);
         float h=16+rear.center*rear.center;
         float along=(reach*reach+h-36)/(2*reach);
-        var bend=new Vector3f(sign*.68f,1,.26f);
+        var bend=elbowDir.set(sign*.68f,1,.26f);
         bend.fma(-bend.dot(axis),axis);
         if(bend.lengthSquared()<.00001f)bend.set(0,0,1).cross(axis);
-        var elbow=new Vector3f(axis).mul(along).fma((float)Math.sqrt(Math.max(0,h-along*along)),bend.normalize());
-        var upper=new Quaternionf().rotationTo(new Vector3f(rear.center,4,0),elbow);
+        var elbow=elbowPos.set(axis).mul(along).fma((float)Math.sqrt(Math.max(0,h-along*along)),bend.normalize());
+        var upper=upperRotation.rotationTo(temp.set(rear.center,4,0),elbow);
         orient(b,upper);
-        var forearm=new Vector3f(axis).mul(reach).sub(elbow).rotate(upper.conjugate());
-        orient(rear.lower,new Quaternionf().rotationTo(new Vector3f(0,1,0),forearm));
+        var forearm=hold.set(axis).mul(reach).sub(elbow).rotate(upper.conjugate());
+        orient(rear.lower,chain.rotationTo(temp.set(0,1,0),forearm));
         rear.palm.pitch=0;rear.palm.yaw=0;rear.palm.roll=0;
     }
     public boolean pose(PlayerEntityModel<?> m,AbstractClientPlayerEntity p,float delta,float stride,float amount,int kind,MotionTrack track){

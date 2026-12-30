@@ -13,16 +13,17 @@ import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity> {
     private static final Identifier ATLAS=texture("effect_atlas"),GLOW=texture("model_glow"),SHARD=texture("model_shard");
+    private static final RenderLayer INK=RenderLayer.getEntityTranslucentEmissive(ATLAS);
     private static final int LIGHT=LightmapTextureManager.MAX_LIGHT_COORDINATE;
     private static final String[] FACES={"north","south","west","east","up","down"};
     private static final int[][] CORNERS={{5,4,0,1},{6,7,3,2},{4,6,2,0},{7,5,1,3},{4,5,7,6},{2,3,1,0}};
     public static int quality=2;
+    private final SealChains chains=new SealChains();
     private final InkSheets sheets;
     private final Point[] model;
 
@@ -58,14 +59,15 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
     }
     @Override public Identifier getTexture(MurimEffectEntity e){return ATLAS;}
     @Override public boolean shouldRender(MurimEffectEntity e,Frustum frustum,double x,double y,double z){
-        double r=e.scale()*e.kind().size*1.5+2;
-        return e.shouldRender(e.squaredDistanceTo(x,y,z))&&frustum.isVisible(new Box(e.getPos(),e.getPos()).expand(r));
+        if(!e.shouldRender(e.squaredDistanceTo(x,y,z)))return false;
+        double r=e.captive()!=null?12:e.scale()*e.kind().size*1.5+2;
+        return frustum.isVisible(e.getBoundingBox().expand(r));
     }
     static void vertex(VertexConsumer b,Matrix4f m,float x,float y,float z,int color,float u,float v){
         b.vertex(m,x,y,z).color(color).texture(u,v).overlay(OverlayTexture.DEFAULT_UV).light(LIGHT).normal(0,1,0);
     }
     private static void tile(MatrixStack m,VertexConsumerProvider out,int cell,int color,float w,float h){
-        var b=out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS));
+        var b=out.getBuffer(INK);
         var matrix=m.peek().getPositionMatrix();
         float u=(cell%4*64+.5f)/256,v=(cell/4*64+.5f)/128;
         float right=u+63f/256,bottom=v+63f/128;
@@ -118,7 +120,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         boolean busy=LocalEffects.crowded();
         int detail=distance>=784?0:distance>=324||busy?Math.min(quality,1):quality;
         if(e.captive()!=null){
-            SealChains.draw(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),e,delta,detail);
+            chains.draw(out.getBuffer(INK),m.peek().getPositionMatrix(),e,delta,detail);
             return;
         }
         if(detail>0&&(busy?distance<100:quality>1||distance<256))
@@ -146,7 +148,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             m.push();aim(m,e);
             float r=Math.min(1.6f,e.scale()*type.size);
             m.scale(r,r,r);
-            Brushwork.scatter(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),type,t,color);
+            Brushwork.scatter(out.getBuffer(INK),m.peek().getPositionMatrix(),type,t,color);
             m.pop();
         }
         if(!e.seal().isEmpty()&&form!=Form.MARK){
@@ -186,7 +188,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
             m.push();aim(m,e);
             float r=whip?1:e.scale()*type.size;
             m.scale(r,r,r);
-            var points=out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS));
+            var points=out.getBuffer(INK);
             if(whip||spear)Brushwork.cord(points,m.peek().getPositionMatrix(),t,color,e.scale(),spear,detail==2);
             else Brushwork.blade(m,points,e,t,color,detail==2);
             m.pop();
@@ -229,13 +231,13 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin-e.getYaw()));
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
                 tile(m,out,form.cell,color,.5f,.5f);
-                if(detail>0)Brushwork.ritual(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),type,t,color,detail==2);
+                if(detail>0)Brushwork.ritual(out.getBuffer(INK),m.peek().getPositionMatrix(),type,t,color,detail==2);
                 if(form==MurimEffectType.Form.SEAL){
                     m.translate(0,0,.015f);
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
                     tile(m,out,6,color,.32f,.32f);
                     if(detail==2&&type.name().startsWith("TALISMAN_"))
-                        Brushwork.trigrams(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m,color);
+                        Brushwork.trigrams(out.getBuffer(INK),m,color);
                     int marks=switch(type){
                         case TALISMAN_FORMATION->9;
                         case TALISMAN_STRIKE->5;

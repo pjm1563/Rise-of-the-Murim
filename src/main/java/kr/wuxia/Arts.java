@@ -182,8 +182,9 @@ public final class Arts {
         for(var e:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(radius,2,radius),
             e->e.isAlive()&&(e instanceof HostileEntity||e instanceof Actors.Friend f&&f.dummy()))){
             var offset=e.getPos().subtract(p.getPos());
-            if(offset.lengthSquared()>radius*radius||!p.canSee(e))continue;
+            if(offset.lengthSquared()>radius*radius)continue;
             if(cue==SNOW&&offset.dotProduct(forward)<.5*offset.horizontalLength())continue;
+            if(!p.canSee(e))continue;
             var target=(LivingEntity)e;
             if(Combat.hit(p,target,spec,Manual.power(Wuxia.get(p).data,id,spec.power()),get(id).name,cue==SNOW?SKILL_SNOW:cue==EMBER?SKILL_EMBER:SKILL_ROAR)){
                 if(cue==EMBER)target.setOnFireFor(3);

@@ -139,13 +139,12 @@ public enum TalismanType {
             int hits=0;
             var bound=type==BINDING||type==FORMATION?new java.util.ArrayList<Integer>(4):null;
             if(type==HEALING&&eligible(p,p)) {heal(p,p);hits++;}
-            for(var e:w.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(r),e->e!=p&&e.isAlive())){
+            for(var e:w.getEntitiesByClass(LivingEntity.class,new Box(center,center).expand(r),e->e!=p&&e.isAlive()&&(type==HEALING?ally(p,e):enemy(e)))){
                 if(!eligible(p,e))continue;
                 if(type==HEALING){
-                    if(!ally(p,e))continue;
                     heal(p,e);
                 }else{
-                    if(!enemy(e)||!Combat.hit(p,e,spec,value,"@"+move.name(),type.fx))continue;
+                    if(!Combat.hit(p,e,spec,value,"@"+move.name(),type.fx))continue;
                     switch(type){
                         case FIRE->e.setOnFireFor(4);
                         case ICE->{e.setFrozenTicks(Math.max(120,e.getFrozenTicks()));slow(e,60,8);}

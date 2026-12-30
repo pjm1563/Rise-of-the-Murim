@@ -87,12 +87,15 @@ enum Technique {
     enum Effect {STUN,SEAL,PLAIN,PIERCE,PUSH,WEAK,FROST,BURN,DRAIN,LAUNCH,DART,POISON,SNARE,VENOM,ICE,FOG}
     final String title;
     final int shots;
-    final double angle,speed,range;
+    final double angle,speed,range,cosAngle;
     final MurimEffectType fx;
     final Effect effect;
     Technique(String name,int shots,double degrees,double speed,double range,MurimEffectType fx,Effect effect){
-        title=name;this.shots=shots;angle=Math.toRadians(degrees);this.speed=speed;this.range=range;
+        title=name;this.shots=shots;angle=Math.toRadians(degrees);cosAngle=Math.cos(angle);this.speed=speed;this.range=range;
         this.fx=fx;this.effect=effect;
+    }
+    boolean inArc(Vec3d offset,Vec3d front){
+        return offset.lengthSquared()<=range*range&&(angle>=Math.PI||offset.dotProduct(front)>=cosAngle*offset.horizontalLength()-.001);
     }
     boolean launch(ServerPlayerEntity p,Gear.Spec spec,float power){
         var s=get(p);
@@ -117,7 +120,7 @@ enum Technique {
         for(var entity:p.getWorld().getOtherEntities(p,p.getBoundingBox().expand(range,2,range),
                 e->e.isAlive()&&(e instanceof HostileEntity||e instanceof Actors.Friend f&&f.dummy()))){
             var offset=entity.getPos().subtract(p.getPos());
-            if(offset.lengthSquared()>range*range||offset.dotProduct(front)<Math.cos(angle)*offset.horizontalLength()-.001||!p.canSee(entity))continue;
+            if(!inArc(offset,front)||!p.canSee(entity))continue;
             strike(p,(LivingEntity)entity,spec,power);
             if(++hits>=6)break;
         }

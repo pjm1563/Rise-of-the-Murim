@@ -56,9 +56,11 @@ public final class Journal {
         return new Wire.Ledger(active,count,lock,key,mastery);
     }
     void save(NbtCompound n){
-        var values=new NbtCompound();
-        weapons.forEach(values::putInt);
-        if(!values.isEmpty())n.put("weapons",values);
+        if(!weapons.isEmpty()){
+            var values=new NbtCompound();
+            weapons.forEach(values::putInt);
+            n.put("weapons",values);
+        }
         int last=cooldown.length;
         while(last>0&&cooldown[last-1]==0)last--;
         if(last>0)n.putLongArray("questTimers",java.util.Arrays.copyOf(cooldown,last));

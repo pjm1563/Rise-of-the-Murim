@@ -68,7 +68,8 @@ final class Kata {
         var eye=p.getEyePos();var front=p.getRotationVec(1);
         var box=p.getBoundingBox().expand(reach);
         var targets=p.getWorld().getOtherEntities(p,box,e->e.isAlive()&&valid(e)&&!e.isSpectator());
-        targets.sort(Comparator.comparingDouble(p::squaredDistanceTo));
+        if(targets.size()>1)targets.sort(Comparator.comparingDouble(p::squaredDistanceTo));
+        var spearTip=grip==Grip.SPEAR?eye.add(front.multiply(reach)):null;
         Practice.area(p,p.getPos(),reach,reach,grip.arc);
         float damage=(float)p.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
         int hits=0;
@@ -77,9 +78,10 @@ final class Kata {
             var delta=e.getBoundingBox().getCenter().subtract(eye);
             double width=e.getWidth()*.5;
             double forward=front.dotProduct(delta);
-            if(e.getBoundingBox().squaredMagnitude(eye)>reach*reach||forward<-.05||!p.canSee(e))continue;
-            if(forward+width<Math.cos(Math.toRadians(grip.arc))*delta.length())continue;
-            if(grip==Grip.SPEAR&&e.getBoundingBox().expand(.32).raycast(eye,eye.add(front.multiply(reach))).isEmpty())continue;
+            if(e.getBoundingBox().squaredMagnitude(eye)>reach*reach||forward<-.05)continue;
+            if(forward+width<grip.cosArc*delta.length())continue;
+            if(spearTip!=null&&e.getBoundingBox().expand(.32).raycast(eye,spearTip).isEmpty())continue;
+            if(!p.canSee(e))continue;
             float base=damage*(step==2?1.22f:1);
             if(grip==Grip.DAGGER&&target.getRotationVec(1).dotProduct(delta.normalize())>.55)base*=1.55f;
             if(grip==Grip.DUAL||grip==Grip.WHIP)base*=follow?.55f:.69f;

@@ -15,13 +15,13 @@ public enum Grip {
     FAN(125,3.1,85),WHIP(275,4.5,80);
     public final String key;
     public final int durability;
-    public final double reach,arc;
+    public final double reach,arc,cosArc;
     public final TagKey<Item> tag;
     public static final Grip[] ALL=values();
     Grip(int points,double range,int angle){
         ToolMaterial base=ToolMaterials.IRON;
         durability=Math.round(base.getDurability()*(points/250f));
-        reach=range;arc=angle;key=name().toLowerCase(Locale.ROOT);
+        reach=range;arc=angle;cosArc=Math.cos(Math.toRadians(arc));key=name().toLowerCase(Locale.ROOT);
         tag=TagKey.of(RegistryKeys.ITEM,Wuxia.id("combat/"+key));
     }
     static Grip classify(String id,int school){

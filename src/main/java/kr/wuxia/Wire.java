@@ -91,7 +91,17 @@ public final class Wire {
     }
     public record Ranks(byte[] values) implements CustomPayload {
         public static final Id<Ranks> ID=new Id<>(Wuxia.id("ranks"));
-        static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->b.writeByteArray(v.values),b->new Ranks(b.readByteArray(Manual.COUNT)));
+        static final PacketCodec<RegistryByteBuf,Ranks> CODEC=PacketCodec.of((v,b)->{
+            int end=v.values.length;
+            while(end>0&&v.values[end-1]==0)end--;
+            b.writeVarInt(end);b.writeBytes(v.values,0,end);
+        },b->{
+            int end=b.readVarInt();
+            if(end<0||end>Manual.COUNT)throw new IllegalArgumentException("rank slots");
+            byte[] values=new byte[Manual.COUNT];
+            b.readBytes(values,0,end);
+            return new Ranks(values);
+        });
         public Id<Ranks> getId(){return ID;}
     }
     public record Bounds(net.minecraft.util.math.Box box,float yaw,float arc,int style) implements CustomPayload {
