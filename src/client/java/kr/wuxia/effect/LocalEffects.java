@@ -1,6 +1,8 @@
 package kr.wuxia.effect;
 
 import java.util.ArrayDeque;
+import java.util.IdentityHashMap;
+import net.minecraft.entity.LivingEntity;
 import kr.wuxia.Grip;
 import kr.wuxia.Wire;
 import kr.wuxia.Actors;
@@ -14,13 +16,18 @@ import net.minecraft.client.world.ClientWorld;
 public final class LocalEffects {
     private static final int LIMIT=384;
     private static final ArrayDeque<MurimEffectEntity> live=new ArrayDeque<>();
+    private static final IdentityHashMap<LivingEntity,MurimEffectEntity> bound=new IdentityHashMap<>(),formations=new IdentityHashMap<>();
+    private static void unlink(MurimEffectEntity e){
+        var target=e.captive();
+        if(target!=null)(e.kind()==MurimEffectType.TALISMAN_FORMATION?formations:bound).remove(target,e);
+    }
     private static int nextId=-1_000_000_000;
     private static final ArrayDeque<MurimEffectEntity> samples=new ArrayDeque<>();
     private static int trial,actor,frames,peak,cues;
     private static Grip pose;
     private static long started;
     private static ClientWorld scene;
-    public static boolean crowded(){return live.size()+samples.size()>100;}
+    public static int population(){return live.size()+samples.size();}
     public static Grip pose(int id){return trial!=0&&actor==id?pose:null;}
     public static Grip action(int id,int action){
         if(trial==0||actor!=id)return null;
@@ -28,7 +35,7 @@ public final class LocalEffects {
         return pose=Grip.ALL[(action-60)/3];
     }
     private static void reset(){
-        for(var e:samples)if(!e.isRemoved())e.discard();
+        for(var e:samples){unlink(e);if(!e.isRemoved())e.discard();}
         samples.clear();scene=null;pose=null;trial=actor=frames=peak=cues=0;
     }
     private LocalEffects(){}
@@ -63,26 +70,28 @@ public final class LocalEffects {
             for(int id:v.targets()){
                 if(!(w.getEntityById(id) instanceof net.minecraft.entity.LivingEntity target)||!target.isAlive()
                     ||target.squaredDistanceTo(v.origin())>100)continue;
-                MurimEffectEntity chain=null;
+                var index=v.formation()?formations:bound;
                 boolean testing=target.getType()==Actors.TARGET;
                 if(testing&&trial==0)continue;
-                for(var e:testing?samples:live)if(!e.isRemoved()&&e.captive()==target&&e.kind()==type){chain=e;break;}
-                if(chain==null){
+                var chain=index.get(target);
+                if(chain==null||chain.isRemoved()){
                     chain=new MurimEffectEntity(MurimEffectManager.ENTITY,w);
                     chain.configure(type,v.formation()?4.5f:2.5f);
                     if(testing)chain.run=trial;
                     chain.bind(target,v.origin());
-                    add(w,chain);
+                    add(w,chain);index.put(target,chain);
                 }else chain.bind(target,v.origin());
             }
         });
         ClientTickEvents.END_WORLD_TICK.register(LocalEffects::expire);
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{reset();live.clear();});
+        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->{reset();live.clear();bound.clear();formations.clear();});
     }
     private static void add(ClientWorld w,MurimEffectEntity e){
         var queue=e.run==0?live:samples;
         int limit=e.run==0?LIMIT:256;
-        while(queue.size()>=limit)queue.removeFirst().discard();
+        while(queue.size()>=limit){
+            var expired=queue.removeFirst();unlink(expired);expired.discard();
+        }
         do{
             if(nextId>=-500_000_000)nextId=-1_000_000_000;
             e.setId(nextId++);
@@ -98,12 +107,10 @@ public final class LocalEffects {
     }
     private static void expire(ArrayDeque<MurimEffectEntity> queue,ClientWorld world){
         queue.removeIf(e->{
-            if(e.isRemoved())return true;
-            if(e.getWorld()!=world){e.discard();return true;}
-            if(!world.getChunkManager().isChunkLoaded(e.getChunkPos().x,e.getChunkPos().z)){
-                e.discard();return true;
-            }
-            return false;
+            if(!e.isRemoved()&&e.getWorld()==world&&world.getChunkManager().isChunkLoaded(e.getChunkPos().x,e.getChunkPos().z))return false;
+            unlink(e);
+            if(!e.isRemoved())e.discard();
+            return true;
         });
     }
 }

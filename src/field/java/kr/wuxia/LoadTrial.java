@@ -14,10 +14,20 @@ final class LoadTrial {
         if(age++==0){
             if(stage==0){
                 f.slate(-1,"benchmark");
+                var dispatcher=p.getServer().getCommandManager();
+                dispatcher.executeWithPrefix(p.getCommandSource().withLevel(0),"murim benchmark full 1");
+                run(p,"full 0");
+                run(p,"full 4");
+                if(Benchmark.running())throw new IllegalStateException("permission or intensity");
+                System.out.println("BENCH_ACCESS_OK");
                 p.setStackInHand(Hand.MAIN_HAND,Gear.item("plum_blossom_sword").getDefaultStack());
             }
             run(p,"full "+(stage==3?1:stage+1));
             if(!Benchmark.running())throw new IllegalStateException("benchmark unavailable");
+        }
+        if(stage==3&&age==3){
+            p.getServer().getCommandManager().executeWithPrefix(p.getCommandSource().withLevel(0),"murim benchmark clean");
+            if(!Benchmark.running())throw new IllegalStateException("unprivileged stop");
         }
         if(stage==3&&age==7)run(p,"clean");
         if(Benchmark.running())return false;

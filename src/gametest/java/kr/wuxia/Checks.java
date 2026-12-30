@@ -1013,6 +1013,7 @@ public class Checks implements FabricGameTest {
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void brewing(TestContext ctx){
+        var tester=net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Apothecary"));
         var registry=ctx.getWorld().getBrewingRecipeRegistry();
         var contents=net.minecraft.component.DataComponentTypes.POTION_CONTENTS;
         ctx.assertTrue(Brews.potions.size()==12,"brews");
@@ -1024,8 +1025,18 @@ public class Checks implements FabricGameTest {
             var cloud=registry.craft(net.minecraft.item.Items.DRAGON_BREATH.getDefaultStack(),splash);
             ctx.assertTrue(splash.isOf(net.minecraft.item.Items.SPLASH_POTION)&&cloud.isOf(net.minecraft.item.Items.LINGERING_POTION)
                 &&cloud.get(contents).potion().orElseThrow().equals(r.potion()),"carriers "+r.name());
-            ctx.assertTrue(!r.potion().value().getEffects().isEmpty(),"active "+r.name());
+            tester.clearStatusEffects();
+            var dose=r.bottle(net.minecraft.item.Items.POTION);
+            dose.finishUsing(ctx.getWorld(),tester);
+            var effects=r.potion().value().getEffects();
+            ctx.assertTrue(!effects.isEmpty()&&tester.getStatusEffects().size()==effects.size(),"active "+r.name());
+            for(var expected:effects){
+                var actual=tester.getStatusEffect(expected.getEffectType());
+                ctx.assertTrue(actual!=null&&actual.getAmplifier()==expected.getAmplifier()&&actual.getDuration()==expected.getDuration(),"potency "+r.name());
+            }
         }
+        tester.clearStatusEffects();
+        Wuxia.ONLINE.remove(tester.getUuid());
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)

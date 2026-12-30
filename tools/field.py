@@ -120,7 +120,7 @@ bobView:false
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
         assert len(checks)==(20 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
-            assert 'BENCH_OK' in host and host.count('BENCH_CLEAN 완료')==3 and host.count('BENCH_CLEAN 수동 정리')==1
+            assert 'BENCH_ACCESS_OK' in host and 'BENCH_OK' in host and host.count('BENCH_CLEAN 완료')==3 and host.count('BENCH_CLEAN 수동 정리')==1
             assert all('잔여 0' in l for l in host.splitlines() if 'BENCH_CLEAN ' in l)
             for name in clients:
                 lines=[l for l in (root/(name+'.log')).read_text(errors='replace').splitlines() if "BENCH_CLIENT " in l]

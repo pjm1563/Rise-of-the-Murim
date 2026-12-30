@@ -117,13 +117,14 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         int color=(Math.round(fade*244)<<24)|type.rgb;
         if(fade<=0)return;
         double distance=dispatcher.getSquaredDistanceToCamera(e);
-        boolean busy=LocalEffects.crowded();
+        int population=LocalEffects.population();
+        boolean busy=population>100,packed=population>180;
         int detail=distance>=784?0:distance>=324||busy?Math.min(quality,1):quality;
         if(e.captive()!=null){
-            chains.draw(out.getBuffer(INK),m.peek().getPositionMatrix(),e,delta,detail);
+            chains.draw(out.getBuffer(INK),m.peek().getPositionMatrix(),e,delta,packed?0:detail);
             return;
         }
-        if(detail>0&&(busy?distance<100:quality>1||distance<256))
+        if(detail>0&&!packed&&(busy?distance<9:quality>1||distance<256))
             sheets.draw(e,delta,m,out,dispatcher.getRotation(),detail);
         float spin=form.spin*t;
         m.push();
@@ -231,7 +232,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin-e.getYaw()));
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
                 tile(m,out,form.cell,color,.5f,.5f);
-                if(detail>0)Brushwork.ritual(out.getBuffer(INK),m.peek().getPositionMatrix(),type,t,color,detail==2);
+                if(detail>0&&!packed)Brushwork.ritual(out.getBuffer(INK),m.peek().getPositionMatrix(),type,t,color,detail==2);
                 if(form==MurimEffectType.Form.SEAL){
                     m.translate(0,0,.015f);
                     m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin*2));
@@ -249,6 +250,8 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                         case TALISMAN_HEAL->7;
                         default->0;
                     };
+                    if(packed||detail==0)marks=0;
+                    else if(busy)marks=Math.min(marks,3);
                     for(int i=0;i<marks;i++){
                         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(360f/marks));
                         m.push();
@@ -259,12 +262,12 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                             case TALISMAN_HEAL->1;
                             default->7;
                         },color,.105f,.105f);
-                        if(type==MurimEffectType.TALISMAN_ICE||type==MurimEffectType.TALISMAN_THUNDER)
+                        if(!busy&&(type==MurimEffectType.TALISMAN_ICE||type==MurimEffectType.TALISMAN_THUNDER))
                             crystal(m,out,color,true,spin,.18f);
                         m.pop();
                     }
                 }
-                if(form==MurimEffectType.Form.RISE||form==MurimEffectType.Form.AURA){
+                if(!packed&&(form==MurimEffectType.Form.RISE||form==MurimEffectType.Form.AURA)){
                     for(int i=0;i<3;i++){
                         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(120));
                         m.push();
@@ -296,7 +299,7 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
                 m.multiply(dispatcher.getRotation());
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin));
                 tile(m,out,form.cell,color,.5f,.5f);
-                switch(form){
+                if(!packed)switch(form){
                     case STAR,CORE->crystal(m,out,color,form==MurimEffectType.Form.STAR,spin,.82f);
                     case BURST,SHARD->{
                         for(int i=0;i<5;i++){
