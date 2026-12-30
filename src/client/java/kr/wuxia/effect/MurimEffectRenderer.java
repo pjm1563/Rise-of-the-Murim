@@ -120,6 +120,25 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         int population=LocalEffects.population();
         boolean busy=population>100,packed=population>180;
         int detail=distance>=784?0:distance>=324||busy?Math.min(quality,1):quality;
+        if(type==SLASH_PARRY||type==SLASH_PLUM_BLOOM||type==SKILL_VENOM_FANG||
+            type==SLASH_QUAKE||type==SKILL_FROST_LOTUS||type==ELIXIR_MERIDIANS){
+            m.push();
+            if(type==SLASH_PARRY||type==SLASH_PLUM_BLOOM||type==SKILL_VENOM_FANG)m.multiply(dispatcher.getRotation());
+            else m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-e.getYaw()));
+            m.scale(e.scale(),e.scale(),e.scale());
+            var buffer=out.getBuffer(INK);
+            var pose=m.peek().getPositionMatrix();
+            int alpha=color&0xff000000,level=packed?0:detail;
+            switch(type){
+                case SLASH_PARRY->Resonance.parry(buffer,pose,t,alpha,level);
+                case SLASH_PLUM_BLOOM->Resonance.plum(buffer,pose,t,alpha,level);
+                case SKILL_VENOM_FANG->Resonance.venom(buffer,pose,t,alpha,level);
+                case SLASH_QUAKE->Resonance.quake(buffer,pose,t,alpha,level);
+                case SKILL_FROST_LOTUS->Resonance.frost(buffer,pose,t,alpha,level);
+                case ELIXIR_MERIDIANS->Resonance.meridians(buffer,pose,t,alpha,level);
+            }
+            m.pop();return;
+        }
         if(e.captive()!=null){
             chains.draw(out.getBuffer(INK),m.peek().getPositionMatrix(),e,delta,packed?0:detail);
             return;

@@ -153,10 +153,15 @@ public final class AssetCheck implements ClientModInitializer {
                     throw new AssertionError("Missing geometry or texture "+id+" "+quads.size());
                 count++;
             }
-            for(String key:new String[]{"cut","hit","jade","dash"})
-                if(c.getSoundManager().get(Wuxia.id(key))==null)throw new AssertionError("Missing sound "+key);
+            int effects=0;
+            for(var id:net.minecraft.registry.Registries.SOUND_EVENT.getIds()){
+                if(!id.getNamespace().equals("wuxia_rpg"))continue;
+                if(c.getSoundManager().get(id)==null)throw new AssertionError("Missing sound "+id);
+                effects++;
+            }
+            if(effects!=29)throw new AssertionError("sound events "+effects);
             if(count!=178)throw new AssertionError("models "+count);
-            System.out.println("WUXIA_CLIENT_OK models="+count+" sounds=4");
+            System.out.println("WUXIA_CLIENT_OK models="+count+" sounds="+effects);
             c.setScreen(new Display());
         });
     }
