@@ -55,7 +55,7 @@ public final class Wuxia implements ModInitializer {
         Session(Profile data){this.data=data;}
         void sync(ServerPlayerEntity p,long now,boolean force){
             Profile d=data;
-            var journal=d.journal.snapshot(p,now);
+            var journal=d.journal.snapshot(p,now,ledger);
             if(force||!journal.equals(ledger)){ledger=journal;Wire.send(p,journal);}
             int cost=Gear.cost(p),flags=(d.skills<<1)|(meditating?1:0),max=d.cap();
             if(!force && d.qi==lastQi && max==lastMax && d.xp==lastXp && d.sect==lastSect && d.school==lastSchool
@@ -239,6 +239,7 @@ public final class Wuxia implements ModInitializer {
             Travel.endTick();
             if(now%20==0)Social.expire(now);
         });
+        Benchmark.register();
         ServerLifecycleEvents.SERVER_STOPPED.register(server->{ONLINE.clear();Social.reset();Hint.reset();Travel.reset();kr.wuxia.effect.EffectBatch.reset();});
     }
 }

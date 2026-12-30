@@ -22,7 +22,7 @@ final class Practice {
                 com.mojang.brigadier.arguments.IntegerArgumentType.integer(1,Journal.JOBS.length)).executes(ctx->
                 Journal.act(ctx.getSource().getPlayerOrThrow(),verb,com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id")))));
         }
-        dispatcher.register(literal("murim").then(quest)
+        dispatcher.register(literal("murim").then(quest).then(Benchmark.command())
             .then(literal("brew").executes(c->Brews.book(c.getSource().getPlayerOrThrow())))
             .then(literal("testall").requires(src->src.hasPermissionLevel(2)).executes(c->grant(c.getSource().getPlayerOrThrow())))
             .then(literal("hitbox")

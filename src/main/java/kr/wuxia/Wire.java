@@ -52,7 +52,7 @@ public final class Wire {
     static void cue(ServerPlayerEntity p,int action,int prop){
         Motion cue=new Motion(p.getId(),action,prop);
         send(p,cue);
-        for(var viewer:PlayerLookup.tracking(p))if(viewer!=p && viewer.squaredDistanceTo(p)<=48*48) send(viewer,cue);
+        for(var viewer:PlayerLookup.tracking(p))if(viewer!=p && viewer.squaredDistanceTo(p)<=32*32) send(viewer,cue);
     }
     public record Number(int actor,float amount,int style) implements CustomPayload {
         public static final Id<Number> ID=new Id<>(Wuxia.id("number"));
@@ -119,19 +119,34 @@ public final class Wire {
         },b->new Marker(b.readString(48),b.readLong(),b.readBoolean()));
         public Id<Marker> getId(){return ID;}
     }
+    public record Trial(int id,int actor) implements CustomPayload {
+        public static final Id<Trial> ID=new Id<>(Wuxia.id("trial"));
+        public static final PacketCodec<RegistryByteBuf,Trial> CODEC=PacketCodec.of((v,b)->{
+            b.writeInt(v.id);b.writeVarInt(v.actor);
+        },b->new Trial(b.readInt(),b.readVarInt()));
+        public Id<Trial> getId(){return ID;}
+    }
+    private static <T extends CustomPayload> PacketCodec<RegistryByteBuf,T> metered(PacketCodec<RegistryByteBuf,T> codec){
+        return PacketCodec.of((v,b)->{
+            int i=b.writerIndex();
+            codec.encode(b,v);
+            Benchmark.traffic(b.writerIndex()-i);
+        },codec::decode);
+    }
     static void register(){
+        PayloadTypeRegistry.playS2C().register(Trial.ID,metered(Trial.CODEC));
         PayloadTypeRegistry.playC2S().register(Input.ID,Input.CODEC);
-        PayloadTypeRegistry.playS2C().register(Bonds.ID,Bonds.CODEC);
-        PayloadTypeRegistry.playS2C().register(kr.wuxia.effect.EffectBatch.ID,kr.wuxia.effect.EffectBatch.CODEC);
-        PayloadTypeRegistry.playS2C().register(Number.ID,Number.CODEC);
-        PayloadTypeRegistry.playS2C().register(Hud.ID,Hud.CODEC);
-        PayloadTypeRegistry.playS2C().register(Marker.ID,Marker.CODEC);
-        PayloadTypeRegistry.playS2C().register(Stall.ID,Stall.CODEC);
-        PayloadTypeRegistry.playS2C().register(Motion.ID,Motion.CODEC);
-        PayloadTypeRegistry.playS2C().register(Ledger.ID,Ledger.CODEC);
-        PayloadTypeRegistry.playS2C().register(Ranks.ID,Ranks.CODEC);
-        PayloadTypeRegistry.playS2C().register(Bounds.ID,Bounds.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->Wuxia.input(ctx.player(),v.action));
+        PayloadTypeRegistry.playS2C().register(Bonds.ID,metered(Bonds.CODEC));
+        PayloadTypeRegistry.playS2C().register(kr.wuxia.effect.EffectBatch.ID,metered(kr.wuxia.effect.EffectBatch.CODEC));
+        PayloadTypeRegistry.playS2C().register(Number.ID,metered(Number.CODEC));
+        PayloadTypeRegistry.playS2C().register(Hud.ID,metered(Hud.CODEC));
+        PayloadTypeRegistry.playS2C().register(Marker.ID,metered(Marker.CODEC));
+        PayloadTypeRegistry.playS2C().register(Stall.ID,metered(Stall.CODEC));
+        PayloadTypeRegistry.playS2C().register(Motion.ID,metered(Motion.CODEC));
+        PayloadTypeRegistry.playS2C().register(Ledger.ID,metered(Ledger.CODEC));
+        PayloadTypeRegistry.playS2C().register(Ranks.ID,metered(Ranks.CODEC));
+        PayloadTypeRegistry.playS2C().register(Bounds.ID,metered(Bounds.CODEC));
+        ServerPlayNetworking.registerGlobalReceiver(Input.ID,(v,ctx)->{Benchmark.traffic(1);Wuxia.input(ctx.player(),v.action);});
     }
     static void send(ServerPlayerEntity p, CustomPayload payload){
         if(ServerPlayNetworking.canSend(p,payload.getId()))ServerPlayNetworking.send(p,payload);

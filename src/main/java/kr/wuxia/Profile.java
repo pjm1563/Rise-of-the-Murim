@@ -112,7 +112,12 @@ public final class Profile extends PersistentState {
     private static void expiry(NbtCompound n,String k,long v){if(v>0)n.putLong(k,v);}
     @Override public NbtCompound writeNbt(NbtCompound n, RegistryWrapper.WrapperLookup lookup){
         if(qi!=60)n.putInt("q",qi);
-        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0){n.putLong("b",books);n.putByteArray("grades",grades.clone());}
+        put(n,"x",xp);put(n,"s",school);put(n,"f",sect);put(n,"p",pills);if(books!=0){
+            n.putLong("b",books);
+            int last=grades.length;
+            while(last>0&&grades[last-1]==0)last--;
+            if(last>0)n.putByteArray("grades",Arrays.copyOf(grades,last));
+        }
         journal.save(n);
         put(n,"wonders",wonders);put(n,"restorations",restorations);put(n,"marrow",marrow);
         if(issued)n.putBoolean("issued",true);

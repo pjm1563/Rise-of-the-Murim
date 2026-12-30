@@ -141,6 +141,8 @@ public final class JointRig {
         active=false;
         var item=p.getMainHandStack();
         Grip grip=Grip.of(item);
+        var test=kr.wuxia.effect.LocalEffects.pose(p.getId());
+        if(test!=null)grip=test;
         if(grip==null||p.isUsingItem()||p.hasVehicle()||p.isClimbing()||p.isTouchingWater()||p.isSneaking()||p.isInSwimmingPose()||p.isSpectator())return false;
         float elapsed=track.bladeTime(p,delta);
         boolean attacking=elapsed>=0&&elapsed<.55f;
@@ -190,7 +192,7 @@ public final class JointRig {
                 float yaw=free?-sign*angle(data[b+2],t,2):0;
                 float roll=free?sign*angle(data[b+2],t,3):0;
                 limb.wrist(wrist,yaw,roll);
-                hands[physical].set(rotation(limb.palm)).conjugate().mul(new Quaternionf().rotationZYX(roll,yaw,wrist));
+                hands[physical].rotationZYX(limb.palm.roll,limb.palm.yaw,limb.palm.pitch).conjugate().rotateZYX(roll,yaw,wrist);
             }else{
                 float lift=Math.max(0,-side*MathHelper.sin(gait))*walk;
                 float knee=lift*(p.isSprinting()?.9f:.55f)+Math.max(0,-track.bob)*2.1f;

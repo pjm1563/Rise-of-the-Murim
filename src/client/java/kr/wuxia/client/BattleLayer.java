@@ -46,7 +46,9 @@ public final class BattleLayer extends ModifierLayer<KeyframeAnimationPlayer> {
         }else if(action==91)layer.play("evasion");
         else if(action>=60&&action<90){
             layer.last=Grip.of(p.getMainHandStack());
-            if(layer.last!=null)layer.play(JointRig.clip(layer.last,Gear.form(p.getMainHandStack())==Wire.Motion.HEAVY,(action-60)%3));
+            var simulated=kr.wuxia.effect.LocalEffects.action(p.getId(),action);
+            if(simulated!=null)layer.play(JointRig.clip(simulated,false,(action-60)%3));
+            else if(layer.last!=null)layer.play(JointRig.clip(layer.last,Gear.form(p.getMainHandStack())==Wire.Motion.HEAVY,(action-60)%3));
         }
     }
     static void sync(AbstractClientPlayerEntity p){

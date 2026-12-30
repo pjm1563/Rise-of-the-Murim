@@ -43,6 +43,7 @@ public final class MurimEffectEntity extends Entity {
     void stroke(int value){dataTracker.set(STROKE,(byte)value);}
     public ItemStack seal(){return dataTracker.get(SEAL);}
     private net.minecraft.entity.LivingEntity captive;
+    int run;
     private int tightened;
     public net.minecraft.entity.LivingEntity captive(){return captive;}
     public int tightened(){return tightened;}
@@ -80,7 +81,7 @@ public final class MurimEffectEntity extends Entity {
     @Override public boolean isPushable(){return false;}
     @Override public boolean isCollidable(){return false;}
     @Override public boolean canHit(){return false;}
-    @Override public boolean shouldRender(double distance){return distance<96*96;}
+    @Override public boolean shouldRender(double distance){return distance<32*32;}
     @Override protected void writeCustomDataToNbt(NbtCompound nbt){}
     @Override protected void readCustomDataFromNbt(NbtCompound nbt){}
 }

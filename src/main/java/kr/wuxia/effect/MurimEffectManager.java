@@ -15,7 +15,7 @@ public final class MurimEffectManager {
     public static final EntityType<MurimEffectEntity> ENTITY=EntityType.Builder
         .<MurimEffectEntity>create(MurimEffectEntity::new,SpawnGroup.MISC)
         .dimensions(.01f,.01f).disableSaving().disableSummon()
-        .maxTrackingRange(6).trackingTickInterval(20).build();
+        .maxTrackingRange(2).trackingTickInterval(20).build();
 
     public static void register(){
         Registry.register(Registries.ENTITY_TYPE,Wuxia.id("murim_effect"),ENTITY);

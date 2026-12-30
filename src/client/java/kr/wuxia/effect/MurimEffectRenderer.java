@@ -115,12 +115,13 @@ public final class MurimEffectRenderer extends EntityRenderer<MurimEffectEntity>
         int color=(Math.round(fade*244)<<24)|type.rgb;
         if(fade<=0)return;
         double distance=dispatcher.getSquaredDistanceToCamera(e);
-        int detail=distance>=1600?0:distance>=576?Math.min(quality,1):quality;
+        boolean busy=LocalEffects.crowded();
+        int detail=distance>=784?0:distance>=324||busy?Math.min(quality,1):quality;
         if(e.captive()!=null){
             SealChains.draw(out.getBuffer(RenderLayer.getEntityTranslucentEmissive(ATLAS)),m.peek().getPositionMatrix(),e,delta,detail);
             return;
         }
-        if(detail>0&&(quality>1||distance<256))
+        if(detail>0&&(busy?distance<100:quality>1||distance<256))
             sheets.draw(e,delta,m,out,dispatcher.getRotation(),detail);
         float spin=form.spin*t;
         m.push();

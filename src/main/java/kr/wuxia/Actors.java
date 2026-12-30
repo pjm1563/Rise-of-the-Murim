@@ -28,7 +28,16 @@ import static net.minecraft.entity.attribute.EntityAttributes.*;
 public final class Actors {
     public static final Map<String,EntityType<Friend>> FRIENDS=new LinkedHashMap<>();
     public static final Map<String,EntityType<Enemy>> ENEMIES=new LinkedHashMap<>();
+    public static final EntityType<Friend> TARGET=EntityType.Builder.<Friend>create(Friend::new,SpawnGroup.MISC)
+        .dimensions(.6f,1.9f).maxTrackingRange(2).disableSaving().disableSummon().build();
+    static boolean audience(ServerWorld w,Entity e){
+        for(var p:w.getPlayers())if(p.squaredDistanceTo(e)<1024)return true;
+        return false;
+    }
     static void register(){
+        Registry.register(Registries.ENTITY_TYPE,id("benchmark_dummy"),TARGET);
+        FabricDefaultAttributeRegistry.register(TARGET,MobEntity.createMobAttributes()
+            .add(GENERIC_MAX_HEALTH,40).add(GENERIC_MOVEMENT_SPEED,0).add(GENERIC_KNOCKBACK_RESISTANCE,1));
         for(String k:new String[]{"sect_master_npc","wuxia_merchant_npc","blacksmith_npc","training_dummy"}){
             EntityType<Friend> type=EntityType.Builder.<Friend>create(Friend::new,SpawnGroup.MISC).dimensions(.6f,1.9f).maxTrackingRange(6).build();
             FRIENDS.put(k,Registry.register(Registries.ENTITY_TYPE,id(k),type));
@@ -70,7 +79,7 @@ public final class Actors {
         @Override public void tick(){
             super.tick();
             if(school>=210&&!isInvisible())setInvisible(true);
-            if(school>=210&&school<218&&age%24==0&&getWorld() instanceof ServerWorld w&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304)){
+            if(school>=210&&school<218&&(age+getId())%24==0&&getWorld() instanceof ServerWorld w&&audience(w,this)){
                 var pos=getPos().add(0,.65,0);
                 if(school==211)MurimEffectManager.spawn(SKILL_RELIC,w,pos,0,0,1.8,Gear.item("sword_flight_manual").getDefaultStack(),-1,24);
                 else MurimEffectManager.spawn(school==214?SKILL_MIASMA:school==210?ELIXIR_ICE:SKILL_CLOUD,w,pos,age,0,school==215?17:5);
@@ -78,6 +87,7 @@ public final class Actors {
         }
         @Override public boolean isPushable(){return false;}
         @Override public boolean damage(DamageSource src,float amount){
+            if(getType()==TARGET)return false;
             if(dummy()&&src.getAttacker() instanceof ServerPlayerEntity p){
                 msg(p,"§e목인 피해 "+Math.round(amount*10)/10f);
                 if(clock(p)>=lastTraining){get(p).data.gain(1);lastTraining=clock(p)+30;}
@@ -92,6 +102,7 @@ public final class Actors {
             });
             if(school>=210){setInvisible(true);setNoGravity(true);noClip=true;}}
         @Override protected ActionResult interactMob(PlayerEntity user,Hand hand){
+            if(getType()==TARGET)return ActionResult.PASS;
             if(user instanceof ServerPlayerEntity p && hand==Hand.MAIN_HAND && !p.isSpectator()){
                 if(school>=200)return ActionResult.PASS;
                 if(dummy())msg(p,"§e무기로 타격해 피해량과 숙련도를 확인하세요.");
@@ -176,7 +187,7 @@ public final class Actors {
             if(bar!=null&&(age&3)==0)bar.setPercent(MathHelper.clamp(getHealth()/getMaxHealth(),0,1));
             if(((Staggered)(Object)this).wuxia$stunned())return;
             if(duel!=null){if(!isAiDisabled())duel.tick(w);return;}
-            if(is("black_water_serpent")&&age%14==0&&w.getPlayers().stream().anyMatch(p->squaredDistanceTo(p)<2304))
+            if(is("black_water_serpent")&&(age+getId())%14==0&&audience(w,this))
                 MurimEffectManager.spawn(SKILL_MIASMA,w,getPos().add(0,1.15,0),getYaw(),0,2.7);
             if(is("black_water_serpent")&&!phase&&getHealth()<=getMaxHealth()*.5f){
                 phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);

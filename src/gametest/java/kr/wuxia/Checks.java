@@ -1039,7 +1039,7 @@ public class Checks implements FabricGameTest {
             ctx.assertTrue(packet.equals(batch)&&buffer.readableBytes()==0,"batch round trip");
             var e=packet.marks().getFirst().entity(world);
             ctx.assertTrue(e.stroke()==-3&&Math.abs(e.getX()-pos.x)<.0001&&!e.canHit(),"local shape");
-            buffer.clear();buffer.writeIdentifier(batch.dimension());buffer.writeByte(97);
+            buffer.clear();buffer.writeIdentifier(batch.dimension());buffer.writeVarInt(0);buffer.writeByte(97);
             try{kr.wuxia.effect.EffectBatch.CODEC.decode(buffer);ctx.assertTrue(false,"oversized packet");}
             catch(IllegalArgumentException expected){}
         }finally{buffer.release();}

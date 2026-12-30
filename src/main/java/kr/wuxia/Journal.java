@@ -45,17 +45,23 @@ public final class Journal {
         String key=Gear.weaponKey(spec);
         return key==null?1:1+.02f*rank(score(key));
     }
-    Wire.Ledger snapshot(ServerPlayerEntity p,long now){
+    Wire.Ledger snapshot(ServerPlayerEntity p,long now){return snapshot(p,now,null);}
+    Wire.Ledger snapshot(ServerPlayerEntity p,long now,Wire.Ledger old){
         String key=p.getMainHandStack().getItem() instanceof Gear g&&g.spec!=null?g.key:"";
         int lock=0;
         for(int i=0;i<JOBS.length;i++)if(now<cooldown[i])lock|=1<<i;
-        return new Wire.Ledger(active,count,lock,key,score(key));
+        int mastery=score(key);
+        if(old!=null&&active==old.active()&&count==old.count()&&lock==old.lock()
+            &&mastery==old.mastery()&&key.equals(old.weapon()))return old;
+        return new Wire.Ledger(active,count,lock,key,mastery);
     }
     void save(NbtCompound n){
         var values=new NbtCompound();
         weapons.forEach(values::putInt);
         if(!values.isEmpty())n.put("weapons",values);
-        for(long t:cooldown)if(t>0){n.putLongArray("questTimers",cooldown.clone());break;}
+        int last=cooldown.length;
+        while(last>0&&cooldown[last-1]==0)last--;
+        if(last>0)n.putLongArray("questTimers",java.util.Arrays.copyOf(cooldown,last));
         if(active!=0){
             n.putInt("contract",active);n.putInt("steps",count);n.putInt("visited",visited);
         }

@@ -120,6 +120,11 @@ bobView:false
         checks=[l for l in host.splitlines() if 'DOJO_CHECK ' in l]
         assert len(checks)==(20 if dedicated else 14) and all(l.endswith("true") for l in checks),checks
         if dedicated:
+            assert 'BENCH_OK' in host and host.count('BENCH_CLEAN 완료')==3 and host.count('BENCH_CLEAN 수동 정리')==1
+            assert all('잔여 0' in l for l in host.splitlines() if 'BENCH_CLEAN ' in l)
+            for name in clients:
+                lines=[l for l in (root/(name+'.log')).read_text(errors='replace').splitlines() if "BENCH_CLIENT " in l]
+                assert len(lines)==4 and all('모션 0' not in l and '최대 0' not in l for l in lines[:3]),lines
             assert host.count("BURST ")==4 and "TRAVEL_CANCEL_OK" in host
             assert host.count("aggro=true mask=31 hp=")==2
             for line in host.splitlines():
@@ -183,6 +188,6 @@ finally:
     for log in root.glob('*.log'):
         content=log.read_text(errors='replace')
         for line in content.splitlines():
-            if any(s in line for s in ['JOINT_DRAW ','BODY_DRAW ','BURST ','TRAVEL_CANCEL_OK','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
+            if any(s in line for s in ['BENCH_', 'TPS 최저 ', '힙 증감 ', '모드 통신 ', '정리 2초 후 ', 'JOINT_DRAW ','BODY_DRAW ','BURST ','TRAVEL_CANCEL_OK','CLIENT_RENDERER','Using shaderpack','DEDICATED ','DRAW_FX 8','DOJO_CHECK ','CHAMPION ','HUNT_','WILD ','GROUND ','MENU ','JOURNEY ','NATURAL_WONDER ','NATURAL_BOSS ','MARTIAL_HIT ','ROUTE ','WILD_HERBS ','ODDS ','ELDER_UI ','LIVE_','BLOOD_END ','NATURAL ','START ','READY ','RESULT ','ARENA ','FIELD_DONE','TRADERS ','SITE_FAILED ']):print(line[:230])
         print(log.name,content[-3000:])
     for name in ['Witness','Swordsman']:encode(name)

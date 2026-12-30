@@ -40,6 +40,10 @@ public enum TalismanType {
         return valueOf(key.substring(0,key.length()-"_talisman".length()).toUpperCase(Locale.ROOT));
     }
     Gear.Spec spec(){return new Gear.Spec(5,3,1.6,.08,1.5,0,0,0,cost,cooldown,power,false,false);}
+    private static double reachLimit(ServerPlayerEntity p){
+        double reach=p.getBlockInteractionRange()+.01;
+        return reach*reach;
+    }
     static boolean enemy(LivingEntity e){return e instanceof HostileEntity||e instanceof Actors.Friend f&&f.dummy();}
     static boolean ally(ServerPlayerEntity owner,LivingEntity e){
         return e==owner||e instanceof ServerPlayerEntity p&&!p.isSpectator()&&Social.allies(owner,p);
@@ -66,7 +70,7 @@ public enum TalismanType {
         if(g==null)return ActionResult.PASS;
         if(player instanceof ServerPlayerEntity p){
             var eyes=p.getEyePos();var end=hit.getPos();
-            if(!Double.isFinite(end.lengthSquared())||eyes.distanceTo(end)>p.getBlockInteractionRange()+.01)return ActionResult.FAIL;
+            if(!Double.isFinite(end.lengthSquared())||eyes.squaredDistanceTo(end)>reachLimit(p))return ActionResult.FAIL;
             var ray=p.getWorld().raycast(new RaycastContext(eyes,end.add(end.subtract(eyes).normalize().multiply(.03)),
                 RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
             if(ray.getType()!=HitResult.Type.BLOCK||!ray.getBlockPos().equals(hit.getBlockPos())||ray.getSide()!=hit.getSide()||
@@ -157,7 +161,7 @@ public enum TalismanType {
             }
             if(bound!=null&&!bound.isEmpty()){
                 var packet=new Wire.Bonds(w.getRegistryKey().getValue(),base,type==FORMATION,bound);
-                for(var viewer:net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(w,base,64))Wire.send(viewer,packet);
+                for(var viewer:net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(w,base,32))Wire.send(viewer,packet);
             }
             if(hits==0)Practice.report(p,"@"+move.name(),type.fx,target!=null?target:p,0,type==HEALING);
             get(p).sound.play(p,center,type==HEALING?ModSounds.JADE:ModSounds.HIT,.85f);
