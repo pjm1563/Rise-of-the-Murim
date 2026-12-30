@@ -871,14 +871,14 @@ public class Checks implements FabricGameTest {
                 }
             }
         }
-        ctx.assertTrue(kits.size()==14&&weapons==57&&pills==24&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
+        ctx.assertTrue(kits.size()==15&&weapons==57&&pills==24&&pages.size()==210,"contents "+weapons+" "+pills+" "+pages.size());
         var commands=w.getServer().getCommandManager();
         commands.executeWithPrefix(p.getCommandSource().withLevel(0),"murim testall");
         ctx.assertTrue(p.getInventory().main.stream().noneMatch(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)),"permission");
         commands.executeWithPrefix(p.getCommandSource().withLevel(2),"murim testall");
-        ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==14,"operator grant");
+        ctx.assertTrue(p.getInventory().main.stream().filter(st->st.contains(net.minecraft.component.DataComponentTypes.CONTAINER)).count()==15,"operator grant");
         int filled=(int)p.getInventory().main.stream().filter(st->!st.isEmpty()).count();
-        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+14,"full inventory");
+        ctx.assertTrue(Practice.grant(p)==1&&Practice.grant(p)==0&&p.getInventory().main.stream().filter(st->!st.isEmpty()).count()==filled+15,"full inventory");
         System.out.println("MANUAL_OK "+pages.size()+" KITS "+kits.size());
         ctx.complete();
     }
@@ -986,6 +986,23 @@ public class Checks implements FabricGameTest {
             if(stack.getItem() instanceof Gear g&&Elixir.find(g.key)!=null)seen.add(g.key);
         ctx.assertTrue(seen.size()==10,"testall");
         System.out.println("PILLS_OK 10 cap="+d.cap()+" maxHp="+p.getMaxHealth());
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
+    public void brewing(TestContext ctx){
+        var registry=ctx.getWorld().getBrewingRecipeRegistry();
+        var contents=net.minecraft.component.DataComponentTypes.POTION_CONTENTS;
+        ctx.assertTrue(Brews.potions.size()==12,"brews");
+        for(var r:Brews.potions.values()){
+            var input=net.minecraft.component.type.PotionContentsComponent.createStack(net.minecraft.item.Items.POTION,r.input());
+            var potion=registry.craft(r.ingredient().getDefaultStack(),input);
+            ctx.assertTrue(potion.get(contents).potion().orElseThrow().equals(r.potion()),"recipe "+r.name());
+            var splash=registry.craft(net.minecraft.item.Items.GUNPOWDER.getDefaultStack(),potion);
+            var cloud=registry.craft(net.minecraft.item.Items.DRAGON_BREATH.getDefaultStack(),splash);
+            ctx.assertTrue(splash.isOf(net.minecraft.item.Items.SPLASH_POTION)&&cloud.isOf(net.minecraft.item.Items.LINGERING_POTION)
+                &&cloud.get(contents).potion().orElseThrow().equals(r.potion()),"carriers "+r.name());
+            ctx.assertTrue(!r.potion().value().getEffects().isEmpty(),"active "+r.name());
+        }
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)

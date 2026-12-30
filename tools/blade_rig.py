@@ -22,6 +22,47 @@ for side,s in [('right',-1),('left',1)]:
     part(side+'_item',[6*s,12,0],side+'_arm_lower')
     part(side+'_leg_upper',[2*s,12,0],'waist',[[2*s-2,6,-2,4,6,4]])
     part(side+'_leg_lower',[2*s,6,0],side+'_leg_upper',[[2*s-2,0,-2,4,6,4]])
+def wrist_mesh(parts):
+    result=[]
+    for original in copy.deepcopy(parts):
+        name=original["name"]
+        if name.endswith("_arm_lower"):
+            original["cubes"][0]["origin"][1]=14
+            original["cubes"][0]["size"][1]=4
+        if name.endswith("_item"):
+            side=name.split("_")[0]
+            x=original["pivot"][0]
+            wrist=side+"_wrist"
+            result.append(dict(name=wrist,parent=original["parent"],pivot=[x,14,0],
+                               cubes=[dict(origin=[x-2,12,-2],size=[4,2,4],uv=[0,0])]))
+            original["parent"]=wrist
+        result.append(original)
+    return result
+def matrix(angles):
+    x,y,z=map(math.radians,angles)
+    a,b,c=map(math.cos,(x,y,z))
+    d,e,f=map(math.sin,(x,y,z))
+    return ((c*b,c*e*d-f*a,c*e*a+f*d),(f*b,f*e*d+c*a,f*e*a-c*d),(-e,b*d,b*a))
+def relative(wrist,full):
+    w=matrix(wrist)
+    t=matrix(full)
+    r=[[sum(w[k][i]*t[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    angles=math.atan2(r[2][1],r[2][2]),math.asin(max(-1,min(1,-r[2][0]))),math.atan2(r[1][0],r[0][0])
+    residual=[round(math.degrees(q),4) for q in angles]
+    child=matrix(residual)
+    assert max(abs(sum(w[i][k]*child[k][j] for k in range(3))-t[i][j]) for i in range(3) for j in range(3))<.00001
+    return residual
+def wrist_keys(animation):
+    for clip in animation.values():
+        for side in ("right","left"):
+            keys=clip["bones"][side+"_item"]["rotation"]
+            wrist={}
+            for time,key in keys.items():
+                x,y,z=key["post"]
+                bend=[round(max(-math.degrees(.46),min(math.degrees(.46),x*.36)),4),round(y*.55,4),round(z*.66,4)]
+                wrist[time]=dict(post=bend,lerp_mode="catmullrom")
+                key["post"]=relative(bend,key["post"])
+            clip["bones"][side+"_wrist"]=dict(rotation=wrist)
 def sword(side,s,length,width):
     x=s*6
     part(side+'_blade',[x,12,0],side+'_item',[[x-.6,9,-.6,1.2,6,1.2],[x-3,14,-.8,6,1,1.6],[x-width/2,15,-.35,width,length,.7],[x-.55,15+length,-.25,1.1,2,.5]])
@@ -31,7 +72,7 @@ for name,l,w in [('sword',16,1.9),('greatsword',22,3.8),('dual',11,1.7)]:
     sword('right',-1,l,w)
     if name=='dual':sword('left',1,l,w)
     desc=dict(identifier='geometry.murim.'+name,texture_width=64,texture_height=64,visible_bounds_width=6,visible_bounds_height=5,visible_bounds_offset=[0,1,0])
-    save(studio/(name+'.geo.json'),{'format_version':'1.12.0','minecraft:geometry':[dict(description=desc,bones=rig)]},True)
+    save(studio/(name+'.geo.json'),{'format_version':'1.12.0','minecraft:geometry':[dict(description=desc,bones=wrist_mesh(rig))]},True)
 rig=rig[:13]
 anim={};clips={}
 zero=(0,0,0)
@@ -136,6 +177,7 @@ def interpolate(row,t,k):
     return .5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u)
 for key,profile in dict(sword=(1,32,40,14),saber=(1.23,29,38,18),dual=(.7,35,43,19),heavy=(1.7,28,39,10),dagger=(.5,37,44,18),spear=(1.1,26,18,10),fist=(.45,61,0,14),talisman=(.3,48,6,11),star=(.45,39,12,20),fan=(.6,32,15,13),whip=(1.2,28,21,21)).items():
     for i in range(3):generate(key,i,*profile)
+wrist_keys(anim)
 save(studio/'animation.json',dict(format_version='1.8.0',animations=anim),True)
 save(studio/'sword.animation.json',dict(format_version='1.8.0',animations={k:v for k,v in anim.items() if '.sword.' in k}),True)
 save(art/'blade_tracks.json',clips)

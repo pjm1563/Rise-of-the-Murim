@@ -23,6 +23,7 @@ final class Practice {
                 Journal.act(ctx.getSource().getPlayerOrThrow(),verb,com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"id")))));
         }
         dispatcher.register(literal("murim").then(quest)
+            .then(literal("brew").executes(c->Brews.book(c.getSource().getPlayerOrThrow())))
             .then(literal("testall").requires(src->src.hasPermissionLevel(2)).executes(c->grant(c.getSource().getPlayerOrThrow())))
             .then(literal("hitbox")
                 .executes(c->{var p=c.getSource().getPlayerOrThrow();return debug(p,!get(p).debug);})
@@ -79,6 +80,7 @@ final class Practice {
             for(String key:books)pages.add(Manual.stack(key,grade));
             pack(boxes,Manual.NAMES[grade]+" 비급",dyes[grade],pages);
         }
+        pack(boxes,"무림 양조 · 투척 독과 약수",Items.LIME_SHULKER_BOX,Brews.kit());
         return boxes;
     }
     static int grant(ServerPlayerEntity p){

@@ -202,6 +202,9 @@ public final class Gear extends Item {
                     }
                 for(int grade=1;grade<=4;grade++)
                     for(var value:ALL.values())if(value instanceof Gear g&&g.kind.equals("manual"))entries.add(Manual.stack(g.key,grade));
+                for(var r:Brews.potions.values()){
+                    entries.add(r.bottle(Items.POTION));entries.add(r.bottle(Items.SPLASH_POTION));entries.add(r.bottle(Items.LINGERING_POTION));
+                }
                 entries.add(Relics.altar);entries.add(Relics.seal);entries.add(Relics.furnace);
             }).build();
         Registry.register(Registries.ITEM_GROUP,id("armory"),group);

@@ -194,7 +194,7 @@ public final class Wuxia implements ModInitializer {
         s.sound.play(p,p.getPos(),ModSounds.JADE,1f);return true;
     }
     @Override public void onInitialize(){
-        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register(); Kata.register(); StarProjectile.register();
+        ModSounds.init(); Elixir.register(); Manual.register(); MurimEffectManager.register(); Gear.register(); Brews.register(); TalismanType.register(); WildLoot.register(); Relics.register(); Gear.registerGroup(); Actors.register(); SectStructure.register(); RegionalFlora.register(); Wire.register(); Kata.register(); StarProjectile.register();
         CommandRegistrationCallback.EVENT.register((dispatcher,access,env)->{Social.register(dispatcher);Practice.register(dispatcher);});
         ServerPlayConnectionEvents.JOIN.register((handler,sender,server)->attach(handler.player,true));
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{

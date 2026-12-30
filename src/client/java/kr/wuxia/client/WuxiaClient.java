@@ -40,6 +40,7 @@ public final class WuxiaClient implements ClientModInitializer {
     }
     @Override public void onInitializeClient(){
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ledger.ID,(v,c)->ledger=v);
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack,context,type,lines)->kr.wuxia.Brews.tooltip(stack,lines));
         HitboxView.register();Floating.register();RefiningTooltip.register();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Ranks.ID,(v,c)->{
             if(v.values().length==Manual.COUNT){grades=v.values();refresh();}
