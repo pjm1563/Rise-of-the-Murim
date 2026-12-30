@@ -41,7 +41,7 @@ for i,(key,title,detail,length,slow) in enumerate(chapters):
     else:
         views=[(p/'Swordsman.mp4',book[key][0]) for p,book in zip(recordings,gallery)]
         crop='crop=416:234,scale=640:360:flags=lanczos,setsar=1'
-        top=['기존    /    1.1.3','변경    /    1.1.4']
+        top=['기존    /    1.1.3','변경    /    1.2.0']
     args=[]
     for path,first in views:
         args+=['-ss',str(first/20),'-t',str(length/20),'-i',str(path)]
@@ -61,5 +61,5 @@ for i,(key,title,detail,length,slow) in enumerate(chapters):
     start=end
 Path('detail.txt').write_text('\n'.join(parts),encoding='utf8')
 graph='[0:v]pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xbba375:t=fill'
-encode(['-f','concat','-safe','1','-i','detail.txt'],graph,'Murim-Detail-1.1.4',captions,start)
+encode(['-f','concat','-safe','1','-i','detail.txt'],graph,'Murim-Detail-1.2.0',captions,start)
 print(start,start/20)

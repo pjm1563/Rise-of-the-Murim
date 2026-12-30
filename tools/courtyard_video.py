@@ -17,7 +17,7 @@ for i,(key,damage,maximum,count,qi,passed) in enumerate(checks):
         (24,28,'무림 연무장',23,jade,4),(640,28,lang.get('item.wuxia_rpg.'+key,'다이아몬드 검'),30,gold,5),(1256,28,f'{i+1:02}    /    24',21,slate,6),
         (320,69,'1인칭    /    주 손 장착',21,ivory,5),(960,69,'3인칭    /    다른 클라이언트',21,ivory,5),
         (24,476,notes[i],23,jade,4),(1256,476,right,23,gold,6),
-        (24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.1.4',18,slate,4),
+        (24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.2.0',18,slate,4),
         (1256,509,'전용 서버    ·    자동 조작    ·    Sodium 0.6.13    /    Iris 1.8.8',18,slate,6)]:
         subs+=label(start,end,x,y,title,size,color,anchor)
 for i,(title,memo,mode) in enumerate([
@@ -30,9 +30,9 @@ for i,(title,memo,mode) in enumerate([
         (24,28,'강호 기행',23,jade,4),(640,28,title,30,gold,5),(1256,28,f'{i+21}    /    24',21,slate,6),
         (320,69,'성곽 전경' if i==2 else '장로 정면' if i==3 else '1인칭    /    도전자',21,ivory,5),(960,69,'누각' if i==2 else '장로 측면' if i==3 else '3인칭    /    관전자',21,ivory,5),
         (24,476,memo,23,jade,4),(1256,476,mode,23,gold,6),
-        (24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.1.4',18,slate,4),
+        (24,509,'Minecraft Java 1.21.1     /     Fabric     /     Rise of the Murim 1.2.0',18,slate,4),
         (1256,509,'전용 서버    ·    자동 조작    ·    Sodium 0.6.13    /    Iris 1.8.8',18,slate,6)]:
         subs+=label(start,end,x,y,text,size,color,anchor)
 graph='[0:v][1:v]hstack,pad=1280:536:0:90:color=0x0b1b20,drawbox=x=639:y=90:w=2:h=360:c=0xc7b48b:t=fill'
-encode(['-i','Swordsman.mp4','-i','Witness.mp4'],graph,'Murim-Courtyard-1.1.4',subs,end)
+encode(['-i','Swordsman.mp4','-i','Witness.mp4'],graph,'Murim-Courtyard-1.2.0',subs,end)
 print(end,end/20)
