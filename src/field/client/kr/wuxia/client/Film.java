@@ -224,6 +224,10 @@ public final class Film implements ClientModInitializer {
             }
             if(c.world==null||c.player==null||c.getOverlay()!=null)return;
             if(!ready&&c.player.age>40&&c.currentScreen==null){
+                c.getSoundManager().registerListener((sound,set,range)->{
+                    if(sound.getId().getNamespace().equals("wuxia_rpg"))
+                        System.out.println("HEARD "+index+" "+sound.getId().getPath()+" "+sound.getPitch()+" "+sound.getVolume()+" "+(System.currentTimeMillis()-begin));
+                });
                 if(!camera&&!tour&&!dedicated)listen(c);
                 if(dedicated){
                     if(c.getServer()!=null)throw new IllegalStateException("integrated client");

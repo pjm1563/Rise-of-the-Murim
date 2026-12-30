@@ -139,6 +139,12 @@ enum Technique {
         else MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),ground?0:p.getPitch(),ground?range*2:Math.min(3,range*.62));
         return true;
     }
+    static void poison(ServerPlayerEntity p,LivingEntity target,int duration,int potency){
+        if(!target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,duration,potency,false,false,true)))return;
+        var pos=target.getBoundingBox().getCenter();
+        MurimEffectManager.spawn(SKILL_VENOM_FANG,p.getWorld(),pos,p.getYaw(),0,1.14);
+        Wuxia.get(p).sound.play(p,pos,ModSounds.VENOM,1.12f);
+    }
     boolean strike(ServerPlayerEntity p,LivingEntity target,Gear.Spec spec,float power){
         var d=get(p).data;
         boolean poisoned=target.hasStatusEffect(StatusEffects.POISON);
@@ -161,7 +167,7 @@ enum Technique {
         }
         if(spec.type()==4&&effect!=Effect.STUN&&(effect==Effect.POISON||effect==Effect.VENOM||effect==Effect.FOG||d.passive()==23||
             p.getRandom().nextFloat()<(d.sect==4?.65f:.35f)))
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,d.sect==8?120:70,d.passive()==23?1:0,false,false,true));
+            poison(p,target,d.sect==8?120:70,d.passive()==23?1:0);
         if(this==thunder_talisman)MurimEffectManager.spawn(TALISMAN_THUNDER,p.getWorld(),target.getPos(),p.getYaw(),0,2.3);
         return true;
     }

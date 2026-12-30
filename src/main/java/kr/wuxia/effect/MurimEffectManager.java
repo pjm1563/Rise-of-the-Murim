@@ -33,10 +33,11 @@ public final class MurimEffectManager {
         if(!(level instanceof ServerWorld world)||type==null||pos==null||!Double.isFinite(pos.lengthSquared())
             ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||!Double.isFinite(scale)||scale<=0)return false;
         var mark=new EffectBatch.Mark(type,pos,yaw,pitch,Math.clamp((float)scale,.025f,24f),stroke);
-        if(item.isEmpty()&&anchor<0&&life==0&&switch(type.form){
+        if(item.isEmpty()&&anchor<0&&life==0&&(type==MurimEffectType.SLASH_QUAKE
+            ||type==MurimEffectType.SKILL_FROST_LOTUS||type==MurimEffectType.ELIXIR_MERIDIANS||switch(type.form){
             case STREAK,SPARK,HIT,SHARD,STAR,NEEDLE,ARC,SWEEP->true;
             default->stroke!=0;
-        }&&EffectBatch.queue(world,mark))return true;
+        })&&EffectBatch.queue(world,mark))return true;
         var entity=mark.entity(world);
         if(!item.isEmpty())entity.pin(item,anchor,life);
         return world.spawnEntity(entity);

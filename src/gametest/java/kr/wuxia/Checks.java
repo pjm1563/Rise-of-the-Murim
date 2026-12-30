@@ -989,6 +989,20 @@ public class Checks implements FabricGameTest {
         ctx.complete();
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void combatSoundChannels(TestContext ctx){
+        var sounds=new SoundHelper();
+        ctx.assertTrue(sounds.reserve(100,ModSounds.STEEL)&&sounds.reserve(100,ModSounds.HIT),"swing and impact");
+        ctx.assertTrue(!sounds.reserve(100,ModSounds.CRITICAL)&&!sounds.reserve(101,ModSounds.STEEL),"crowd cap");
+        ctx.assertTrue(sounds.reserve(102,ModSounds.TWIN)&&sounds.reserve(102,ModSounds.SEAL),"seal attaches");
+        ctx.assertTrue(sounds.reserve(106,ModSounds.CHAIN)&&sounds.reserve(106,ModSounds.CRUSH),"delayed pulse");
+        for(var type:TalismanType.values())ctx.assertTrue(ModSounds.art(type.fx)!=ModSounds.CUT,"talisman sound "+type);
+        for(var item:Gear.ALL.values())if(item instanceof Gear gear&&gear.spec!=null){
+            var grip=Grip.classify(gear.key,gear.spec.type());
+            ctx.assertTrue(ModSounds.swing(grip,gear.technique)!=null&&ModSounds.cast(gear,grip)!=null,"audio "+gear.key);
+        }
+        ctx.complete();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void compactCombatData(TestContext ctx){
         var reg=ctx.getWorld().getRegistryManager();
         var profile=new Profile();

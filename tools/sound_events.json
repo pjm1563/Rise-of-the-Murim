@@ -1,0 +1,147 @@
+[
+ [
+  "cut",
+  "검날이 바람을 가름",
+  "Blade swishes"
+ ],
+ [
+  "dash",
+  "보법으로 몸을 날림",
+  "Footwork rushes"
+ ],
+ [
+  "hit",
+  "무공이 적중함",
+  "Strike lands"
+ ],
+ [
+  "jade",
+  "옥이 맑게 울림",
+  "Jade chimes"
+ ],
+ [
+  "steel",
+  "검날이 울림",
+  "Sword rings"
+ ],
+ [
+  "saber",
+  "도가 크게 바람을 가름",
+  "Saber sweeps"
+ ],
+ [
+  "twin",
+  "쌍검이 교차함",
+  "Paired blades cross"
+ ],
+ [
+  "heavy",
+  "중검이 휘둘러짐",
+  "Greatsword heaves"
+ ],
+ [
+  "fist",
+  "권갑이 공기를 울림",
+  "Gauntlet rushes"
+ ],
+ [
+  "spear",
+  "창끝이 공기를 뚫음",
+  "Spear thrusts"
+ ],
+ [
+  "dart",
+  "암기가 날아감",
+  "Hidden blade whistles"
+ ],
+ [
+  "fan",
+  "철선이 펼쳐짐",
+  "War fan snaps open"
+ ],
+ [
+  "whip",
+  "사슬편이 튕김",
+  "Chain whip cracks"
+ ],
+ [
+  "guard",
+  "무기로 공격을 막음",
+  "Weapon blocks"
+ ],
+ [
+  "parry",
+  "공격을 튕겨냄",
+  "Steel deflects a blow"
+ ],
+ [
+  "crush",
+  "땅이 갈라짐",
+  "Ground ruptures"
+ ],
+ [
+  "critical",
+  "급소를 강타함",
+  "Critical strike lands"
+ ],
+ [
+  "paper",
+  "부적이 날아감",
+  "Talisman flutters"
+ ],
+ [
+  "seal",
+  "부적이 달라붙음",
+  "Seal takes hold"
+ ],
+ [
+  "chain",
+  "속박의 사슬이 조여듦",
+  "Binding chains tighten"
+ ],
+ [
+  "fire",
+  "화염이 솟구침",
+  "Flames surge"
+ ],
+ [
+  "frost",
+  "얼음이 갈라짐",
+  "Ice splinters"
+ ],
+ [
+  "thunder",
+  "뇌전이 내리침",
+  "Lightning strikes"
+ ],
+ [
+  "venom",
+  "독기가 번짐",
+  "Venom hisses"
+ ],
+ [
+  "bell",
+  "범종이 울림",
+  "Temple bell resonates"
+ ],
+ [
+  "plum",
+  "매화검기가 흩날림",
+  "Plum petals whirl"
+ ],
+ [
+  "heal",
+  "단전에 기운이 모임",
+  "Qi gathers"
+ ],
+ [
+  "blood",
+  "혈기가 폭발함",
+  "Blood energy bursts"
+ ],
+ [
+  "blast",
+  "기폭부가 터짐",
+  "Burst seal detonates"
+ ]
+]

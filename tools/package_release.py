@@ -6,7 +6,7 @@ from export_models import models
 root=Path(__file__).resolve().parents[1]
 release=root/'release'
 release.mkdir(exist_ok=True)
-tag='1.21.1-1.2.0'
+tag='1.21.1-1.2.1'
 jar=root/'out/libs'/f'Rise-of-the-Murim-{tag}.jar'
 asset='assets/wuxia_rpg/'
 data='data/wuxia_rpg/'
@@ -26,7 +26,7 @@ with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     verify(z.testzip() is None and len(names)==len(z.namelist()),'CRC or duplicate member')
     meta=json.loads(z.read('fabric.mod.json'))
-    verify(meta['id']=='wuxia_rpg' and meta['version']=='1.2.0' and meta['entrypoints']=={
+    verify(meta['id']=='wuxia_rpg' and meta['version']=='1.2.1' and meta['entrypoints']=={
         'main':['kr.wuxia.Wuxia'],'client':['kr.wuxia.client.WuxiaClient']},'entrypoints')
     verify(meta['license']=='All-Rights-Reserved' and all(matches(root/n,z.read(n)) for n in ('License.md','THIRD_PARTY_LICENSES.md')),'license')
     rows=dict(line.split('\t') for line in z.read('catalog.tsv').decode().splitlines())
@@ -47,7 +47,7 @@ with zipfile.ZipFile(jar) as z:
             key=key.replace('/player_animation/','/player_animations/')
             verify(matches(file,z.read(key)),'Rebuild before packaging: '+key)
     print('Checked',len(verified),'models and',sum(m[3] for m in verified),'cuboids')
-    for prefix,count in [('blockstates/',7),('textures/entity/',20),('models/item/form/',13),('sounds/',3)]:
+    for prefix,count in [('blockstates/',7),('textures/entity/',20),('models/item/form/',13),('sounds/',31)]:
         verify(sum(n.startswith(asset+prefix) for n in names)==count,prefix)
     for prefix,count in [('recipe/',49),('advancement/recipes/',49),('loot_table/entities/',9),('structure/',46),('worldgen/biome/',4),('worldgen/template_pool/',46),
                          ('worldgen/structure/',46),('worldgen/structure_set/',46)]:
@@ -79,7 +79,12 @@ with zipfile.ZipFile(jar) as z:
         if file.is_file() and file.suffix in ('.json','.nbt'):
             key=file.relative_to(root/'src/main/resources').as_posix()
             if key in names:verify(matches(file,z.read(key)),'Rebuild before packaging: '+key)
-    for key,info in json.loads(z.read(asset+'sounds.json')).items():
+    sounds=json.loads(z.read(asset+'sounds.json'))
+    verify(len(sounds)==29,'sound events')
+    paths={asset+'sounds/'+n.split(':')[1]+'.ogg' for event in sounds.values() for n in event['sounds']}
+    verify(paths=={n for n in names if n.endswith('.ogg')},'sound bank')
+    for n in paths:verify(z.read(n)==(root/'src/main/resources'/n).read_bytes(),n)
+    for key,info in sounds.items():
         for locale in ['ko_kr','en_us']:
             verify(info['subtitle'] in json.loads(z.read(asset+'lang/'+locale+'.json')),key)
     for n in ['motion','model']:

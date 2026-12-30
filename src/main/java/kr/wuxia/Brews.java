@@ -80,6 +80,15 @@ public final class Brews {
         Wuxia.msg(p,"§e화약 → 투척용 · 드래곤의 숨결 → 잔류형 §7· 시간은 원액 기준");
         return 1;
     }
+    public static void release(ItemStack stack,ServerPlayerEntity p,net.minecraft.util.math.Vec3d at){
+        var contents=stack.get(DataComponentTypes.POTION_CONTENTS);
+        if(contents==null)return;
+        var recipe=lookup.get(contents.potion().orElse(null));
+        if(recipe==null)return;
+        var fx=recipe.poison?kr.wuxia.effect.MurimEffectType.SKILL_VENOM_FANG:kr.wuxia.effect.MurimEffectType.ELIXIR_MERIDIANS;
+        kr.wuxia.effect.MurimEffectManager.spawn(fx,p.getWorld(),at,p.getYaw(),0,1.6);
+        Wuxia.get(p).sound.play(p,at,recipe.poison?ModSounds.VENOM:ModSounds.HEAL,1);
+    }
     public static void tooltip(ItemStack stack,List<Text> lines){
         var contents=stack.get(DataComponentTypes.POTION_CONTENTS);
         if(contents==null)return;

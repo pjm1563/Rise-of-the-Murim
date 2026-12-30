@@ -130,9 +130,10 @@ for i,(k,name) in enumerate(names.items()):
     col=['7B3348','4C6F71','724329','B37C4E','765343','4C1D31','205041','635F64','659BC1','250F25'][i]
     png('entity/'+k,a,pal|dict(b=col,s='DCA373' if i<8 else 'B6D5EA',g='E84242' if i in (5,9) else 'E0AB52'))
 sounds={}
-for k,label,english in [('cut','검이 바람을 가름','Sword swishes'),('dash','축지법으로 이동함','Wind rushes'),('hit','무공이 적중함','Strike lands'),('jade','옥이 맑게 울림','Jade chimes')]:
+for k,label,english in json.loads((ROOT/'tools/sound_events.json').read_text('utf8')):
     key='subtitles.wuxia_rpg.'+k
-    sounds[k]={'subtitle':key,'sounds':[wid(k) if k!='jade' else {'type':'event','name':'minecraft:block.amethyst_block.chime'}]}
+    keys=[k,k+'_alt'] if k in ('dart','steel') else [k]
+    sounds[k]={'subtitle':key,'sounds':[wid(n) for n in keys]}
     ko[key]=label;en[key]=english
 asset('sounds',sounds)
 for k,name in dict(dash='축지법',rest='운기조식',map='강호 지도',heal='금창약',qi='청심환',cycle='다음 무기').items():

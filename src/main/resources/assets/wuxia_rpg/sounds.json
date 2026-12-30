@@ -1,1 +1,178 @@
-{"cut":{"subtitle":"subtitles.wuxia_rpg.cut","sounds":["wuxia_rpg:cut"]},"dash":{"subtitle":"subtitles.wuxia_rpg.dash","sounds":["wuxia_rpg:dash"]},"hit":{"subtitle":"subtitles.wuxia_rpg.hit","sounds":["wuxia_rpg:hit"]},"jade":{"subtitle":"subtitles.wuxia_rpg.jade","sounds":[{"type":"event","name":"minecraft:block.amethyst_block.chime"}]}}
+{
+  "cut": {
+    "subtitle": "subtitles.wuxia_rpg.cut",
+    "sounds": [
+      "wuxia_rpg:cut"
+    ]
+  },
+  "dash": {
+    "subtitle": "subtitles.wuxia_rpg.dash",
+    "sounds": [
+      "wuxia_rpg:dash"
+    ]
+  },
+  "hit": {
+    "subtitle": "subtitles.wuxia_rpg.hit",
+    "sounds": [
+      "wuxia_rpg:hit"
+    ]
+  },
+  "jade": {
+    "subtitle": "subtitles.wuxia_rpg.jade",
+    "sounds": [
+      "wuxia_rpg:jade"
+    ]
+  },
+  "steel": {
+    "subtitle": "subtitles.wuxia_rpg.steel",
+    "sounds": [
+      "wuxia_rpg:steel",
+      "wuxia_rpg:steel_alt"
+    ]
+  },
+  "saber": {
+    "subtitle": "subtitles.wuxia_rpg.saber",
+    "sounds": [
+      "wuxia_rpg:saber"
+    ]
+  },
+  "twin": {
+    "subtitle": "subtitles.wuxia_rpg.twin",
+    "sounds": [
+      "wuxia_rpg:twin"
+    ]
+  },
+  "heavy": {
+    "subtitle": "subtitles.wuxia_rpg.heavy",
+    "sounds": [
+      "wuxia_rpg:heavy"
+    ]
+  },
+  "fist": {
+    "subtitle": "subtitles.wuxia_rpg.fist",
+    "sounds": [
+      "wuxia_rpg:fist"
+    ]
+  },
+  "spear": {
+    "subtitle": "subtitles.wuxia_rpg.spear",
+    "sounds": [
+      "wuxia_rpg:spear"
+    ]
+  },
+  "dart": {
+    "subtitle": "subtitles.wuxia_rpg.dart",
+    "sounds": [
+      "wuxia_rpg:dart",
+      "wuxia_rpg:dart_alt"
+    ]
+  },
+  "fan": {
+    "subtitle": "subtitles.wuxia_rpg.fan",
+    "sounds": [
+      "wuxia_rpg:fan"
+    ]
+  },
+  "whip": {
+    "subtitle": "subtitles.wuxia_rpg.whip",
+    "sounds": [
+      "wuxia_rpg:whip"
+    ]
+  },
+  "guard": {
+    "subtitle": "subtitles.wuxia_rpg.guard",
+    "sounds": [
+      "wuxia_rpg:guard"
+    ]
+  },
+  "parry": {
+    "subtitle": "subtitles.wuxia_rpg.parry",
+    "sounds": [
+      "wuxia_rpg:parry"
+    ]
+  },
+  "crush": {
+    "subtitle": "subtitles.wuxia_rpg.crush",
+    "sounds": [
+      "wuxia_rpg:crush"
+    ]
+  },
+  "critical": {
+    "subtitle": "subtitles.wuxia_rpg.critical",
+    "sounds": [
+      "wuxia_rpg:critical"
+    ]
+  },
+  "paper": {
+    "subtitle": "subtitles.wuxia_rpg.paper",
+    "sounds": [
+      "wuxia_rpg:paper"
+    ]
+  },
+  "seal": {
+    "subtitle": "subtitles.wuxia_rpg.seal",
+    "sounds": [
+      "wuxia_rpg:seal"
+    ]
+  },
+  "chain": {
+    "subtitle": "subtitles.wuxia_rpg.chain",
+    "sounds": [
+      "wuxia_rpg:chain"
+    ]
+  },
+  "fire": {
+    "subtitle": "subtitles.wuxia_rpg.fire",
+    "sounds": [
+      "wuxia_rpg:fire"
+    ]
+  },
+  "frost": {
+    "subtitle": "subtitles.wuxia_rpg.frost",
+    "sounds": [
+      "wuxia_rpg:frost"
+    ]
+  },
+  "thunder": {
+    "subtitle": "subtitles.wuxia_rpg.thunder",
+    "sounds": [
+      "wuxia_rpg:thunder"
+    ]
+  },
+  "venom": {
+    "subtitle": "subtitles.wuxia_rpg.venom",
+    "sounds": [
+      "wuxia_rpg:venom"
+    ]
+  },
+  "bell": {
+    "subtitle": "subtitles.wuxia_rpg.bell",
+    "sounds": [
+      "wuxia_rpg:bell"
+    ]
+  },
+  "plum": {
+    "subtitle": "subtitles.wuxia_rpg.plum",
+    "sounds": [
+      "wuxia_rpg:plum"
+    ]
+  },
+  "heal": {
+    "subtitle": "subtitles.wuxia_rpg.heal",
+    "sounds": [
+      "wuxia_rpg:heal"
+    ]
+  },
+  "blood": {
+    "subtitle": "subtitles.wuxia_rpg.blood",
+    "sounds": [
+      "wuxia_rpg:blood"
+    ]
+  },
+  "blast": {
+    "subtitle": "subtitles.wuxia_rpg.blast",
+    "sounds": [
+      "wuxia_rpg:blast"
+    ]
+  }
+}

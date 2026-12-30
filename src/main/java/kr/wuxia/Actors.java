@@ -141,7 +141,10 @@ public final class Actors {
         private Map<UUID,Integer> fighters;
         boolean recent(ServerPlayerEntity p){return fighters!=null&&age-fighters.getOrDefault(p.getUuid(),-1000)<=600;}
         @Override public boolean damage(DamageSource source,float amount){
-            if(duel!=null&&duel.blocks(source))amount*=.22f;
+            if(duel!=null&&duel.blocks(source)){
+                amount*=.22f;
+                sounds.play(this,getPos(),ModSounds.GUARD,.88f);
+            }
             boolean ok=super.damage(source,amount);
             if(ok&&amount>0&&duel!=null&&source.getAttacker() instanceof ServerPlayerEntity p)duel.hit(p);
             if(ok&&amount>0&&is("black_water_serpent")&&source.getAttacker() instanceof ServerPlayerEntity p){
@@ -153,7 +156,7 @@ public final class Actors {
         }
         private int next,retreat,venomEnd;
         private boolean phase;
-        private final SoundHelper sounds=new SoundHelper();
+        final SoundHelper sounds=new SoundHelper();
         public Enemy(EntityType<? extends Enemy> type,World w){
             super(type,w);
             if(champion()){duel=new Champion(this);setPersistent();}
@@ -208,6 +211,7 @@ public final class Actors {
             if(is("black_water_serpent")){
                 if(dist>16){
                     next=age+(phase?29:45);venomEnd=age+13;
+                    sounds.play(this,getPos(),ModSounds.HEAVY,.72f);
                     addVelocity(toward.multiply(phase?1.45:1.12).add(0,.36,0));
                     MurimEffectManager.spawn(TRAIL_VENOM,w,getEyePos().add(toward.multiply(.85)),
                         (float)Math.toDegrees(Math.atan2(-toward.x,toward.z)),
@@ -219,7 +223,7 @@ public final class Actors {
                         if(!p.isSpectator()&&!p.isCreative()&&squaredDistanceTo(p)<25&&canSee(p)&&p.damage(getDamageSources().mobAttack(this),phase?9:6))
                             p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80,phase?1:0,false,false,true));
                 }
-                sounds.play(this,getPos(),ModSounds.HIT,.6f);return;
+                if(dist<=16)sounds.play(this,getPos(),ModSounds.VENOM,.68f);return;
             }
             if(boss()&&!phase&&getHealth()<=125){
                 phase=true;getAttributeInstance(GENERIC_MOVEMENT_SPEED).setBaseValue(.35);
@@ -247,7 +251,7 @@ public final class Actors {
                 next=age+55;addVelocity(toward.multiply(.76).add(0,is("frost_beast")?.45:.12,0));
                 MurimEffectManager.spawn(is("frost_beast")?SKILL_NORTH:SKILL_STEP,w,getPos(),getYaw(),0,1.8);
             }else return;
-            sounds.play(this,getPos(),ModSounds.CUT,.78f);
+            sounds.play(this,getPos(),boss()?ModSounds.CRUSH:is("rogue_assassin")?ModSounds.DART:ModSounds.CUT,.78f);
         }
         private void shoot(ServerWorld world,LivingEntity target,boolean poison){
             Vec3d delta=target.getEyePos().subtract(getEyePos());int steps=Math.min(20,(int)delta.length());

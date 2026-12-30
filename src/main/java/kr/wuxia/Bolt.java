@@ -88,7 +88,7 @@ final class Bolt implements Predicate<Entity> {
             else if(Combat.hit(owner,target,spec,power,spec==Arts.NEEDLE?"취우독침":spec==Combat.PALM?"혈염장":"검기",
                     spec==Arts.NEEDLE?SKILL_RAIN:spec==Combat.PALM?SKILL_PALM:SLASH_NORMAL)){
                 if(spec.type()==4 && (spec==Arts.NEEDLE||owner.getRandom().nextFloat()<(s.data.sect==4?.55f:.35f)))
-                    target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,s.data.sect==8?120:60,s.data.passive()==23?1:0,false,false,true));
+                    Technique.poison(owner,target,s.data.sect==8?120:60,s.data.passive()==23?1:0);
             }
             if(count>=maxHits)return discard();
         }

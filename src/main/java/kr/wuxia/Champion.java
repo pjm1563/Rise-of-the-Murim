@@ -63,14 +63,20 @@ final class Champion {
         time++;
         var pos=boss.getPos();
         if(pose==1&&time==12){
+            boss.sounds.play(boss,pos,ModSounds.HEAVY,ice?1.12f:.87f);
             MurimEffectManager.swing(ice?SLASH_GLACIAL:SLASH_SUNDER,w,pos.add(aim.multiply(2.15)).add(0,1.3,0),boss.getYaw(),0,2.15,ice?3:1);
-            for(var player:w.getPlayers())if(valid(player)&&boss.canSee(player)&&boss.squaredDistanceTo(player)<=15.21&&
-                player.getPos().subtract(pos).normalize().dotProduct(aim)>.35)boss.tryAttack(player);
+            for(var player:w.getPlayers())if(valid(player)&&boss.squaredDistanceTo(player)<=15.21&&
+                player.getPos().subtract(pos).normalize().dotProduct(aim)>.35&&boss.canSee(player))boss.tryAttack(player);
         }
         if(pose==2&&time==1)MurimEffectManager.spawn(SKILL_IRON,w,pos,boss.getYaw(),0,3);
         if(pose==4){
-            if(time==1)MurimEffectManager.spawn(ice?TALISMAN_ICE:TALISMAN_FIRE,w,pos,boss.getYaw(),0,11);
+            if(time==1){
+                boss.sounds.play(boss,pos,ModSounds.BELL,ice?1.25f:.76f);
+                MurimEffectManager.spawn(ice?TALISMAN_ICE:TALISMAN_FIRE,w,pos,boss.getYaw(),0,11);
+            }
             if(time==28){
+                boss.sounds.play(boss,pos,ice?ModSounds.FROST:ModSounds.BLAST,.82f);
+                MurimEffectManager.spawn(ice?SKILL_FROST_LOTUS:SLASH_QUAKE,w,pos,boss.getYaw(),0,10.8);
                 MurimEffectManager.spawn(ice?SKILL_NORTH:SKILL_VOLCANIC,w,pos,boss.getYaw(),0,11);
                 for(var player:w.getPlayers()){
                     if(!valid(player)||boss.squaredDistanceTo(player)>30.25||!boss.canSee(player))continue;

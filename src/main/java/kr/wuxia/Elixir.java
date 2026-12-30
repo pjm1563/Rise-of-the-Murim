@@ -106,7 +106,12 @@ public enum Elixir {
         stack.decrementUnlessCreative(1,p);
         d.markDirty();s.dirty=true;
         FocusPoint.aura(p,fx);
-        s.sound.play(p,p.getPos(),ModSounds.JADE,1.1f+ordinal()*.08f);
+        s.sound.play(p,FocusPoint.abdomen(p),switch(this){
+            case SOLAR->ModSounds.FIRE;
+            case BLOOD->ModSounds.BLOOD;
+            case FROST->ModSounds.FROST;
+            default->ModSounds.HEAL;
+        },1.08f);
         p.sendMessage(Text.literal("§6[").append(item.getName()).append(" §7| §b"+fx.name()+" §7| §a"+line+
             " §7| §fHP "+Math.round(p.getHealth())+"§6]"),true);
     }

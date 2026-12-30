@@ -89,6 +89,7 @@ public final class Arts {
         if(!Combat.readyResource(p,s,a.cost,a.school==5))return;
         var grip=Grip.of(p.getMainHandStack());
         if(a.school==4&&Grip.empty(p.getMainHandStack())){msg(p,"§e투척 잔탄이 없습니다.");return;}
+        Technique activeMove=null;
         if(id==35){
             if(!p.getMainHandStack().isOf(Gear.item("shuriken"))){msg(p,"§e수리검을 드세요.");return;}
             Gear weapon=(Gear)p.getMainHandStack().getItem();
@@ -111,11 +112,13 @@ public final class Arts {
             }
             if(id==38)s.counterEnd=clock(p)+30;
             var move=id==36?Technique.flash:id==38?Technique.river:Technique.sonic;
+            activeMove=move;
             move.launch(p,w.spec,Manual.power(d,id,id==36?14:id==38?10:9));
         }else if(id>=16){
             int i=sect(id)-1;
             Gear weapon=(Gear)p.getMainHandStack().getItem();
-            if(!SECT_ATTACKS[i].launch(p,weapon.spec,Manual.power(d,id,DAMAGE[i])))return;
+            activeMove=SECT_ATTACKS[i];
+            if(!activeMove.launch(p,weapon.spec,Manual.power(d,id,DAMAGE[i])))return;
         }else switch(a.cue){
             case RAIN -> {
                 for(var bolt:s.bolts)if(bolt!=null){msg(p,"§e발사한 암기가 날아가고 있습니다.");return;}
@@ -160,8 +163,7 @@ public final class Arts {
         if(id<36)MurimEffectManager.spawn(fx,p.getWorld(),origin,p.getYaw(),p.getPitch(),size);
         Manual.aura(p,d.grade(id));
         Wire.cue(p,a.cue);
-        s.sound.play(p,p.getPos(),a.school==0?ModSounds.JADE:a.cue==ROAR?ModSounds.HIT:ModSounds.CUT,
-            a.cue==ROAR?.65f:a.cue==RAIN?1.45f:1f);
+        s.sound.play(p,origin,ModSounds.art(activeMove==null?fx:activeMove.fx),a.cue==ROAR?.76f:1);
     }
     static boolean counter(ServerPlayerEntity p,net.minecraft.entity.Entity attacker){
         var s=Wuxia.get(p);

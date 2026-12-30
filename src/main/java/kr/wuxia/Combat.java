@@ -28,8 +28,9 @@ final class Combat {
         if(!parry)Grip.spend(p,amount>=6&&Grip.of(p.getMainHandStack())==Grip.FAN?2:1,false);
         else if(src.getAttacker() instanceof Staggered enemy)enemy.wuxia$stun(12);
         s.nextGuard=now+12;s.data.energy(s.data.qi-cost);s.dirty=true;
-        MurimEffectManager.spawn(SLASH_SPARK,p.getWorld(),p.getEyePos().add(front.multiply(.7)),p.getYaw(),0,1);
-        s.sound.play(p,p.getPos(),ModSounds.HIT,1.5f);
+        var contact=p.getEyePos().add(front.multiply(.7)).add(0,-.22,0);
+        MurimEffectManager.spawn(parry?SLASH_PARRY:SLASH_SPARK,p.getWorld(),contact,p.getYaw(),0,1);
+        s.sound.play(p,contact,parry?ModSounds.PARRY:ModSounds.GUARD,1);
         Wire.send(p,new Wire.Number(p.getId(),0,parry?4:5));Wire.cue(p,Wire.Motion.PARRY);msg(p,(parry?"§6✦ 튕겨내기":"§b✦ 막기")+" · 내공 −"+cost);return true;
     }
     static boolean ready(ServerPlayerEntity p,Session s,long end,int cost){
@@ -77,8 +78,11 @@ final class Combat {
         if(palm)MurimEffectManager.spawn(SKILL_PALM,p.getWorld(),p.getEyePos().add(p.getRotationVec(1)),p.getYaw(),p.getPitch(),1.1);
         else if(contact==null&&p.getMainHandStack().getItem() instanceof Gear g&&g.technique.shots>0)
             MurimEffectManager.spawn(g.technique.effect==Technique.Effect.SEAL?TALISMAN_FLIGHT:g.technique.fx,p.getWorld(),FocusPoint.tip(p,Grip.of(p.getMainHandStack()),false),p.getYaw(),p.getPitch(),1.12);
-        if(!palm)Grip.spend(p,1,true);
-        s.sound.play(p,p.getPos(),ModSounds.CUT,spec.type()==2?.78f:1.08f);
+        if(palm)s.sound.play(p,p.getPos(),ModSounds.BLOOD,1);
+        else{
+            if(contact==null)s.sound.play(p,p.getPos(),ModSounds.cast((Gear)p.getMainHandStack().getItem(),Grip.of(p.getMainHandStack())),1);
+            Grip.spend(p,1,true);
+        }
     }
     static boolean crit(ServerPlayerEntity p,Gear.Spec w){
         return p.getRandom().nextDouble()<w.chance()+(Gear.jade(p)?.06:0)+(Elixir.blood(p)?.25:0);
@@ -104,10 +108,10 @@ final class Combat {
             return false;
         }
         Practice.report(p,name,fx,target,target instanceof Actors.Friend?damage:before-Practice.health(target),false,critical);
-        success(p,target,damage,critical,spec);
+        success(p,target,damage,critical,spec,fx);
         return true;
     }
-    static void success(ServerPlayerEntity p,LivingEntity target,float damage,boolean crit,Gear.Spec spec){
+    static void success(ServerPlayerEntity p,LivingEntity target,float damage,boolean crit,Gear.Spec spec,kr.wuxia.effect.MurimEffectType fx){
         var s=get(p);var d=s.data;long now=clock(p);
         if(damage>0)d.journal.practice(p,target,spec);
         if(crit&&d.passive()==17)d.energy(d.qi+2);
@@ -118,8 +122,11 @@ final class Combat {
         if(spec.cold())target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,60,1,false,false,true));
         if(spec==PALM){target.setOnFireFor(3);MurimEffectManager.spawn(SKILL_VOLCANIC,p.getWorld(),target.getPos(),0,0,2.2);}
         var at=target.getPos().add(0,target.getHeight()*.55,0);
-        MurimEffectManager.spawn(crit?SLASH_CRITICAL:SLASH_SPARK,p.getWorld(),at,p.getYaw(),0,crit?.96:.56);
-        s.sound.play(p,at,ModSounds.HIT,crit?1.22f:1f);
+        var hit=crit?SLASH_CRITICAL:SLASH_SPARK;
+        if(fx==SLASH_PLUM||fx==SKILL_BLOSSOMS)hit=SLASH_PLUM_BLOOM;
+        else if(fx==SLASH_HEAVY||fx==SLASH_SUNDER){hit=SLASH_QUAKE;at=target.getPos();}
+        MurimEffectManager.spawn(hit,p.getWorld(),at,p.getYaw(),0,hit==SLASH_QUAKE?2.7:hit==SLASH_PLUM_BLOOM?1.2:crit?.96:.56);
+        s.sound.play(p,at,hit==SLASH_QUAKE?ModSounds.CRUSH:crit?ModSounds.CRITICAL:ModSounds.HIT,crit?1.05f:1);
 
     }
     static final class PathCheck {

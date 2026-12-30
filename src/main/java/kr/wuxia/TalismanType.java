@@ -104,6 +104,7 @@ public enum TalismanType {
         var item=Gear.item(move.name()).getDefaultStack();
         var mark=hit.center;
         if(hit.target!=null)mark=mark.add(Vec3d.fromPolar(0,hit.yaw).multiply(hit.target.getWidth()*.5+.06));
+        get(p).sound.play(p,mark,ModSounds.SEAL,1);
         MurimEffectManager.spawn(TALISMAN_ATTACH,p.getWorld(),mark,hit.yaw,hit.pitch,1.15,
             item,hit.target==null?-1:hit.target.getId(),Math.max(TALISMAN_ATTACH.form.life,cast.type.delay+(cast.type.pulses-1)*12+2));
     }
@@ -163,7 +164,8 @@ public enum TalismanType {
                 for(var viewer:net.fabricmc.fabric.api.networking.v1.PlayerLookup.around(w,base,32))Wire.send(viewer,packet);
             }
             if(hits==0)Practice.report(p,"@"+move.name(),type.fx,target!=null?target:p,0,type==HEALING);
-            get(p).sound.play(p,center,type==HEALING?ModSounds.JADE:ModSounds.HIT,.85f);
+            get(p).sound.play(p,center,ModSounds.art(type.fx),1+(type.pulses-remaining)*.07f);
+            if(type==ICE)MurimEffectManager.spawn(SKILL_FROST_LOTUS,w,base,yaw,0,r);
             timer=12;
             return --remaining>0;
         }
